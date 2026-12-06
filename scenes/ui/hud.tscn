@@ -1,0 +1,182 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="Fond_vie"]
+bg_color = Color(0.1, 0.06, 0.05, 0.75)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.05, 0.03, 0.02, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Remplissage_vie"]
+bg_color = Color(0.85, 0.18, 0.15, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="Fond_dialogue"]
+bg_color = Color(0.1, 0.07, 0.04, 0.88)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.85, 0.68, 0.3, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Vie" type="ProgressBar" parent="."]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 296.0
+offset_bottom = 46.0
+theme_override_styles/background = SubResource("Fond_vie")
+theme_override_styles/fill = SubResource("Remplissage_vie")
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="Texte" type="Label" parent="Vie"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+text = "Vie 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Or" type="Label" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -236.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 48.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0.2, 0.12, 0, 1)
+theme_override_constants/outline_size = 7
+text = "Or : 0"
+horizontal_alignment = 2
+
+[node name="Quete" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 56.0
+offset_right = 700.0
+offset_bottom = 110.0
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+text = "Première quête : trouve le fruit mystérieux au sommet de la colline."
+autowrap_mode = 3
+
+[node name="Message" type="Label" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 120.0
+offset_right = 400.0
+offset_bottom = 180.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Invite" type="Label" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -150.0
+offset_right = 300.0
+offset_bottom = -115.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.92, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 7
+text = "E : parler"
+horizontal_alignment = 1
+
+[node name="Dialogue" type="PanelContainer" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -250.0
+offset_right = 400.0
+offset_bottom = -95.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("Fond_dialogue")
+
+[node name="Marges" type="MarginContainer" parent="Dialogue"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 10
+
+[node name="Lignes" type="VBoxContainer" parent="Dialogue/Marges"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Nom" type="Label" parent="Dialogue/Marges/Lignes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
+text = "Nom"
+
+[node name="Texte" type="Label" parent="Dialogue/Marges/Lignes"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 20
+text = "Texte du dialogue."
+autowrap_mode = 3
+
+[node name="Suite" type="Label" parent="Dialogue/Marges/Lignes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.75, 0.7, 0.6, 1)
+text = "E : continuer"
+horizontal_alignment = 2
+
+[node name="Controles" type="Label" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -70.0
+offset_right = 1260.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+text = "ZQSD : se déplacer · Maj : courir · Espace : sauter · Souris : caméra · E : parler · C : changer de tenue
+Clic gauche : pouvoir · 1 forme · 2 taille · 3 vitesse · 4 rebond · Échap : libérer la souris"

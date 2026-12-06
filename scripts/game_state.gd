@@ -11,6 +11,7 @@ signal or_change(montant: int)
 signal invite_change(texte: String)
 signal dialogue_affiche(nom: String, texte: String)
 signal dialogue_ferme
+signal bateau_pret
 
 var has_fruit := false
 var pieces_or := 0
@@ -43,6 +44,11 @@ func definir_quete(texte: String) -> void:
 func ajouter_or(montant: int) -> void:
 	pieces_or += montant
 	or_change.emit(pieces_or)
+
+
+func debloquer_bateau() -> void:
+	bateau_debloque = true
+	bateau_pret.emit()
 
 
 # --- Dialogues -------------------------------------------------------------

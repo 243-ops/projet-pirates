@@ -1,0 +1,81 @@
+extends CanvasLayer
+## Interface du jeu : vie, or, quête, messages, invite « E : … » et boîte de dialogue.
+## Elle écoute seulement les signaux de GameState : aucun autre script n'y touche.
+
+const DUREE_MESSAGE := 5.0
+
+@onready var barre_vie: ProgressBar = $Vie
+@onready var texte_vie: Label = $Vie/Texte
+@onready var texte_or: Label = $Or
+@onready var quete: Label = $Quete
+@onready var message: Label = $Message
+@onready var invite: Label = $Invite
+@onready var dialogue: PanelContainer = $Dialogue
+@onready var dialogue_nom: Label = $Dialogue/Marges/Lignes/Nom
+@onready var dialogue_texte: Label = $Dialogue/Marges/Lignes/Texte
+
+var temps_message := 0.0
+var _anim_or: Tween
+
+
+func _ready() -> void:
+	GameState.vie_change.connect(_on_vie_change)
+	GameState.or_change.connect(_on_or_change)
+	GameState.quete_change.connect(func(texte: String): quete.text = texte)
+	GameState.message_affiche.connect(afficher_message)
+	GameState.invite_change.connect(_on_invite_change)
+	GameState.dialogue_affiche.connect(_on_dialogue_affiche)
+	GameState.dialogue_ferme.connect(_on_dialogue_ferme)
+	_on_or_change(GameState.pieces_or)
+	dialogue.hide()
+	invite.hide()
+	message.modulate.a = 0.0
+
+
+func _process(delta: float) -> void:
+	if temps_message > 0.0:
+		temps_message -= delta
+		message.modulate.a = clampf(temps_message, 0.0, 1.0)
+
+
+func afficher_message(texte: String) -> void:
+	message.text = texte
+	message.modulate.a = 1.0
+	temps_message = DUREE_MESSAGE
+
+
+func _on_vie_change(vie: int, vie_max: int) -> void:
+	barre_vie.max_value = vie_max
+	var animation := create_tween()
+	animation.tween_property(barre_vie, "value", float(vie), 0.25)
+	texte_vie.text = "Vie %d / %d" % [vie, vie_max]
+
+
+func _on_or_change(montant: int) -> void:
+	texte_or.text = "Or : %d" % montant
+	if montant == 0:
+		return
+	# Petit rebond quand on gagne de l'or.
+	if _anim_or:
+		_anim_or.kill()
+	texte_or.pivot_offset = texte_or.size / 2.0
+	_anim_or = create_tween()
+	_anim_or.tween_property(texte_or, "scale", Vector2.ONE * 1.3, 0.1)
+	_anim_or.tween_property(texte_or, "scale", Vector2.ONE, 0.2)
+
+
+func _on_invite_change(texte: String) -> void:
+	invite.text = texte
+	invite.visible = texte != "" and not GameState.en_dialogue
+
+
+func _on_dialogue_affiche(nom: String, texte: String) -> void:
+	dialogue_nom.text = nom
+	dialogue_texte.text = texte
+	dialogue.show()
+	invite.hide()
+
+
+func _on_dialogue_ferme() -> void:
+	dialogue.hide()
+	invite.visible = invite.text != ""
