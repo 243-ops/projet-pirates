@@ -59,6 +59,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and not souris_capturee:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interagir"):
+		# Évite que la même pression sur E serve deux fois (ex. monter puis descendre du bateau).
+		get_viewport().set_input_as_handled()
 		if GameState.en_dialogue:
 			GameState.dialogue_suivant()
 		elif cible_interaction and not mort:

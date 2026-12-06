@@ -30,18 +30,26 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - `scenes/missions/entrainement.tscn` (terrain au sud-est, autour de (30, 1, 24)) : Maître Gaspard,
   cibles puis bandits apparaissent sur des `Marker3D`, récompense 100 or + `GameState.debloquer_bateau()`.
 - Île agrandie : plage de rayon 60, ponton à z = 64.
+- `scenes/world/village.tscn` (à l'ouest, autour de (-36, 1, 0)) : maisons CSG (`maison.tscn`, script `@tool`
+  avec couleurs/taille réglables), puits, étal ; le vieux Bartok (Knight assis), Margot la marchande
+  (`marchande.gd` : soupe qui soigne contre 15 or).
+- Capitaine Mérou (`capitaine.gd`) au pied du ponton : présente la barque une fois débloquée.
+- `scenes/bateaux/barque.tscn` : amarrée au bout du ponton, interactive après `bateau_pret`.
+  Pas de physique : elle reste hors d'un disque de rayon 62 et hors du ponton ; E pour débarquer
+  à moins de 67 m du centre (ou au bout du ponton). Elle a sa propre caméra.
 
 ## En cours : prochaines étapes demandées par Momo
 
 1. ~~Interface~~ (fait).
 2. ~~Mission d'entraînement~~ (fait).
-3. **Mini-ville** à l'ouest de l'île avec des PNJ à qui parler (touche E) : vieux marin (Knight sans casque),
-   marchande (Mage sans `Mage_Hat`), capitaine du port près du ponton. Maisons simples en CSG.
-   Un PNJ = groupe « interactif », `distance_interaction`, `texte_invite()`, `interagir(joueur)`, `fin_dialogue()`.
-4. **Premier bateau** au ponton, débloqué après la mission : E pour embarquer (`player.embarquer(pont)`),
-   ZQSD pour naviguer, E près d'une côte pour débarquer (`player.debarquer(position)`).
+3. ~~Mini-ville~~ (fait). Un objet interactif = groupe « interactif », `distance_interaction`,
+   `texte_invite()`, `interagir(joueur)`, et `fin_dialogue()` s'il lance un dialogue.
+4. ~~Premier bateau~~ (fait).
 5. ~~Agrandir l'île~~ (fait, rayon 60). Plan : colline au nord-est, village à l'ouest,
    terrain d'entraînement au sud-est, ponton au sud.
+
+Idées pour la suite (à valider avec Momo) : sauvegarde, menu pause, sons, une deuxième île
+à rejoindre en barque, premier combat naval, nouvelles règles de pouvoir (voir TACHES.md).
 
 ## Conventions
 

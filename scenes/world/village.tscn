@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/maison.tscn" id="1_maison"]
+[ext_resource type="PackedScene" path="res://scenes/pnj/pnj.tscn" id="2_pnj"]
+[ext_resource type="Script" path="res://scenes/pnj/marchande.gd" id="3_marchande"]
+[ext_resource type="PackedScene" path="res://assets/personnages/Mage.glb" id="4_mage"]
+
+[sub_resource type="StandardMaterial3D" id="Matiere_pierre"]
+albedo_color = Color(0.55, 0.55, 0.55, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_bois"]
+albedo_color = Color(0.45, 0.3, 0.18, 1)
+
+[sub_resource type="StandardMaterial3D" id="Matiere_toile"]
+albedo_color = Color(0.85, 0.3, 0.3, 1)
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Matiere_place"]
+albedo_color = Color(0.62, 0.55, 0.45, 1)
+roughness = 1.0
+
+[node name="Village" type="Node3D"]
+
+[node name="Place" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+radius = 7.0
+height = 0.04
+sides = 32
+material = SubResource("Matiere_place")
+
+[node name="Puits" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+use_collision = true
+radius = 1.0
+height = 0.9
+sides = 16
+material = SubResource("Matiere_pierre")
+
+[node name="Eau" type="CSGCylinder3D" parent="Puits"]
+operation = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+radius = 0.8
+height = 0.9
+sides = 16
+
+[node name="MaisonBleue" parent="." instance=ExtResource("1_maison")]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -9, 0, -9)
+couleur_murs = Color(0.75, 0.85, 0.95, 1)
+couleur_toit = Color(0.25, 0.4, 0.7, 1)
+
+[node name="MaisonJaune" parent="." instance=ExtResource("1_maison")]
+transform = Transform3D(-0.152057, 0, 0.988372, 0, 1, 0, -0.988372, 0, -0.152057, -13, 0, 2)
+couleur_murs = Color(0.98, 0.9, 0.6, 1)
+couleur_toit = Color(0.7, 0.35, 0.2, 1)
+
+[node name="MaisonRose" parent="." instance=ExtResource("1_maison")]
+transform = Transform3D(-0.83205, 0, 0.5547, 0, 1, 0, -0.5547, 0, -0.83205, -8, 0, 12)
+couleur_murs = Color(0.95, 0.78, 0.78, 1)
+couleur_toit = Color(0.45, 0.3, 0.25, 1)
+
+[node name="MaisonVerte" parent="." instance=ExtResource("1_maison")]
+transform = Transform3D(0.955779, 0, -0.294086, 0, 1, 0, 0.294086, 0, 0.955779, 4, 0, -13)
+couleur_murs = Color(0.8, 0.92, 0.75, 1)
+couleur_toit = Color(0.3, 0.5, 0.3, 1)
+
+[node name="Etal" type="Node3D" parent="."]
+transform = Transform3D(0.759257, 0, 0.650791, 0, 1, 0, -0.650791, 0, 0.759257, 6, 0, 7)
+
+[node name="Comptoir" type="CSGBox3D" parent="Etal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+use_collision = true
+size = Vector3(3, 1, 1)
+material = SubResource("Matiere_bois")
+
+[node name="PoteauG" type="CSGBox3D" parent="Etal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1.3, 1.3)
+size = Vector3(0.12, 2.6, 0.12)
+material = SubResource("Matiere_bois")
+
+[node name="PoteauD" type="CSGBox3D" parent="Etal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1.3, 1.3)
+size = Vector3(0.12, 2.6, 0.12)
+material = SubResource("Matiere_bois")
+
+[node name="Auvent" type="CSGBox3D" parent="Etal"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 2.55, 0.6)
+size = Vector3(3.4, 0.06, 2)
+material = SubResource("Matiere_toile")
+
+[node name="Poissons" type="CSGBox3D" parent="Etal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.08, 0)
+size = Vector3(1, 0.16, 0.5)
+material = SubResource("Matiere_pierre")
+
+[node name="Marchande" parent="." instance=ExtResource("2_pnj")]
+transform = Transform3D(0.759257, 0, 0.650791, 0, 1, 0, -0.650791, 0, 0.759257, 6.85, 0, 7.99)
+script = ExtResource("3_marchande")
+nom = "Margot la marchande"
+distance_interaction = 3.5
+modele_3d = ExtResource("4_mage")
+parties_cachees = PackedStringArray("Mage_Hat", "Mage_Cape")
+
+[node name="VieuxMarin" parent="." instance=ExtResource("2_pnj")]
+transform = Transform3D(0.672673, 0, -0.73994, 0, 1, 0, 0.73994, 0, 0.672673, 2.2, 0, -2)
+nom = "Le vieux Bartok"
+lignes = PackedStringArray("Hé hé… Approche, petit. J'ai navigué sur toutes les mers, moi.", "Au large, il y a des îles que personne n'a jamais cartographiées. Certaines cachent d'autres fruits…", "Chaque fruit a ses propres règles, à ce qu'on dit. Le tien, tu peux le façonner à ta guise.", "Un conseil : la mer est traîtresse pour ceux qui ont mangé un fruit. Ne tombe jamais à l'eau !")
+animation_repos = "Sit_Floor_Idle"
+hauteur_nom = 1.8
+teinte = Color(0.8, 0.8, 0.85, 1)
+parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")

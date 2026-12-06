@@ -30,6 +30,7 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 
 - 2 ou 3 maisons low-poly colorées, dans le style des personnages KayKit (voir `docs/capture.png`).
 - Format **.glb**, dans `assets/batiments/`, création perso ou **CC0**, avec la licence.
+- Elles remplaceront les maisons provisoires en CSG du village (`scenes/world/maison.tscn`).
 
 *EN: 2–3 colourful low-poly village houses (.glb), KayKit-like style.*
 
@@ -37,6 +38,7 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 
 - Une barque low-poly avec mât et voile, environ 3 m × 8 m, la proue vers -Z.
 - Format **.glb**, dans `assets/bateaux/`, création perso ou **CC0**, avec la licence.
+- Elle remplacera la barque provisoire en CSG (`scenes/bateaux/barque.tscn`).
 
 *EN: The player's first boat, a small low-poly sailing boat (~3×8 m, bow towards -Z).*
 

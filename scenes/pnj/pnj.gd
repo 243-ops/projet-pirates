@@ -43,6 +43,7 @@ func _ready() -> void:
 	etiquette.outline_size = 10
 	etiquette.modulate = Color(1.0, 0.92, 0.7)
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiquette.no_depth_test = true
 	etiquette.position.y = hauteur_nom
 	add_child(etiquette)
 	modele.jouer(animation_repos)
@@ -66,7 +67,8 @@ func interagir(joueur: Node3D) -> void:
 	if lignes.is_empty():
 		return
 	interlocuteur = joueur
-	modele.jouer_action("Interact")
+	if not animation_repos.begins_with("Sit"):
+		modele.jouer_action("Interact")
 	GameState.demarrer_dialogue(self, nom, lignes)
 
 

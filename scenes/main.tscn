@@ -7,6 +7,10 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="5_joueur"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_hud"]
 [ext_resource type="PackedScene" path="res://scenes/missions/entrainement.tscn" id="7_entrainement"]
+[ext_resource type="PackedScene" path="res://scenes/world/village.tscn" id="8_village"]
+[ext_resource type="PackedScene" path="res://scenes/bateaux/barque.tscn" id="9_barque"]
+[ext_resource type="PackedScene" path="res://scenes/pnj/pnj.tscn" id="10_pnj"]
+[ext_resource type="Script" path="res://scenes/pnj/capitaine.gd" id="11_capitaine"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Ciel_materiau"]
 sky_top_color = Color(0.25, 0.5, 0.85, 1)
@@ -50,5 +54,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 30)
 
 [node name="Entrainement" parent="." instance=ExtResource("7_entrainement")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 1, 24)
+
+[node name="Village" parent="." instance=ExtResource("8_village")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 1, 0)
+
+[node name="Barque" parent="." instance=ExtResource("9_barque")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.5, 0, 66)
+
+[node name="CapitaineDuPort" parent="." instance=ExtResource("10_pnj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 1, 55)
+script = ExtResource("11_capitaine")
+nom = "Capitaine Mérou"
+distance_interaction = 3.5
+teinte = Color(0.6, 0.75, 1, 1)
+parties_cachees = PackedStringArray("Knight_Helmet")
+chapeau_de_pirate = true
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]

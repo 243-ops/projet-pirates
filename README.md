@@ -12,11 +12,14 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 
 ## Ce qui marche déjà
 
-- Une île avec plage, colline, palmiers, ponton et océan à vagues
+- Une île avec plage, colline, palmiers, ponton, petit village et océan à vagues
 - Un pirate animé (déplacement, course, saut, caméra à la souris), avec sa vie et des tenues
+- Une interface : vie, pièces d'or, quête, dialogues avec les habitants
 - La première quête : trouver le fruit et obtenir son pouvoir
 - Le pouvoir et ses règles modifiables en direct
-- Des cibles destructibles (tonneaux, rochers)
+- La mission d'entraînement de Maître Gaspard : briser des tonneaux et des rochers, puis repousser des bandits
+- Un village avec des habitants à qui parler, et une marchande qui vend de la soupe qui soigne
+- La première barque : on monte à bord au ponton et on navigue autour de l'île
 
 ## Jouer
 
@@ -30,6 +33,7 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 | Maj | Courir |
 | Espace | Sauter |
 | Souris | Caméra |
+| E | Parler, monter dans la barque, débarquer |
 | Clic gauche | Utiliser le pouvoir |
 | 1 / 2 / 3 / 4 | Changer la forme, la taille, la vitesse, le rebond |
 | C | Changer de tenue |
@@ -37,8 +41,8 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 
 ## Feuille de route
 
-1. **Prototype** (en cours) : île, fruit, pouvoir, mission d'entraînement contre des bandits, petite ville avec des habitants
-2. **La mer** : premier bateau, navigation, premier combat naval
+1. **Prototype** (presque fini) : île, fruit, pouvoir, mission d'entraînement contre des bandits, petite ville avec des habitants
+2. **La mer** : premier bateau et navigation (faits), premier combat naval, autres îles
 3. **Montrer le jeu** : démo jouable, page Steam
 4. **Agrandir** : équipage, gros bateaux, nouvelles îles, coopération en ligne
 
@@ -62,7 +66,7 @@ What makes it different: **powers have no skill tree**. Players understand and c
 
 The project is an early **prototype** and is looking for contributors! The game and its code are written in French; contributions in English are welcome.
 
-**Play:** install [Godot 4.6+](https://godotengine.org/download), import `project.godot`, press F5. Move with WASD, mouse for camera, left click to use the power, keys 1–4 to change its rules.
+**Play:** install [Godot 4.6+](https://godotengine.org/download), import `project.godot`, press F5. Move with WASD, mouse for camera, E to talk / board the boat, left click to use the power, keys 1–4 to change its rules.
 
 **Contribute:** see [CONTRIBUTING.md](CONTRIBUTING.md) and pick a task in [TACHES.md](TACHES.md).
 
