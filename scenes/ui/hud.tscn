@@ -239,14 +239,48 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -336.0
-offset_top = 52.0
+offset_top = 78.0
 offset_right = -16.0
-offset_bottom = 160.0
+offset_bottom = 186.0
 grow_horizontal = 0
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.85, 0.95, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
+horizontal_alignment = 2
+
+[node name="Niveau" type="Label" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -336.0
+offset_top = 48.0
+offset_right = -16.0
+offset_bottom = 74.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.7, 0.9, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+text = "Niveau 1 · XP 0 / 100"
+horizontal_alignment = 2
+
+[node name="Technique" type="Label" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -560.0
+offset_top = -104.0
+offset_right = -16.0
+offset_bottom = -78.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
 horizontal_alignment = 2
 
 [node name="Controles" type="Label" parent="."]
@@ -262,4 +296,4 @@ theme_override_font_sizes/font_size = 15
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
 text = "ZQSD : se déplacer · Maj : courir · Espace : sauter · Souris : caméra · E : parler · C : changer de tenue
-Clic gauche : pouvoir · 1 forme · 2 taille · 3 vitesse · 4 rebond · 5 explosion · Échap : pause"
+Clic gauche : pouvoir · 1 forme · 2 taille · 3 vitesse · 4 rebond · 5 explosion · 6 éventail · R : enregistrer technique · Tab : technique suivante · Échap : pause"

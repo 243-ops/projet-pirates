@@ -48,7 +48,7 @@ func texte_invite() -> String:
 
 
 func _condition_remplie() -> bool:
-	return condition == "" or GameState.drapeaux.get(condition, false)
+	return GameState.condition_remplie(condition)
 
 
 func _preparer_dialogue(_pnj: Node3D) -> void:

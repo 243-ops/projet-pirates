@@ -7,7 +7,7 @@ const Equipage = preload("res://scripts/equipage.gd")
 
 @export var id_membre := "canonniere"
 @export var prix := 80
-## Drapeau de GameState qui doit être vrai pour pouvoir l'engager (vide = aucun).
+## Condition pour pouvoir l'engager : drapeaux séparés par des virgules, ou « mission:<id> » (vide = aucune).
 @export var condition := ""
 ## Ce qu'il dit tant que la condition n'est pas remplie.
 @export var lignes_condition: PackedStringArray = []
@@ -33,7 +33,7 @@ func _partir_si_engage() -> void:
 func _preparer_dialogue(_pnj: Node3D) -> void:
 	proposition = false
 	choix = []
-	if condition != "" and not GameState.drapeaux.get(condition, false):
+	if condition != "" and not GameState.condition_remplie(condition):
 		lignes = lignes_condition
 		return
 	lignes = presentation.duplicate()

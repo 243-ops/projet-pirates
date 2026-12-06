@@ -13,9 +13,15 @@ var rayon_explosion := 3.0
 var couleur := Color.WHITE
 var deja_touches: Array = []
 var termine := false
+var perforant := false
+var element := "eau"
+## Pour un pouvoir qui rebondit : coups restants, et dernier coup sur chaque cible (pour la toucher plusieurs fois).
+var coups_restants := 1
+var derniers_coups := {}
+var temps := 0.0
 
 
-func configurer(pouvoir: Pouvoir, direction: Vector3) -> void:
+func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0) -> void:
 	var visuel := MeshInstance3D.new()
 	var collision := CollisionShape3D.new()
 	var t := pouvoir.taille
@@ -67,8 +73,11 @@ func configurer(pouvoir: Pouvoir, direction: Vector3) -> void:
 	linear_velocity = direction * pouvoir.vitesse
 
 	# Dégâts : une plus grosse attaque frappe plus fort, une plus rapide aussi.
-	degats = int(10.0 + 12.0 * t + pouvoir.vitesse * 0.3)
+	degats = int(pouvoir.degats_de_base() * multiplicateur)
+	perforant = pouvoir.est_perforant()
+	element = pouvoir.element
 	traverse = pouvoir.rebondit and not pouvoir.explose
+	coups_restants = Pouvoir.COUPS_REBOND if traverse else 1
 	explose = pouvoir.explose
 	rayon_explosion = 2.5 + 1.0 * t
 	couleur = pouvoir.couleur
@@ -84,17 +93,47 @@ func _on_touche(corps: Node) -> void:
 	if explose:
 		_exploser()
 		return
-	if corps.has_method("subir_degats") and not deja_touches.has(corps):
-		deja_touches.append(corps)
-		corps.subir_degats(degats, global_position)
-	if not traverse:
+	# Une même cible peut être frappée à nouveau après un rebond (0,3 s plus tard).
+	if corps.has_method("subir_degats") and temps - derniers_coups.get(corps, -1.0) > 0.3:
+		derniers_coups[corps] = temps
+		frapper(corps, degats)
+		coups_restants -= 1
+	if not traverse or coups_restants <= 0:
 		_finir()
 	else:
 		Effets.eclat(get_parent(), global_position, couleur, 8)
 
 
+## Un coup : avec perforation et élément si la cible sait les gérer.
+func frapper(corps: Node, montant: int) -> void:
+	if corps.has_method("subir_attaque"):
+		corps.subir_attaque({"degats": montant, "origine": global_position,
+			"perforant": perforant, "element": element})
+	else:
+		corps.subir_degats(montant, global_position)
+	if element == "foudre":
+		_arc_electrique(corps, montant)
+
+
+## La foudre saute sur l'ennemi le plus proche de la cible, pour la moitié des dégâts.
+func _arc_electrique(source: Node, montant: int) -> void:
+	var meilleur: Node3D = null
+	var distance_min := 7.0
+	for ennemi in get_tree().get_nodes_in_group("ennemi"):
+		if ennemi == source or not ennemi.has_method("subir_degats"):
+			continue
+		var d: float = ennemi.global_position.distance_to(source.global_position)
+		if d < distance_min:
+			distance_min = d
+			meilleur = ennemi
+	if meilleur:
+		meilleur.subir_degats(montant / 2, source.global_position)
+		Effets.eclat(get_parent(), meilleur.global_position + Vector3.UP, couleur, 10)
+
+
 func _physics_process(delta: float) -> void:
 	duree_de_vie -= delta
+	temps += delta
 	if duree_de_vie <= 0.0 and not termine:
 		termine = true
 		queue_free()
@@ -114,7 +153,7 @@ func _exploser() -> void:
 			continue
 		if corps.has_method("subir_degats"):
 			deja_touches.append(corps)
-			corps.subir_degats(degats, centre)
+			frapper(corps, degats)
 	Effets.explosion(get_parent(), centre, couleur, rayon_explosion)
 	Sons.jouer("explosion", centre)
 	_finir(false)

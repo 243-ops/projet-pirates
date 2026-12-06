@@ -81,6 +81,18 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Anselme (près du ponton) : 3 caisses sur les plages de l'île du Départ (60 or).
 - `scenes/bateaux/flotte_bandits.gd` : pillards sans drapeau (`drapeau_coule = ""`) qui réapparaissent (90 s), 60 or.
 
+- Fruits (`Pouvoir.FRUITS` : élément eau/feu/foudre/ronce), fruit de départ au hasard (`obtenir_fruit("")`).
+  Techniques : R enregistre les règles (max 4), Tab change ; lance petite (≤0,5) et rapide (≥30) = perforante.
+  Ennemis : `subir_attaque({degats, origine: Vector3, perforant, element})`, `armure` du bandit.
+- Expérience : `GameState.gagner_xp()`, `niveau`, `DEBLOCAGES` (2 rebond, 3 explosion, 4 éventail touche 6, 5 maîtrise).
+- `scripts/equipement.gd` : équipement du joueur (forge, drapeaux `equip_<id>`) et pièces de bateau
+  (`piece_<niveau>_<id>`, chantier naval `chantier.gd` au port ; niveau ≥ 2 = charpentier de niveau suffisant).
+- Bateaux niveaux 1 à 4 (barque, sloop, brick, frégate : `navire_modele.gd` procédural), vendus par le capitaine.
+- Équipage : 9 membres avec niveaux (`xp_equipage`), `Equipage.total(competence)` ; recrues à la taverne,
+  Kaël près de la fontaine, Yvon sur l'Îlot du Naufragé (`ilot.tscn`, (-240, 0, 170)). Conditions :
+  `GameState.condition_remplie("drapeau,mission:id")`. Porteurs de fruit = tirs automatiques en mer.
+- Palais royal (`palais.tscn`, (-28, 1, -38)) : la reine Ysaline (`reine.gd`) vend un autre fruit 1500 or.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes

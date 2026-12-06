@@ -17,6 +17,13 @@ const PieceOr = preload("res://scripts/piece_or.gd")
 @export var delai_attaque := 1.6
 ## Pièces d'or lâchées à sa mort.
 @export var butin := 10
+## Part des dégâts arrêtée par l'armure (0 = aucune, 0.5 = moitié). Une attaque perforante l'ignore.
+@export_range(0.0, 0.9, 0.05) var armure := 0.0
+
+var lenteur := 0.0
+var brulure := 0.0
+var immobile := 0.0
+var _feu_accumule := 0.0
 
 var vie := 0
 var mort := false
@@ -39,6 +46,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_effets_elements(delta)
 	if not is_on_floor():
 		velocity.y -= gravite * delta
 	if mort:
@@ -68,8 +76,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 15.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 15.0 * delta)
 	else:
-		velocity.x = direction.x * vitesse
-		velocity.z = direction.z * vitesse
+		var v := vitesse * (0.5 if lenteur > 0.0 else 1.0) * (0.0 if immobile > 0.0 else 1.0)
+		velocity.x = direction.x * v
+		velocity.z = direction.z * v
 		if direction != Vector3.ZERO:
 			_tourner_vers(direction, 10.0 * delta)
 	move_and_slide()
@@ -115,6 +124,36 @@ func _attaquer(joueur: Node3D) -> void:
 		joueur.subir_degats(degats, global_position)
 
 
+## Un coup de pouvoir : armure, perforation et effet de l'élément du fruit.
+func subir_attaque(attaque: Dictionary) -> void:
+	var montant: int = attaque["degats"]
+	if armure > 0.0:
+		if attaque.get("perforant", false):
+			GameState.afficher_message("Perforé ! L'armure ne sert à rien.")
+		else:
+			montant = int(montant * (1.0 - armure))
+	match attaque.get("element", ""):
+		"eau": lenteur = 3.0
+		"feu": brulure = 3.0
+		"ronce": immobile = 1.2
+	subir_degats(montant, attaque["origine"])
+
+
+func _effets_elements(delta: float) -> void:
+	lenteur = maxf(lenteur - delta, 0.0)
+	immobile = maxf(immobile - delta, 0.0)
+	if brulure > 0.0 and not mort:
+		brulure -= delta
+		_feu_accumule += 4.0 * delta
+		if _feu_accumule >= 1.0:
+			var feu := int(_feu_accumule)
+			_feu_accumule -= feu
+			vie = maxi(vie - feu, 0)
+			_mettre_a_jour_barre()
+			if vie <= 0:
+				_mourir()
+
+
 func subir_degats(degats_recus: int, origine: Vector3) -> void:
 	if mort:
 		return
@@ -138,6 +177,7 @@ func _mourir() -> void:
 	$BarreDeVie.hide()
 	modele.jouer_action("Death_A")
 	vaincu.emit(self)
+	GameState.gagner_xp(10 if vie_max < 100 else 30)
 	if butin > 0:
 		PieceOr.semer(get_parent(), global_position, butin)
 	await get_tree().create_timer(3.0).timeout

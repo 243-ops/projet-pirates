@@ -171,6 +171,7 @@ vie_max = 120
 vitesse = 4.0
 degats = 14
 butin = 40
+armure = 0.5
 
 [node name="Poteau" type="CSGCylinder3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 2, 22.6)

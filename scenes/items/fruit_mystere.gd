@@ -1,7 +1,8 @@
 extends Area3D
 ## Le fruit de la première quête. Le toucher donne son pouvoir au joueur.
 
-@export var nom_du_fruit := "Fruit de l'Écume"
+## Vide : le fruit est tiré au hasard quand on le mange.
+@export var nom_du_fruit := ""
 
 var temps := 0.0
 var hauteur_de_base := 0.0

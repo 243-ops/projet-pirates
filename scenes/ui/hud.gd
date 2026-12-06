@@ -34,6 +34,10 @@ func _ready() -> void:
 	GameState.dialogue_ferme.connect(_on_dialogue_ferme)
 	GameState.choix_affiches.connect(_on_choix_affiches)
 	GameState.missions_change.connect(_on_missions_change)
+	GameState.xp_change.connect(func(n: int, xp: int, suivant: int):
+		$Niveau.text = "Niveau %d · XP %d / %d" % [n, xp, suivant])
+	GameState.technique_change.connect(func(texte: String):
+		$Technique.text = ("Technique " + texte) if texte != "" else "")
 	_on_missions_change()
 	_on_or_change(GameState.pieces_or)
 	dialogue.hide()

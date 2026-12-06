@@ -1,11 +1,8 @@
 extends "res://scenes/pnj/pnj.gd"
-## Le forgeron vend des améliorations pour le bateau du joueur (une seule fois chacune).
-## Elles sont gardées dans GameState.drapeaux ; scenes/bateaux/barque.gd les lit.
+## Le forgeron vend des équipements qui améliorent le joueur (voir scripts/equipement.gd).
+## Les pièces de bateau se trouvent au chantier naval du port.
 
-const ARTICLES := [
-	{"drapeau": "renfort_coque", "nom": "Renfort de coque (+50 coque)", "prix": 150},
-	{"drapeau": "boulets_fonte", "nom": "Boulets de fonte (+10 dégâts)", "prix": 200},
-]
+const Equipement = preload("res://scripts/equipement.gd")
 
 var en_vente: Array = []
 
@@ -17,36 +14,29 @@ func _ready() -> void:
 
 
 func _preparer_dialogue(_pnj: Node3D) -> void:
-	en_vente = ARTICLES.filter(func(a): return not GameState.drapeaux.get(a["drapeau"], false))
+	en_vente = Equipement.JOUEUR.keys().filter(func(id): return not Equipement.a(id))
 	choix = []
-	if not GameState.bateau_debloque:
-		lignes = [
-			"Bienvenue à la forge ! Ici, on travaille le fer pour les navires.",
-			"Reviens quand tu auras un bateau, moussaillon.",
-		]
-		return
 	if en_vente.is_empty():
-		lignes = ["Ton bateau a tout ce que je sais forger. Il est solide comme un roc !"]
+		lignes = ["Tu portes tout ce que je sais forger. Pour ton bateau, va voir le chantier naval du port !"]
 		return
-	lignes = ["Bienvenue à la forge ! Qu'est-ce qui te ferait plaisir pour ton bateau ?"]
-	for article in en_vente:
-		choix.append("%s : %d or" % [article["nom"], article["prix"]])
-	choix.append("Rien, merci")
+	lignes = ["Bienvenue à la forge ! Mes équipements rendent un pirate plus fort, plus rapide, plus solide."]
+	for id in en_vente:
+		choix.append("%s : %d or" % [Equipement.JOUEUR[id]["nom"], Equipement.JOUEUR[id]["prix"]])
 
 
 func _on_dialogue_termine(_pnj: Node3D) -> void:
 	var numero := GameState.dernier_choix
 	if numero < 0 or numero >= en_vente.size():
 		return
-	var article: Dictionary = en_vente[numero]
-	if GameState.pieces_or < article["prix"]:
-		GameState.afficher_message("Pas assez d'or ! Il te faut %d pièces." % article["prix"])
+	var infos: Dictionary = Equipement.JOUEUR[en_vente[numero]]
+	if GameState.pieces_or < infos["prix"]:
+		GameState.afficher_message("Pas assez d'or ! Il te faut %d pièces." % infos["prix"])
 		return
-	GameState.ajouter_or(-article["prix"])
-	GameState.drapeaux[article["drapeau"]] = true
-	var bateau = get_tree().get_first_node_in_group("barque_joueur")
-	if bateau:
-		bateau.appliquer_ameliorations()
-	GameState.afficher_message("Le forgeron installe : %s !" % article["nom"])
+	GameState.ajouter_or(-infos["prix"])
+	GameState.drapeaux["equip_" + en_vente[numero]] = true
+	var joueur = get_tree().get_first_node_in_group("joueur")
+	if joueur:
+		joueur.soigner()
+	GameState.afficher_message("Tu t'équipes : %s !" % infos["nom"])
 	Sons.jouer("hache", global_position)
 	GameState.sauvegarder(true)

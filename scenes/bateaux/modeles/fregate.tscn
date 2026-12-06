@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/bateaux/modeles/navire_modele.gd" id="1_modele"]
+
+[node name="ModeleFregate" type="Node3D"]
+script = ExtResource("1_modele")
+longueur = 16.0
+largeur = 5.2
+hauteur = 1.8
+mats = 3
+canons_par_cote = 3
+places = 8
+couleur_coque = Color(0.32, 0.2, 0.12, 1)
+couleur_bande = Color(0.85, 0.7, 0.25, 1)

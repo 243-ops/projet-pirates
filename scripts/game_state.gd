@@ -28,6 +28,10 @@ signal objectif_change
 signal equipage_change
 ## Une mission annexe a commencé, avancé ou s'est terminée.
 signal missions_change
+## Le niveau ou l'expérience du joueur a changé.
+signal xp_change(niveau: int, xp: int, xp_suivant: int)
+## La technique active du pouvoir a changé (texte vide = règles libres).
+signal technique_change(texte: String)
 
 const FICHIER_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -44,6 +48,18 @@ var a_un_objectif := false
 var equipage: Array = []
 ## Compteurs de choses faites (plantes cueillies, pillards coulés…), par identifiant.
 var compteurs := {}
+## Niveau et expérience du joueur ; expérience de chaque membre d'équipage.
+var niveau := 1
+var experience := 0
+var xp_equipage := {}
+## Ce que débloque chaque niveau du joueur (voir scenes/player/player.gd).
+const DEBLOCAGES := {
+	2: "la règle 4 : rebond",
+	3: "la règle 5 : explosion",
+	4: "la règle 6 : éventail (trois tirs à la fois)",
+	5: "la maîtrise : ton pouvoir se recharge plus vite",
+}
+const NIVEAU_MAX := 10
 ## Missions annexes : identifiant → { etat, titre, donneur, compteur, nombre, depart }.
 ## etat : 1 = en cours, 2 = finie. Voir scenes/pnj/donneur_mission.gd.
 var missions := {}
@@ -64,7 +80,10 @@ func _ready() -> void:
 	_creer_touches()
 
 
-func obtenir_fruit(nom: String) -> void:
+## Sans nom, le fruit est tiré au hasard (voir scripts/powers/pouvoir.gd, FRUITS).
+func obtenir_fruit(nom := "") -> void:
+	if nom == "":
+		nom = preload("res://scripts/powers/pouvoir.gd").fruit_au_hasard()
 	has_fruit = true
 	nom_fruit = nom
 	fruit_obtained.emit(nom)
@@ -139,6 +158,51 @@ func terminer_mission(id: String) -> void:
 	if missions.has(id):
 		missions[id]["etat"] = MISSION_FINIE
 		missions_change.emit()
+		gagner_xp(40)
+
+
+## Une condition : drapeaux séparés par des virgules ; « mission:<id> » = mission finie.
+func condition_remplie(condition: String) -> bool:
+	for partie in condition.split(",", false):
+		partie = partie.strip_edges()
+		if partie.begins_with("mission:"):
+			if etat_mission(partie.substr(8)) != MISSION_FINIE:
+				return false
+		elif not drapeaux.get(partie, false):
+			return false
+	return true
+
+
+# --- Expérience --------------------------------------------------------------
+
+func xp_suivant() -> int:
+	return 100 * niveau
+
+
+func gagner_xp(quantite: int) -> void:
+	if niveau >= NIVEAU_MAX:
+		return
+	experience += quantite
+	while experience >= xp_suivant() and niveau < NIVEAU_MAX:
+		experience -= xp_suivant()
+		niveau += 1
+		var texte := "Niveau %d ! +10 de vie." % niveau
+		if DEBLOCAGES.has(niveau):
+			texte += " Tu débloques %s !" % DEBLOCAGES[niveau]
+		afficher_message(texte)
+		Sons.jouer("coffre")
+	xp_change.emit(niveau, experience, xp_suivant())
+
+
+## Tout l'équipage gagne de l'expérience (un navire ennemi coulé).
+func gagner_xp_equipage(quantite := 1) -> void:
+	const Equipage = preload("res://scripts/equipage.gd")
+	for id in equipage:
+		var avant := Equipage.niveau_membre(id)
+		xp_equipage[id] = int(xp_equipage.get(id, 0)) + quantite
+		if Equipage.niveau_membre(id) > avant:
+			afficher_message("%s passe au niveau %d !" % [Equipage.infos(id)["nom"], Equipage.niveau_membre(id)])
+	equipage_change.emit()
 
 
 func ajouter_compteur(compteur: String, quantite := 1) -> void:
@@ -189,6 +253,9 @@ func sauvegarder(discret := false) -> void:
 		"objectif": [objectif.x, objectif.y, objectif.z] if a_un_objectif else [],
 		"equipage": equipage,
 		"compteurs": compteurs,
+		"niveau": niveau,
+		"experience": experience,
+		"xp_equipage": xp_equipage,
 		"missions": missions,
 		"drapeaux": drapeaux,
 		"noeuds": noeuds,
@@ -218,6 +285,10 @@ func charger() -> bool:
 	drapeaux = donnees.get("drapeaux", {})
 	equipage = donnees.get("equipage", [])
 	compteurs = donnees.get("compteurs", {})
+	niveau = int(donnees.get("niveau", 1))
+	experience = int(donnees.get("experience", 0))
+	xp_equipage = donnees.get("xp_equipage", {})
+	xp_change.emit(niveau, experience, xp_suivant())
 	missions = donnees.get("missions", {})
 	or_change.emit(pieces_or)
 	var scene := get_tree().current_scene
@@ -251,6 +322,9 @@ func nouvelle_partie() -> void:
 	equipage = []
 	compteurs = {}
 	missions = {}
+	niveau = 1
+	experience = 0
+	xp_equipage = {}
 	a_un_objectif = false
 	en_dialogue = false
 	attend_choix = false
@@ -334,6 +408,9 @@ func _creer_touches() -> void:
 	_touche(&"regle_explosion", [KEY_5])
 	_touche(&"changer_tenue", [KEY_C])
 	_touche(&"pause", [KEY_ESCAPE, KEY_P])
+	_touche(&"enregistrer_technique", [KEY_R])
+	_touche(&"technique_suivante", [KEY_TAB])
+	_touche(&"regle_eventail", [KEY_6])
 	if not InputMap.has_action(&"pouvoir"):
 		InputMap.add_action(&"pouvoir")
 		var clic := InputEventMouseButton.new()

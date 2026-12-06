@@ -11,6 +11,8 @@ const Navigation = preload("res://scripts/navigation.gd")
 const Boulet = preload("res://scripts/boulet.gd")
 const Equipage = preload("res://scripts/equipage.gd")
 const PersonnageModele = preload("res://scripts/personnage_modele.gd")
+const Equipement = preload("res://scripts/equipement.gd")
+const Effets = preload("res://scripts/effets.gd")
 
 ## Ce qui change d'un bateau à l'autre.
 const NIVEAUX := {
@@ -26,11 +28,22 @@ const NIVEAUX := {
 		"coque": 200, "vitesse": 14.0, "canons": 2, "delai": 1.2,
 		"rayon": 4.0, "marge": 3.0,
 	},
+	3: {
+		"nom": "brick", "article": "le brick", "possessif": "Ton brick", "prix": 900,
+		"modele": "res://scenes/bateaux/modeles/brick.tscn",
+		"coque": 320, "vitesse": 13.5, "canons": 3, "delai": 1.3,
+		"rayon": 5.0, "marge": 3.0, "decalage_port": 1.0,
+	},
+	4: {
+		"nom": "frégate", "article": "la frégate", "possessif": "Ta frégate", "prix": 1800,
+		"modele": "res://scenes/bateaux/modeles/fregate.tscn",
+		"coque": 500, "vitesse": 13.0, "canons": 4, "delai": 1.2,
+		"rayon": 6.5, "marge": 3.0, "decalage_port": 3.5,
+	},
 }
-## Points de coque réparés chaque seconde par le charpentier.
-const REPARATION_CHARPENTIER := 2.0
-## La canonnière recharge plus vite : le délai est multiplié par ce nombre.
-const BONUS_CANONNIERE := 0.6
+## Les marins porteurs d'un fruit attaquent seuls les navires ennemis à cette distance.
+const PORTEE_FRUIT_EQUIPAGE := 45.0
+const DELAI_FRUIT_EQUIPAGE := 4.0
 const VITESSE_RECUL := 4.0
 const ACCELERATION := 5.0
 const VITESSE_ROTATION := 1.1
@@ -56,6 +69,9 @@ var recharge_canon := 0.0
 var transform_au_port: Transform3D
 var modele: Node3D
 var pont: Node3D
+var port_de_base: Transform3D
+var recharge_fruits := 0.0
+var soin_accumule := 0.0
 
 @onready var pivot_camera: Node3D = $PivotCamera
 @onready var camera: Camera3D = $PivotCamera/SpringArm3D/Camera3D
@@ -65,6 +81,7 @@ func _ready() -> void:
 	add_to_group("navire")
 	add_to_group("barque_joueur")
 	add_to_group("sauvegarde")
+	port_de_base = global_transform
 	transform_au_port = global_transform
 	_appliquer_niveau()
 	GameState.equipage_change.connect(_placer_equipage)
@@ -86,6 +103,10 @@ func _infos() -> Dictionary:
 	return NIVEAUX[niveau]
 
 
+func nom_bateau() -> String:
+	return _infos()["nom"]
+
+
 ## Remplace le bateau par un plus gros (appelé par le capitaine du port).
 func ameliorer(nouveau_niveau: int) -> void:
 	if not NIVEAUX.has(nouveau_niveau) or pilote != null:
@@ -104,18 +125,26 @@ func _appliquer_niveau() -> void:
 	add_child(modele)
 	pont = modele.get_node("Pont")
 	rayon_coque = infos["rayon"]
+	# Les grands bateaux sont amarrés un peu plus loin, pour ne pas toucher la plage.
+	transform_au_port = port_de_base
+	transform_au_port.origin += -port_de_base.basis.z * float(infos.get("decalage_port", 0.0))
 	appliquer_ameliorations()
 	_placer_equipage()
 
 
 ## Les améliorations achetées à la forge (voir scenes/pnj/forgeron.gd).
+## Pièces achetées au chantier naval (scripts/equipement.gd) : coque, canons, voiles.
 func appliquer_ameliorations() -> void:
-	coque_max = int(_infos()["coque"]) + (50 if GameState.drapeaux.get("renfort_coque", false) else 0)
+	coque_max = int(_infos()["coque"] * (1.0 + 0.15 * Equipement.niveau_piece(niveau, "coque")))
 	coque = coque_max
 
 
 func _degats_canon() -> int:
-	return DEGATS_CANON + (10 if GameState.drapeaux.get("boulets_fonte", false) else 0)
+	return DEGATS_CANON + 5 * Equipement.niveau_piece(niveau, "canons") + int(Equipage.total("degats_canon"))
+
+
+func _vitesse_max() -> float:
+	return float(_infos()["vitesse"]) * (1.0 + 0.06 * Equipement.niveau_piece(niveau, "voiles") + Equipage.total("vitesse"))
 
 
 func _places() -> Array:
@@ -147,7 +176,7 @@ func _placer_equipage() -> void:
 		marin.echelle = 0.75
 		marin.parties_cachees = PackedStringArray(infos["parties_cachees"])
 		marin.teinte = infos["teinte"]
-		marin.scene_modele = load(infos["modele"])
+		marin.scene_modele = load(Equipage.chemin_modele(GameState.equipage[i]))
 		# Les marins regardent vers l'avant du bateau.
 		marin.rotation.y = PI
 		places[i].add_child(marin)
@@ -214,9 +243,11 @@ func _physics_process(delta: float) -> void:
 	if pilote == null:
 		return
 	_reparer(delta)
+	_soigner_pilote(delta)
+	_attaques_des_fruits(delta)
 
 	var saisie := Input.get_vector(&"gauche", &"droite", &"avancer", &"reculer")
-	var vitesse_voulue := -saisie.y * (float(_infos()["vitesse"]) if saisie.y < 0.0 else VITESSE_RECUL)
+	var vitesse_voulue := -saisie.y * (_vitesse_max() if saisie.y < 0.0 else VITESSE_RECUL)
 	vitesse = move_toward(vitesse, vitesse_voulue, ACCELERATION * delta)
 	# On tourne mieux quand on avance, mais on peut pivoter sur place doucement.
 	var agilite := clampf(absf(vitesse) / 4.0, 0.35, 1.0)
@@ -233,14 +264,58 @@ func _physics_process(delta: float) -> void:
 
 ## Le charpentier répare la coque petit à petit.
 func _reparer(delta: float) -> void:
-	if coque >= coque_max or not GameState.a_dans_equipage("charpentier"):
+	var vitesse_reparation := Equipage.total("reparation")
+	if coque >= coque_max or vitesse_reparation <= 0.0:
 		return
-	reparation += REPARATION_CHARPENTIER * delta
+	reparation += vitesse_reparation * delta
 	if reparation >= 1.0:
 		var points := int(reparation)
 		reparation -= points
 		coque = mini(coque + points, coque_max)
 		GameState.coque_change.emit(coque, coque_max, true)
+
+
+## La cuisinière soigne le joueur à bord.
+func _soigner_pilote(delta: float) -> void:
+	var soin := Equipage.total("soin")
+	if soin <= 0.0 or pilote.vie >= pilote.vie_max():
+		return
+	soin_accumule += soin * delta
+	if soin_accumule >= 1.0:
+		var points := int(soin_accumule)
+		soin_accumule -= points
+		pilote.vie = mini(pilote.vie + points, pilote.vie_max())
+		GameState.vie_change.emit(pilote.vie, pilote.vie_max())
+
+
+## Chaque marin porteur d'un fruit tire seul sur le navire ennemi le plus proche.
+func _attaques_des_fruits(delta: float) -> void:
+	recharge_fruits -= delta
+	if recharge_fruits > 0.0:
+		return
+	recharge_fruits = DELAI_FRUIT_EQUIPAGE
+	var cible: Node3D = null
+	var distance_min := PORTEE_FRUIT_EQUIPAGE
+	for navire in get_tree().get_nodes_in_group("navire"):
+		if navire.has_method("est_ennemi"):
+			var d: float = navire.global_position.distance_to(global_position)
+			if d < distance_min:
+				distance_min = d
+				cible = navire
+	if cible == null:
+		return
+	for id in GameState.equipage:
+		var infos := Equipage.infos(id)
+		if not infos.has("element"):
+			continue
+		var vers: Vector3 = cible.global_position + cible.velocite() * (distance_min / FORCE_CANON) - global_position
+		vers.y = 0.0
+		var direction: Vector3 = vers.normalized()
+		var axe: Vector3 = direction.cross(Vector3.UP).normalized()
+		var tir: Vector3 = direction.rotated(axe, Navigation.angle_de_tir(vers.length(), FORCE_CANON))
+		var depart := global_position + Vector3.UP * 2.5
+		Boulet.tirer(get_parent(), depart, tir, FORCE_CANON, self, int(Equipage.valeur(id, "degats_fruit")))
+		Effets.eclat(get_parent(), depart, infos["couleur"], 16)
 
 
 func _avant() -> Vector3:
@@ -260,8 +335,7 @@ func tirer_au_canon() -> void:
 	if recharge_canon > 0.0:
 		return
 	recharge_canon = float(_infos()["delai"])
-	if GameState.a_dans_equipage("canonniere"):
-		recharge_canon *= BONUS_CANONNIERE
+	recharge_canon *= maxf(0.3, 1.0 - Equipage.total("recharge"))
 	# On tire dans la direction de la caméra. Si un navire ennemi est à peu près
 	# dans cette direction, on règle la hausse pour l'atteindre (aide à la visée).
 	var direction := -camera.global_basis.z

@@ -44,22 +44,34 @@ func _preparer_dialogue(_pnj: Node3D) -> void:
 			"Monte à bord avec E. ZQSD pour naviguer, clic gauche pour tirer au canon, E près d'une côte pour débarquer.",
 			"Et n'oublie pas : un porteur de fruit coule comme une pierre. Ne tombe pas à l'eau !",
 		]
-	elif barque and barque.niveau < 2:
-		if GameState.pieces_or >= prix_sloop:
+	elif barque and barque.NIVEAUX.has(barque.niveau + 1):
+		var suivant: Dictionary = barque.NIVEAUX[barque.niveau + 1]
+		var prix := prix_du(barque.niveau + 1)
+		if GameState.pieces_or >= prix:
 			vente_en_cours = true
 			lignes = [
-				"Ta barque te va bien, mais un vrai pirate mérite un vrai navire.",
-				"J'ai un sloop à vendre : deux fois plus solide, plus rapide, deux canons et de la place pour un équipage.",
-				"Il est à toi pour %d pièces d'or. Marché conclu ?" % prix_sloop,
+				"%s te va bien, mais un vrai pirate voit toujours plus grand." % barque.NIVEAUX[barque.niveau]["possessif"],
+				"J'ai %s à vendre : plus solide, plus de canons, et %d places pour ton équipage." % [
+					suivant["article"], _places(barque.niveau + 1)],
+				"Il est à toi pour %d pièces d'or. Marché conclu ?" % prix,
 			]
-			choix = ["Acheter le sloop (%d or)" % prix_sloop, "Pas maintenant"]
+			choix = ["Acheter %s (%d or)" % [suivant["article"], prix], "Pas maintenant"]
 		else:
 			lignes = [
-				"Bon vent, moussaillon ! J'ai un sloop à vendre, si un jour tu as %d pièces d'or." % prix_sloop,
-				"Les bandits en mer transportent souvent de l'or… Il suffit de couler leurs navires !",
+				"Bon vent, moussaillon ! J'ai %s à vendre, si un jour tu as %d pièces d'or." % [suivant["article"], prix],
+				"Les pillards en mer transportent de l'or… et les habitants paient bien pour un coup de main !",
+				"Pour équiper ton bateau, va voir le chantier naval, juste à côté.",
 			]
 	else:
-		lignes = ["Il a fière allure, ton sloop ! Bon vent, capitaine !"]
+		lignes = ["Tu as le plus beau navire du port ! Bon vent, capitaine !"]
+
+
+func prix_du(niveau_bateau: int) -> int:
+	return prix_sloop if niveau_bateau == 2 else _barque().NIVEAUX[niveau_bateau]["prix"]
+
+
+func _places(niveau_bateau: int) -> int:
+	return {1: 1, 2: 3, 3: 5, 4: 8}.get(niveau_bateau, 3)
 
 
 func _on_dialogue_termine(_pnj: Node3D) -> void:
@@ -68,12 +80,13 @@ func _on_dialogue_termine(_pnj: Node3D) -> void:
 		var barque = _barque()
 		GameState.definir_quete("Monte dans ta barque au bout du ponton (E) et prends la mer !",
 			barque.global_position if barque else null)
-	elif vente_en_cours and GameState.dernier_choix == 0 and GameState.pieces_or >= prix_sloop:
+	elif vente_en_cours and GameState.dernier_choix == 0 and GameState.pieces_or >= prix_du(_barque().niveau + 1):
 		vente_en_cours = false
-		GameState.ajouter_or(-prix_sloop)
-		_barque().ameliorer(2)
-		GameState.afficher_message("Tu as acheté le sloop ! Il t'attend au bout du ponton.")
-		if GameState.equipage.size() < 3:
+		var barque = _barque()
+		GameState.ajouter_or(-prix_du(barque.niveau + 1))
+		barque.ameliorer(barque.niveau + 1)
+		GameState.afficher_message("Tu as acheté %s ! Il t'attend au bout du ponton." % barque.NIVEAUX[barque.niveau]["article"])
+		if barque.niveau == 2 and GameState.equipage.size() < 3:
 			GameState.definir_quete("Un sloop sans équipage, ça ne va pas loin : recrute des marins au village (et ailleurs ?).",
 				Vector3(-36, 1, 0))
 		GameState.sauvegarder(true)

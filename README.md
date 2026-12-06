@@ -29,6 +29,12 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 - Un viseur pour lancer son pouvoir précisément
 - Une rue commerçante avec des boutiques où l'on entre (taverne, forge, herboristerie) et des habitants qui se promènent
 - Des missions annexes pour gagner de l'or : cueillir des herbes sur le Récif, retrouver une cargaison, chasser les pillards
+- Un fruit de départ tiré au hasard (Écume, Braise, Orage, Ronce), chacun avec son effet
+- Des techniques à enregistrer (R, puis Tab pour changer) : une petite lance rapide perce les armures
+- Des niveaux d'expérience qui débloquent rebond, explosion, éventail et maîtrise
+- L'équipement de la forge (bottes, veste, gants) et le chantier naval (coque, canons, voiles)
+- Quatre bateaux (barque, sloop, brick, frégate) et neuf recrues, dont deux porteurs de fruit
+- Un îlot où attend un naufragé, et le palais de la reine qui vend d'autres fruits
 - Un menu pause, la sauvegarde automatique de la partie
 - Des sons et une musique (créés pour le jeu, par synthèse)
 

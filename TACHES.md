@@ -7,11 +7,11 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 ## 1. Nouvelle règle de pouvoir : « tête chercheuse »
 
 - Ajouter une variable `chercheur` (booléen) dans `scripts/powers/pouvoir.gd`, et l'afficher dans `decrire()`.
-- Ajouter la touche **6** (`regle_chercheur`) dans `scripts/game_state.gd` et la gérer dans `scenes/player/player.gd`, comme la touche 5.
+- Ajouter la touche **7** (`regle_chercheur`) dans `scripts/game_state.gd` et la gérer dans `scenes/player/player.gd`, comme les touches 5 et 6.
 - Dans `scripts/powers/projectile.gd` : chaque image, tourner doucement la vitesse vers l'ennemi le plus proche (groupe « ennemi »).
 - Regarde comment la règle « explosion » a été ajoutée : c'est le même chemin.
 
-*EN: New power rule "homing" (key 6): the projectile slowly turns towards the nearest enemy.*
+*EN: New power rule "homing" (key 7): the projectile slowly turns towards the nearest enemy.*
 
 ## 2. Volume réglable
 

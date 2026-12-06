@@ -38,9 +38,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -260.0
-offset_top = -230.0
+offset_top = -255.0
 offset_right = 260.0
-offset_bottom = 230.0
+offset_bottom = 255.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("Fond_panneau")
@@ -105,7 +105,8 @@ Souris : caméra
 E : parler, monter à bord, débarquer, ouvrir
 Clic gauche : pouvoir (ou canon en bateau)
 1 forme · 2 taille · 3 vitesse
-4 rebond · 5 explosion
+4 rebond (niv. 2) · 5 explosion (niv. 3) · 6 éventail (niv. 4)
+R : enregistrer la technique · Tab : technique suivante
 1, 2 en dialogue : choisir une réponse
 C : changer de tenue
 Échap ou P : pause"

@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://assets/personnages/Mage.glb" id="7_mage"]
 [ext_resource type="PackedScene" path="res://assets/personnages/Barbarian.glb" id="8_barbare"]
 [ext_resource type="PackedScene" path="res://assets/personnages/Rogue.glb" id="9_rogue"]
+[ext_resource type="Script" path="res://scenes/pnj/recrue.gd" id="10_recrue"]
 
 [sub_resource type="StandardMaterial3D" id="Matiere_rue"]
 albedo_color = Color(0.72, 0.6, 0.42, 1)
@@ -474,3 +475,62 @@ points = PackedVector3Array(0, 0, 0, 8, 0, -1, 8, 0, 1, -12, 0, 1)
 modele_3d = ExtResource("8_barbare")
 parties_cachees = PackedStringArray("Barbarian_Hat", "Barbarian_Round_Shield", "Barbarian_Cape")
 teinte = Color(0.85, 0.8, 0.75, 1)
+
+[node name="Navigateur" parent="Taverne" instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.6, 0.06, 2.6)
+script = ExtResource("10_recrue")
+nom = "Ferdinand le navigateur"
+id_membre = "navigateur"
+prix = 120
+presentation = PackedStringArray("Ferdinand, navigateur. Je connais chaque courant de l'archipel.", "Avec moi à la barre, ton bateau filera plus vite.")
+teinte = Color(0.75, 0.8, 1, 1)
+parties_cachees = PackedStringArray("Knight_Helmet")
+
+[node name="Cuisiniere" parent="Taverne" instance=ExtResource("3_pnj")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.8, 0.06, -0.9)
+script = ExtResource("10_recrue")
+nom = "Mamie Rose la cuisinière"
+id_membre = "cuisiniere"
+prix = 100
+presentation = PackedStringArray("Mamie Rose ! Trente ans que je nourris les marins de cette taverne.", "Embarque-moi, et mes petits plats te remettront d'aplomb entre deux combats.")
+modele_3d = ExtResource("7_mage")
+teinte = Color(1, 0.85, 0.85, 1)
+parties_cachees = PackedStringArray("Mage_Hat", "Mage_Cape")
+
+[node name="Tireuse" parent="Taverne" instance=ExtResource("3_pnj")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.2, 0.5, 1.8)
+script = ExtResource("10_recrue")
+nom = "Sacha la tireuse d'élite"
+id_membre = "tireuse"
+prix = 150
+animation_repos = "Sit_Chair_Idle"
+hauteur_nom = 1.9
+presentation = PackedStringArray("Sacha. Je touche une mouette à cent pas.", "Paie-moi, et chacun de tes boulets frappera plus fort.")
+modele_3d = ExtResource("9_rogue")
+teinte = Color(0.9, 0.9, 0.75, 1)
+
+[node name="Nereide" parent="Taverne" instance=ExtResource("3_pnj")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.9, 0.06, -1)
+script = ExtResource("10_recrue")
+nom = "Nérée de l'Orage"
+id_membre = "nereide"
+prix = 250
+condition = "mission:chasse_pillards"
+lignes_condition = PackedStringArray("Je porte le Fruit de l'Orage. Je ne suis pas n'importe quel capitaine.", "Prouve ta valeur : débarrasse la mer des pillards pour Gros-Louis. Ensuite, on parlera.")
+presentation = PackedStringArray("Tu as chassé les pillards… Je suis impressionnée.", "Mes éclairs frapperont tes ennemis en mer, sans que tu aies à viser.")
+modele_3d = ExtResource("7_mage")
+teinte = Color(1, 1, 0.7, 1)
+
+[node name="Kael" parent="." instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1, 0, 2.5)
+script = ExtResource("10_recrue")
+nom = "Kaël de la Braise"
+id_membre = "kael"
+prix = 300
+condition = "navire_bandit_coule,mission:herbes_de_lune"
+lignes_condition = PackedStringArray("Je porte le Fruit de la Braise. Mes flammes ne servent que des capitaines dignes de ce nom.", "Coule La Murène Noire, et aide Mélisse l'herboriste. Alors je te suivrai… peut-être.")
+presentation = PackedStringArray("La Murène Noire au fond de l'eau, et les remèdes de Mélisse prêts… Tu es un vrai capitaine.", "Mes flammes incendieront les navires ennemis. Mais je ne travaille pas gratuitement !")
+modele_3d = ExtResource("8_barbare")
+teinte = Color(1, 0.75, 0.6, 1)
+parties_cachees = PackedStringArray("Barbarian_Hat", "Barbarian_Round_Shield")
+accessoires_visibles = PackedStringArray("2H_Axe")
