@@ -25,6 +25,22 @@ func _ready() -> void:
 	instructeur.va_parler.connect(_preparer_dialogue)
 	instructeur.dialogue_termine.connect(_on_dialogue_termine)
 	GameState.fruit_obtained.connect(func(_nom): _definir_quete_accueil())
+	add_to_group("sauvegarde")
+	GameState.partie_chargee.connect(func():
+		if etape == Etape.ACCUEIL and GameState.has_fruit:
+			_definir_quete_accueil())
+
+
+func donnees_sauvegarde() -> Dictionary:
+	# Une mission interrompue reprend au début (les cibles et bandits ne sont pas enregistrés).
+	var e := etape
+	if e == Etape.CIBLES or e == Etape.BANDITS:
+		e = Etape.ACCUEIL
+	return {"etape": e}
+
+
+func charger_sauvegarde(donnees: Dictionary) -> void:
+	etape = int(donnees.get("etape", Etape.ACCUEIL)) as Etape
 
 
 func _definir_quete_accueil() -> void:
@@ -74,6 +90,7 @@ func _on_dialogue_termine(_pnj: Node3D) -> void:
 			GameState.debloquer_bateau()
 			GameState.afficher_message("+%d pièces d'or !" % recompense_or)
 			GameState.definir_quete("Mission accomplie ! Va voir le capitaine du port, au ponton (au sud).")
+			GameState.sauvegarder(true)
 
 
 # --- Étape 1 : les cibles ---------------------------------------------------

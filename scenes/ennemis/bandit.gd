@@ -102,6 +102,7 @@ func _attaquer(joueur: Node3D) -> void:
 	recharge = delai_attaque
 	temps_action = 0.8
 	modele.jouer_action("1H_Melee_Attack_Chop", 1.2)
+	Sons.jouer("hache", global_position, -4.0)
 	# Le coup part au milieu de l'animation : le joueur a le temps de s'écarter.
 	await get_tree().create_timer(0.4).timeout
 	if mort or not is_instance_valid(joueur):

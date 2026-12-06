@@ -62,8 +62,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	var souris_capturee := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and souris_capturee:
 		pivot_camera.rotation.y -= event.relative.x * SENSIBILITE_SOURIS
-	elif event.is_action_pressed(&"liberer_souris"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and not souris_capturee:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interagir"):

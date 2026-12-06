@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://scenes/bateaux/barque.tscn" id="9_barque"]
 [ext_resource type="PackedScene" path="res://scenes/pnj/pnj.tscn" id="10_pnj"]
 [ext_resource type="Script" path="res://scenes/pnj/capitaine.gd" id="11_capitaine"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu_pause.tscn" id="12_menu"]
+[ext_resource type="Script" path="res://scenes/world/ambiance.gd" id="13_ambiance"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Ciel_materiau"]
 sky_top_color = Color(0.25, 0.5, 0.85, 1)
@@ -71,3 +73,8 @@ parties_cachees = PackedStringArray("Knight_Helmet")
 chapeau_de_pirate = true
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
+
+[node name="MenuPause" parent="." instance=ExtResource("12_menu")]
+
+[node name="Ambiance" type="Node" parent="."]
+script = ExtResource("13_ambiance")

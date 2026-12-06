@@ -1,0 +1,76 @@
+extends CanvasLayer
+## Menu pause (Échap ou P) : reprendre, sauvegarder, commandes, nouvelle partie, quitter.
+## Il continue de marcher pendant la pause grâce à process_mode = Always.
+
+@onready var fond: Control = $Fond
+@onready var boutons: Control = $Fond/Panneau/Marges/Lignes/Boutons
+@onready var commandes: Control = $Fond/Panneau/Marges/Lignes/Commandes
+@onready var confirmation: Control = $Fond/Panneau/Marges/Lignes/Confirmation
+@onready var bouton_reprendre: Button = $Fond/Panneau/Marges/Lignes/Boutons/Reprendre
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	fond.hide()
+	$Fond/Panneau/Marges/Lignes/Boutons/Reprendre.pressed.connect(fermer)
+	$Fond/Panneau/Marges/Lignes/Boutons/Sauvegarder.pressed.connect(_sauvegarder)
+	$Fond/Panneau/Marges/Lignes/Boutons/Commandes.pressed.connect(_montrer.bind(commandes))
+	$Fond/Panneau/Marges/Lignes/Boutons/Musique.pressed.connect(_basculer_musique)
+	$Fond/Panneau/Marges/Lignes/Boutons/NouvellePartie.pressed.connect(_montrer.bind(confirmation))
+	$Fond/Panneau/Marges/Lignes/Boutons/Quitter.pressed.connect(_quitter)
+	$Fond/Panneau/Marges/Lignes/Commandes/Retour.pressed.connect(_montrer.bind(boutons))
+	$Fond/Panneau/Marges/Lignes/Confirmation/Choix/Oui.pressed.connect(GameState.nouvelle_partie)
+	$Fond/Panneau/Marges/Lignes/Confirmation/Choix/Non.pressed.connect(_montrer.bind(boutons))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"pause"):
+		get_viewport().set_input_as_handled()
+		if fond.visible:
+			fermer()
+		else:
+			ouvrir()
+
+
+func ouvrir() -> void:
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	fond.show()
+	_maj_texte_musique()
+	_montrer(boutons)
+
+
+func fermer() -> void:
+	fond.hide()
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _montrer(partie: Control) -> void:
+	for p in [boutons, commandes, confirmation]:
+		p.visible = p == partie
+	if partie == boutons:
+		bouton_reprendre.grab_focus()
+
+
+func _basculer_musique() -> void:
+	var ambiance := get_tree().get_first_node_in_group("ambiance")
+	if ambiance:
+		ambiance.basculer_musique()
+		GameState.drapeaux["musique_coupee"] = not ambiance.musique_active()
+	_maj_texte_musique()
+
+
+func _maj_texte_musique() -> void:
+	var coupee: bool = GameState.drapeaux.get("musique_coupee", false)
+	$Fond/Panneau/Marges/Lignes/Boutons/Musique.text = "Musique : non" if coupee else "Musique : oui"
+
+
+func _sauvegarder() -> void:
+	GameState.sauvegarder()
+	fermer()
+
+
+func _quitter() -> void:
+	GameState.sauvegarder(true)
+	get_tree().quit()

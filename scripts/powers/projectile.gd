@@ -2,12 +2,17 @@ extends RigidBody3D
 ## Ce que lance le pouvoir. Sa forme et son comportement viennent des règles du Pouvoir.
 
 const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
+const Effets = preload("res://scripts/effets.gd")
 
 var duree_de_vie := 4.0
 var degats := 20
 ## Un pouvoir qui rebondit continue sa route après avoir touché.
 var traverse := false
+var explose := false
+var rayon_explosion := 3.0
+var couleur := Color.WHITE
 var deja_touches: Array = []
+var termine := false
 
 
 func configurer(pouvoir: Pouvoir, direction: Vector3) -> void:
@@ -63,21 +68,93 @@ func configurer(pouvoir: Pouvoir, direction: Vector3) -> void:
 
 	# Dégâts : une plus grosse attaque frappe plus fort, une plus rapide aussi.
 	degats = int(10.0 + 12.0 * t + pouvoir.vitesse * 0.3)
-	traverse = pouvoir.rebondit
+	traverse = pouvoir.rebondit and not pouvoir.explose
+	explose = pouvoir.explose
+	rayon_explosion = 2.5 + 1.0 * t
+	couleur = pouvoir.couleur
+	_ajouter_trainee(t)
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_touche)
 
 
 func _on_touche(corps: Node) -> void:
+	if termine:
+		return
+	if explose:
+		_exploser()
+		return
 	if corps.has_method("subir_degats") and not deja_touches.has(corps):
 		deja_touches.append(corps)
 		corps.subir_degats(degats, global_position)
 	if not traverse:
-		queue_free()
+		_finir()
+	else:
+		Effets.eclat(get_parent(), global_position, couleur, 8)
 
 
 func _physics_process(delta: float) -> void:
 	duree_de_vie -= delta
-	if duree_de_vie <= 0.0:
+	if duree_de_vie <= 0.0 and not termine:
+		termine = true
 		queue_free()
+
+
+## Blesse tout ce qui peut l'être dans un rayon autour du point d'impact (sauf le joueur).
+func _exploser() -> void:
+	var centre := global_position
+	var forme := SphereShape3D.new()
+	forme.radius = rayon_explosion
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = forme
+	requete.transform = Transform3D(Basis.IDENTITY, centre)
+	for resultat in get_world_3d().direct_space_state.intersect_shape(requete, 32):
+		var corps: Node = resultat["collider"]
+		if corps == self or corps.is_in_group("joueur") or deja_touches.has(corps):
+			continue
+		if corps.has_method("subir_degats"):
+			deja_touches.append(corps)
+			corps.subir_degats(degats, centre)
+	Effets.explosion(get_parent(), centre, couleur, rayon_explosion)
+	Sons.jouer("explosion", centre)
+	_finir(false)
+
+
+func _finir(avec_eclat := true) -> void:
+	termine = true
+	if avec_eclat:
+		Effets.eclat(get_parent(), global_position, couleur, 14)
+		Sons.jouer("impact", global_position, -4.0)
+	queue_free()
+
+
+## Traînée de particules de la couleur du pouvoir.
+func _ajouter_trainee(t: float) -> void:
+	var trainee := CPUParticles3D.new()
+	trainee.amount = 40
+	trainee.lifetime = 0.5
+	trainee.local_coords = false
+	var maillage := SphereMesh.new()
+	maillage.radius = 0.12 * t
+	maillage.height = 0.24 * t
+	maillage.radial_segments = 6
+	maillage.rings = 3
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.vertex_color_use_as_albedo = true
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	maillage.material = matiere
+	trainee.mesh = maillage
+	trainee.gravity = Vector3.ZERO
+	trainee.spread = 180.0
+	trainee.initial_velocity_min = 0.2
+	trainee.initial_velocity_max = 0.8
+	var courbe := Curve.new()
+	courbe.add_point(Vector2(0, 1))
+	courbe.add_point(Vector2(1, 0))
+	trainee.scale_amount_curve = courbe
+	var degrade := Gradient.new()
+	degrade.set_color(0, Color(couleur, 0.9))
+	degrade.set_color(1, Color(couleur, 0.0))
+	trainee.color_ramp = degrade
+	add_child(trainee)

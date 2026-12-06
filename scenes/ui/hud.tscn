@@ -179,4 +179,4 @@ theme_override_font_sizes/font_size = 15
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
 text = "ZQSD : se déplacer · Maj : courir · Espace : sauter · Souris : caméra · E : parler · C : changer de tenue
-Clic gauche : pouvoir · 1 forme · 2 taille · 3 vitesse · 4 rebond · Échap : libérer la souris"
+Clic gauche : pouvoir · 1 forme · 2 taille · 3 vitesse · 4 rebond · 5 explosion · Échap : pause"

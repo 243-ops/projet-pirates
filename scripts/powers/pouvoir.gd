@@ -15,6 +15,8 @@ const NOMS_FORMES := ["Boule", "Lance", "Vague"]
 @export_range(0.5, 2.0, 0.5) var taille := 1.0
 @export_range(10.0, 40.0, 10.0) var vitesse := 20.0
 @export var rebondit := false
+## Explose à l'impact et blesse tout ce qui est autour.
+@export var explose := false
 
 
 func forme_suivante() -> void:
@@ -30,5 +32,6 @@ func vitesse_suivante() -> void:
 
 
 func decrire() -> String:
-	return "%s · forme : %s · taille : %.1f · vitesse : %d · rebond : %s" % [
-		nom, NOMS_FORMES[forme], taille, int(vitesse), "oui" if rebondit else "non"]
+	return "%s · forme : %s · taille : %.1f · vitesse : %d · rebond : %s · explosion : %s" % [
+		nom, NOMS_FORMES[forme], taille, int(vitesse), "oui" if rebondit else "non",
+		"oui" if explose else "non"]

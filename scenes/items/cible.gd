@@ -5,6 +5,8 @@ signal detruite(cible: Node3D)
 
 @export var vie_max := 20
 @export var couleur_debris := Color(0.5, 0.33, 0.18)
+## Son joué quand la cible se brise (nom d'un fichier de assets/sons/).
+@export var son_brise := "bois_brise"
 
 var vie := 0
 var brisee := false
@@ -31,6 +33,7 @@ func subir_degats(degats: int, _origine: Vector3) -> void:
 func _se_briser() -> void:
 	brisee = true
 	detruite.emit(self)
+	Sons.jouer(son_brise, global_position)
 	var matiere := StandardMaterial3D.new()
 	matiere.albedo_color = couleur_debris
 	for i in 8:

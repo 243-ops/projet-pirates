@@ -1,7 +1,12 @@
 extends Node
 ## État global du jeu, chargé automatiquement (autoload « GameState »).
-## Il garde le fruit, l'or, la vie affichée, les dialogues et les messages,
-## et crée les touches du jeu au démarrage.
+## Il garde le fruit, l'or, la quête, les dialogues et les messages,
+## crée les touches du jeu au démarrage, et s'occupe de la sauvegarde.
+##
+## Sauvegarde : un nœud du groupe « sauvegarde » qui a les méthodes
+## donnees_sauvegarde() -> Dictionary et charger_sauvegarde(donnees: Dictionary)
+## est enregistré automatiquement (sous le chemin du nœud dans la scène).
+## Pour un simple oui/non (coffre ouvert…), utiliser drapeaux : GameState.drapeaux["coffre_ouvert"] = true.
 
 signal fruit_obtained(nom: String)
 signal message_affiche(texte: String)
@@ -12,10 +17,19 @@ signal invite_change(texte: String)
 signal dialogue_affiche(nom: String, texte: String)
 signal dialogue_ferme
 signal bateau_pret
+signal coque_change(vie: int, vie_max: int, visible: bool)
+## Le joueur est revenu à la plage (chute à l'eau, K.O., naufrage).
+signal joueur_reapparu
+signal partie_chargee
+
+const FICHIER_SAUVEGARDE := "user://sauvegarde.json"
 
 var has_fruit := false
 var pieces_or := 0
 var bateau_debloque := false
+var nom_fruit := ""
+var quete_actuelle := ""
+var drapeaux := {}
 
 var en_dialogue := false
 var _dialogue_lignes: PackedStringArray = []
@@ -30,6 +44,7 @@ func _ready() -> void:
 
 func obtenir_fruit(nom: String) -> void:
 	has_fruit = true
+	nom_fruit = nom
 	fruit_obtained.emit(nom)
 
 
@@ -38,17 +53,96 @@ func afficher_message(texte: String) -> void:
 
 
 func definir_quete(texte: String) -> void:
+	quete_actuelle = texte
 	quete_change.emit(texte)
 
 
 func ajouter_or(montant: int) -> void:
 	pieces_or += montant
 	or_change.emit(pieces_or)
+	if montant > 0:
+		Sons.jouer("pieces")
 
 
 func debloquer_bateau() -> void:
 	bateau_debloque = true
 	bateau_pret.emit()
+
+
+# --- Sauvegarde ------------------------------------------------------------
+
+func a_une_sauvegarde() -> bool:
+	return FileAccess.file_exists(FICHIER_SAUVEGARDE)
+
+
+func sauvegarder(discret := false) -> void:
+	var scene := get_tree().current_scene
+	var noeuds := {}
+	for noeud in get_tree().get_nodes_in_group("sauvegarde"):
+		if noeud.has_method("donnees_sauvegarde"):
+			noeuds[String(scene.get_path_to(noeud))] = noeud.donnees_sauvegarde()
+	var donnees := {
+		"version": 1,
+		"fruit": has_fruit,
+		"nom_fruit": nom_fruit,
+		"or": pieces_or,
+		"bateau": bateau_debloque,
+		"quete": quete_actuelle,
+		"drapeaux": drapeaux,
+		"noeuds": noeuds,
+	}
+	var fichier := FileAccess.open(FICHIER_SAUVEGARDE, FileAccess.WRITE)
+	if fichier == null:
+		afficher_message("Impossible de sauvegarder la partie.")
+		return
+	fichier.store_string(JSON.stringify(donnees, "\t"))
+	if not discret:
+		afficher_message("Partie sauvegardée.")
+
+
+## Recharge la partie sauvegardée dans la scène actuelle. Renvoie false s'il n'y en a pas.
+func charger() -> bool:
+	if not a_une_sauvegarde():
+		return false
+	var texte := FileAccess.get_file_as_string(FICHIER_SAUVEGARDE)
+	var donnees = JSON.parse_string(texte)
+	if not donnees is Dictionary:
+		push_warning("Sauvegarde illisible : on commence une nouvelle partie.")
+		return false
+	has_fruit = donnees.get("fruit", false)
+	nom_fruit = donnees.get("nom_fruit", "")
+	pieces_or = int(donnees.get("or", 0))
+	bateau_debloque = donnees.get("bateau", false)
+	drapeaux = donnees.get("drapeaux", {})
+	or_change.emit(pieces_or)
+	var scene := get_tree().current_scene
+	var noeuds: Dictionary = donnees.get("noeuds", {})
+	for chemin in noeuds:
+		var noeud := scene.get_node_or_null(NodePath(chemin))
+		if noeud and noeud.has_method("charger_sauvegarde"):
+			noeud.charger_sauvegarde(noeuds[chemin])
+	if bateau_debloque:
+		bateau_pret.emit()
+	var quete: String = donnees.get("quete", "")
+	if quete != "":
+		definir_quete(quete)
+	partie_chargee.emit()
+	return true
+
+
+## Efface la sauvegarde et recommence depuis le début.
+func nouvelle_partie() -> void:
+	if a_une_sauvegarde():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(FICHIER_SAUVEGARDE))
+	has_fruit = false
+	nom_fruit = ""
+	pieces_or = 0
+	bateau_debloque = false
+	quete_actuelle = ""
+	drapeaux = {}
+	en_dialogue = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 # --- Dialogues -------------------------------------------------------------
@@ -95,8 +189,9 @@ func _creer_touches() -> void:
 	_touche(&"regle_taille", [KEY_2])
 	_touche(&"regle_vitesse", [KEY_3])
 	_touche(&"regle_rebond", [KEY_4])
+	_touche(&"regle_explosion", [KEY_5])
 	_touche(&"changer_tenue", [KEY_C])
-	_touche(&"liberer_souris", [KEY_ESCAPE])
+	_touche(&"pause", [KEY_ESCAPE, KEY_P])
 	if not InputMap.has_action(&"pouvoir"):
 		InputMap.add_action(&"pouvoir")
 		var clic := InputEventMouseButton.new()

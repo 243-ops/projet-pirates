@@ -39,6 +39,7 @@ var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	add_to_group("joueur")
+	add_to_group("sauvegarde")
 	bras.add_excluded_object(get_rid())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	modele.ajouter_chapeau()
@@ -54,8 +55,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		pivot.rotation.y -= event.relative.x * SENSIBILITE_SOURIS
 		pivot.rotation.x = clampf(pivot.rotation.x - event.relative.y * SENSIBILITE_SOURIS,
 			deg_to_rad(-60.0), deg_to_rad(30.0))
-	elif event.is_action_pressed(&"liberer_souris"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and not souris_capturee:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interagir"):
@@ -82,6 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			pouvoir.vitesse_suivante()
 		elif event.is_action_pressed(&"regle_rebond"):
 			pouvoir.rebondit = not pouvoir.rebondit
+		elif event.is_action_pressed(&"regle_explosion"):
+			pouvoir.explose = not pouvoir.explose
 		else:
 			return
 		GameState.afficher_message(pouvoir.decrire())
@@ -162,6 +163,7 @@ func utiliser_pouvoir() -> void:
 	if a_plat.length() > 0.01:
 		corps.rotation.y = atan2(-a_plat.x, -a_plat.z)
 	modele.jouer_action("Spellcast_Shoot", 1.6)
+	Sons.jouer("tir", global_position, -6.0)
 	temps_action = 0.4
 	var projectile := Projectile.new()
 	get_tree().current_scene.add_child(projectile)
@@ -175,6 +177,7 @@ func subir_degats(degats: int, origine: Vector3) -> void:
 		return
 	vie = maxi(vie - degats, 0)
 	GameState.vie_change.emit(vie, VIE_MAX)
+	Sons.jouer("coup_recu")
 	var recul := (global_position - origine)
 	recul.y = 0.0
 	velocity += recul.normalized() * 6.0 + Vector3.UP * 2.0
@@ -207,16 +210,57 @@ func _on_fruit_obtenu(nom: String) -> void:
 	pouvoir.nom = nom
 	modele.jouer_action("Cheer")
 	temps_action = 1.5
-	GameState.afficher_message("Tu as mangé le %s ! Clic gauche pour l'utiliser, touches 1 à 4 pour changer ses règles." % nom)
+	GameState.afficher_message("Tu as mangé le %s ! Clic gauche pour l'utiliser, touches 1 à 5 pour changer ses règles." % nom)
 
 
 func _tomber_a_l_eau() -> void:
+	Sons.jouer("plouf", global_position)
 	if GameState.has_fruit:
 		GameState.afficher_message("Les porteurs de fruit coulent comme des pierres… Retour à la plage !")
 	else:
 		GameState.afficher_message("Plouf ! Retour à la plage.")
 	global_position = point_de_reapparition
 	velocity = Vector3.ZERO
+
+
+# --- Sauvegarde -------------------------------------------------------------
+
+func donnees_sauvegarde() -> Dictionary:
+	# En mer, on reprendra sur la plage (la barque revient au port).
+	var lieu := point_de_reapparition if en_bateau or mort else global_position
+	var donnees := {
+		"position": [lieu.x, lieu.y + 0.3, lieu.z],
+		"vie": vie,
+		"tenue": index_tenue,
+	}
+	if pouvoir:
+		donnees["pouvoir"] = {
+			"forme": pouvoir.forme, "taille": pouvoir.taille, "vitesse": pouvoir.vitesse,
+			"rebondit": pouvoir.rebondit, "explose": pouvoir.explose,
+		}
+	return donnees
+
+
+func charger_sauvegarde(donnees: Dictionary) -> void:
+	var p: Array = donnees.get("position", [])
+	if p.size() == 3:
+		global_position = Vector3(p[0], p[1], p[2])
+		velocity = Vector3.ZERO
+	vie = clampi(int(donnees.get("vie", VIE_MAX)), 1, VIE_MAX)
+	GameState.vie_change.emit(vie, VIE_MAX)
+	index_tenue = int(donnees.get("tenue", 0)) % couleurs_tenue.size()
+	if index_tenue != 0:
+		modele.teindre(couleurs_tenue[index_tenue])
+	if GameState.has_fruit:
+		if pouvoir == null:
+			pouvoir = Pouvoir.new()
+		pouvoir.nom = GameState.nom_fruit
+		var regles: Dictionary = donnees.get("pouvoir", {})
+		pouvoir.forme = int(regles.get("forme", 0)) as Pouvoir.Forme
+		pouvoir.taille = float(regles.get("taille", 1.0))
+		pouvoir.vitesse = float(regles.get("vitesse", 20.0))
+		pouvoir.rebondit = bool(regles.get("rebondit", false))
+		pouvoir.explose = bool(regles.get("explose", false))
 
 
 # --- Bateau ----------------------------------------------------------------

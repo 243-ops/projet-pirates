@@ -1,0 +1,7 @@
+Sons de Projet Pirates
+
+Tous les sons de ce dossier (ambiance, musique, bruitages) sont des créations originales,
+calculées par synthèse avec le script outils/generer_sons.py (aucun enregistrement extérieur).
+
+Ils sont dédiés au domaine public (CC0 1.0) : https://creativecommons.org/publicdomain/zero/1.0/
+Pour les modifier : changer le script, puis lancer « python3 outils/generer_sons.py ».

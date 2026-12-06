@@ -8,6 +8,15 @@ func _ready() -> void:
 	super()
 	va_parler.connect(_preparer_dialogue)
 	dialogue_termine.connect(_on_dialogue_termine)
+	add_to_group("sauvegarde")
+
+
+func donnees_sauvegarde() -> Dictionary:
+	return {"barque_presentee": barque_presentee}
+
+
+func charger_sauvegarde(donnees: Dictionary) -> void:
+	barque_presentee = donnees.get("barque_presentee", false)
 
 
 func _preparer_dialogue(_pnj: Node3D) -> void:
