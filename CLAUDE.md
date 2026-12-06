@@ -68,6 +68,17 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Boussole (`scenes/ui/boussole.gd`, nord = -Z) : îles, objectif (`GameState.definir_quete(texte, position)` ou
   `definir_objectif`), navires ennemis si vigie.
 - `scripts/piece_or.gd` : `PieceOr.semer(parent, position, total)` (les bandits lâchent `butin`).
+- Viseur (`scenes/ui/viseur.gd`) : le pouvoir part vers `player.viser()` (rayon depuis le centre de l'écran) ;
+  caméra décalée par `h_offset`/`v_offset`, bras raccourci sous un toit (`_ajuster_camera`).
+- Rue commerçante `scenes/world/quartier.tscn` (origine (-20, 1, 30)) : boutiques où l'on entre
+  (`scenes/world/boutique.gd`, `@tool`, porte côté +Z, enseigne, lumière) : Taverne du Hareng Joyeux,
+  Forge de Brutus (`forgeron.gd` : renfort de coque +50, boulets de fonte +10, lus par `barque.gd`
+  via les drapeaux), Herboristerie ; maisons, lampadaires, promeneurs (`scenes/pnj/promeneur.gd`, `points`).
+- Missions annexes : `scenes/pnj/donneur_mission.gd` (id, compteur, nombre, récompense, lignes) +
+  `GameState.missions` / `compteurs` / `ajouter_compteur()` / signal `missions_change` (liste en haut à droite
+  du HUD). Objets à ramasser : `scenes/items/objet_mission.gd` (même compteur, posé au sol tout seul).
+  Mélisse : 5 herbes de lune sur le Récif (150 or) ; Gros-Louis : couler 3 pillards (200 or) ;
+  Anselme (près du ponton) : 3 caisses sur les plages de l'île du Départ (60 or).
 - `scenes/bateaux/flotte_bandits.gd` : pillards sans drapeau (`drapeau_coule = ""`) qui réapparaissent (90 s), 60 or.
 
 ## Enchaînement des quêtes

@@ -54,7 +54,16 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 
 *EN: A new crew member with their own bonus (cook, navigator…), recruited with the existing recruit NPC script.*
 
-## 7. Une meilleure musique
+## 7. Une nouvelle mission annexe
+
+- Choisir un habitant (ou en ajouter un) et lui donner le script `scenes/pnj/donneur_mission.gd`.
+- Régler dans l'inspecteur : `id_mission`, `titre_mission`, `compteur`, `nombre`, `recompense` et les lignes de dialogue.
+- Pour des objets à ramasser : placer des nœuds avec `scenes/items/objet_mission.gd` et le même `compteur` (voir les herbes de lune dans `scenes/world/ile_recif.tscn`).
+- Idée : un collectionneur de coquillages (apparence `COQUILLAGE`), ou un marchand qui veut qu'on coule La Murène Noire.
+
+*EN: A new side quest using the mission-giver NPC and collectible items.*
+
+## 8. Une meilleure musique
 
 - La musique actuelle est calculée par `outils/generer_sons.py` (fonction `musique()`).
 - Tu peux y écrire une nouvelle mélodie, ou composer un vrai morceau (création perso ou **CC0**) au format `.ogg` dans `assets/sons/`.

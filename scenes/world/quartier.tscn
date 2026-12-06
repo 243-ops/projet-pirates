@@ -1,0 +1,476 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/boutique.gd" id="1_boutique"]
+[ext_resource type="PackedScene" path="res://scenes/world/maison.tscn" id="2_maison"]
+[ext_resource type="PackedScene" path="res://scenes/pnj/pnj.tscn" id="3_pnj"]
+[ext_resource type="Script" path="res://scenes/pnj/donneur_mission.gd" id="4_mission"]
+[ext_resource type="Script" path="res://scenes/pnj/forgeron.gd" id="5_forgeron"]
+[ext_resource type="Script" path="res://scenes/pnj/promeneur.gd" id="6_promeneur"]
+[ext_resource type="PackedScene" path="res://assets/personnages/Mage.glb" id="7_mage"]
+[ext_resource type="PackedScene" path="res://assets/personnages/Barbarian.glb" id="8_barbare"]
+[ext_resource type="PackedScene" path="res://assets/personnages/Rogue.glb" id="9_rogue"]
+
+[sub_resource type="StandardMaterial3D" id="Matiere_rue"]
+albedo_color = Color(0.72, 0.6, 0.42, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_bois"]
+albedo_color = Color(0.42, 0.28, 0.16, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Matiere_bois_clair"]
+albedo_color = Color(0.6, 0.42, 0.25, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Matiere_fer"]
+albedo_color = Color(0.2, 0.2, 0.22, 1)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Matiere_braise"]
+albedo_color = Color(1, 0.45, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.4, 0.05, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_lanterne"]
+albedo_color = Color(1, 0.85, 0.5, 1)
+emission_enabled = true
+emission = Color(1, 0.75, 0.4, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_feuilles"]
+albedo_color = Color(0.3, 0.6, 0.3, 1)
+
+[sub_resource type="StandardMaterial3D" id="Matiere_fioles"]
+albedo_color = Color(0.5, 0.8, 0.9, 0.8)
+transparency = 1
+emission_enabled = true
+emission = Color(0.3, 0.6, 0.7, 1)
+
+[node name="Quartier" type="Node3D"]
+
+[node name="Rue" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.02, 0)
+size = Vector3(38, 0.04, 6)
+material = SubResource("Matiere_rue")
+
+[node name="Place" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.02, -2)
+size = Vector3(10, 0.04, 10)
+material = SubResource("Matiere_rue")
+
+[node name="Taverne" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -10, 0, 7)
+script = ExtResource("1_boutique")
+enseigne = "Taverne du Hareng Joyeux"
+largeur = 11.0
+profondeur = 8.0
+couleur_murs = Color(0.85, 0.7, 0.5, 1)
+couleur_toit = Color(0.35, 0.22, 0.15, 1)
+
+[node name="Comptoir" type="CSGBox3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, -2.4)
+use_collision = true
+size = Vector3(5, 1.1, 0.8)
+material = SubResource("Matiere_bois_clair")
+
+[node name="Etagere" type="CSGBox3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -3.6)
+size = Vector3(5, 2.2, 0.4)
+material = SubResource("Matiere_bois")
+
+[node name="Bouteille1" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 1.35, -3.55)
+radius = 0.12
+height = 0.45
+sides = 8
+material = SubResource("Matiere_fioles")
+
+[node name="Bouteille2" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.35, -3.55)
+radius = 0.12
+height = 0.45
+sides = 8
+material = SubResource("Matiere_fioles")
+
+[node name="Bouteille3" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.35, -3.55)
+radius = 0.12
+height = 0.45
+sides = 8
+material = SubResource("Matiere_fioles")
+
+[node name="Bouteille4" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 1.35, -3.55)
+radius = 0.12
+height = 0.45
+sides = 8
+material = SubResource("Matiere_fioles")
+
+[node name="Tonneau1" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.55, -3.2)
+use_collision = true
+radius = 0.5
+height = 1.1
+sides = 12
+material = SubResource("Matiere_bois")
+
+[node name="Tonneau2" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.55, -3.2)
+use_collision = true
+radius = 0.5
+height = 1.1
+sides = 12
+material = SubResource("Matiere_bois")
+
+[node name="Table1" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.45, 1.2)
+use_collision = true
+radius = 0.75
+height = 0.9
+sides = 14
+material = SubResource("Matiere_bois_clair")
+
+[node name="Table2" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.45, 1.2)
+use_collision = true
+radius = 0.75
+height = 0.9
+sides = 14
+material = SubResource("Matiere_bois_clair")
+
+[node name="Tabouret1" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.22, 1.2)
+use_collision = true
+radius = 0.3
+height = 0.45
+sides = 10
+material = SubResource("Matiere_bois")
+
+[node name="Tabouret2" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.22, 1.2)
+use_collision = true
+radius = 0.3
+height = 0.45
+sides = 10
+material = SubResource("Matiere_bois")
+
+[node name="Tabouret3" type="CSGCylinder3D" parent="Taverne"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.22, 1.8)
+use_collision = true
+radius = 0.3
+height = 0.45
+sides = 10
+material = SubResource("Matiere_bois")
+
+[node name="Tavernier" parent="Taverne" instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.06, -3.05)
+script = ExtResource("4_mission")
+nom = "Gros-Louis le tavernier"
+id_mission = "chasse_pillards"
+titre_mission = "Chasse aux pillards"
+compteur = "pillards_coules"
+nombre = 3
+recompense = 200
+condition = "premiere_sortie"
+lignes_condition = PackedStringArray("Bienvenue au Hareng Joyeux ! Ici, on boit du jus de coco et on raconte des histoires de mer.", "Quand tu auras pris la mer, reviens me voir : j'aurai du travail pour toi.")
+lignes_proposition = PackedStringArray("Les pillards qui rôdent au large font fuir mes fournisseurs de poisson !", "Coule %d de leurs navires, et la taverne te sera reconnaissante.")
+lignes_en_cours = PackedStringArray("Les pillards rôdent loin des îles. Ta vigie peut t'aider à les repérer.")
+lignes_reussite = PackedStringArray("Les pêcheurs reviennent déjà ! Tu es le héros du Hareng Joyeux !")
+lignes_apres = PackedStringArray("À la santé du meilleur chasseur de pillards de l'île !")
+modele_3d = ExtResource("9_rogue")
+parties_cachees = PackedStringArray("Rogue_Cape")
+teinte = Color(0.95, 0.8, 0.7, 1)
+
+[node name="Client1" parent="Taverne" instance=ExtResource("3_pnj")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4.2, 0.5, 1.2)
+nom = "Hector le pêcheur"
+lignes = PackedStringArray("Tu as vu la grande aiguille du Récif ? Les mouettes y font leurs nids.", "On dit qu'une herboriste de la rue paie bien pour certaines plantes de là-bas.")
+animation_repos = "Sit_Chair_Idle"
+hauteur_nom = 1.9
+parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
+teinte = Color(0.8, 0.9, 0.8, 1)
+
+[node name="Client2" parent="Taverne" instance=ExtResource("3_pnj")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.8, 0.5, 1.2)
+nom = "Rosalie"
+lignes = PackedStringArray("Un jour, j'aurai mon propre navire. En attendant, je bois du jus de coco !", "Le forgeron d'à côté renforce les coques. Ça vaut chaque pièce d'or, crois-moi.")
+animation_repos = "Sit_Chair_Idle"
+hauteur_nom = 1.9
+modele_3d = ExtResource("7_mage")
+parties_cachees = PackedStringArray("Mage_Hat")
+teinte = Color(1, 0.75, 0.8, 1)
+
+[node name="Forge" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 7, 0, 7)
+script = ExtResource("1_boutique")
+enseigne = "Forge de Brutus"
+largeur = 9.0
+profondeur = 7.0
+couleur_murs = Color(0.6, 0.58, 0.55, 1)
+couleur_toit = Color(0.25, 0.25, 0.28, 1)
+couleur_lumiere = Color(1, 0.6, 0.35, 1)
+
+[node name="Foyer" type="CSGBox3D" parent="Forge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.5, -2.4)
+use_collision = true
+size = Vector3(2.2, 1.0, 1.6)
+material = SubResource("Matiere_fer")
+
+[node name="Braises" type="CSGBox3D" parent="Forge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.05, -2.4)
+size = Vector3(1.6, 0.2, 1.0)
+material = SubResource("Matiere_braise")
+
+[node name="Lueur" type="OmniLight3D" parent="Forge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.8, -2.4)
+light_color = Color(1, 0.5, 0.2, 1)
+light_energy = 2.0
+omni_range = 5.0
+
+[node name="Enclume" type="CSGBox3D" parent="Forge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.4, 0.2)
+use_collision = true
+size = Vector3(0.9, 0.8, 0.5)
+material = SubResource("Matiere_fer")
+
+[node name="Etabli" type="CSGBox3D" parent="Forge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.45, -2.7)
+use_collision = true
+size = Vector3(3, 0.9, 0.8)
+material = SubResource("Matiere_bois")
+
+[node name="Lame1" type="CSGBox3D" parent="Forge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.6, -3.15)
+size = Vector3(0.1, 1.2, 0.05)
+material = SubResource("Matiere_fer")
+
+[node name="Lame2" type="CSGBox3D" parent="Forge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.6, -3.15)
+size = Vector3(0.1, 1.2, 0.05)
+material = SubResource("Matiere_fer")
+
+[node name="Lame3" type="CSGBox3D" parent="Forge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 1.6, -3.15)
+size = Vector3(0.1, 1.2, 0.05)
+material = SubResource("Matiere_fer")
+
+[node name="Forgeron" parent="Forge" instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.2, 0.06, -0.8)
+script = ExtResource("5_forgeron")
+nom = "Brutus le forgeron"
+modele_3d = ExtResource("8_barbare")
+parties_cachees = PackedStringArray("Barbarian_Hat", "Barbarian_Round_Shield", "Barbarian_Cape")
+accessoires_visibles = PackedStringArray("1H_Axe")
+teinte = Color(0.9, 0.75, 0.6, 1)
+
+[node name="Herboristerie" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -9)
+script = ExtResource("1_boutique")
+enseigne = "Herboristerie"
+largeur = 8.0
+profondeur = 7.0
+couleur_murs = Color(0.75, 0.88, 0.7, 1)
+couleur_toit = Color(0.3, 0.45, 0.3, 1)
+couleur_lumiere = Color(0.85, 1, 0.8, 1)
+
+[node name="Comptoir" type="CSGBox3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -2)
+use_collision = true
+size = Vector3(4, 1.0, 0.8)
+material = SubResource("Matiere_bois_clair")
+
+[node name="Etagere" type="CSGBox3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -3.1)
+size = Vector3(6, 2.4, 0.4)
+material = SubResource("Matiere_bois")
+
+[node name="Pot1" type="CSGSphere3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 1.05, -3)
+radius = 0.22
+material = SubResource("Matiere_feuilles")
+
+[node name="Pot2" type="CSGSphere3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.75, -3)
+radius = 0.22
+material = SubResource("Matiere_feuilles")
+
+[node name="Pot3" type="CSGSphere3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.05, -3)
+radius = 0.22
+material = SubResource("Matiere_feuilles")
+
+[node name="Pot4" type="CSGSphere3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.75, -3)
+radius = 0.22
+material = SubResource("Matiere_feuilles")
+
+[node name="Pot5" type="CSGSphere3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 1.05, -3)
+radius = 0.22
+material = SubResource("Matiere_feuilles")
+
+[node name="Pot6" type="CSGSphere3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.75, -3)
+radius = 0.22
+material = SubResource("Matiere_feuilles")
+
+[node name="Fiole1" type="CSGCylinder3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 1.15, -2)
+radius = 0.1
+height = 0.3
+sides = 8
+material = SubResource("Matiere_fioles")
+
+[node name="Fiole2" type="CSGCylinder3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 1.15, -2)
+radius = 0.1
+height = 0.3
+sides = 8
+material = SubResource("Matiere_fioles")
+
+[node name="Fiole3" type="CSGCylinder3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.15, -2)
+radius = 0.1
+height = 0.3
+sides = 8
+material = SubResource("Matiere_fioles")
+
+[node name="Fiole4" type="CSGCylinder3D" parent="Herboristerie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.15, -2)
+radius = 0.1
+height = 0.3
+sides = 8
+material = SubResource("Matiere_fioles")
+
+[node name="Herboriste" parent="Herboristerie" instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.06, -2.6)
+script = ExtResource("4_mission")
+nom = "Mélisse l'herboriste"
+id_mission = "herbes_de_lune"
+titre_mission = "Herbes de lune"
+compteur = "herbes_de_lune"
+nombre = 5
+recompense = 150
+lignes_proposition = PackedStringArray("Bonjour ! Je prépare des remèdes avec les plantes des îles.", "Il me faut %d herbes de lune. Elles ne poussent que sur le Récif des Mouettes, au nord-est.", "On les reconnaît à leurs fleurs bleues qui brillent un peu.")
+lignes_en_cours = PackedStringArray("Les herbes de lune poussent un peu partout sur le Récif. Cherche les fleurs bleues !")
+lignes_reussite = PackedStringArray("Oh, elles sont magnifiques ! Avec ça, je soignerai tout le village cet hiver.")
+lignes_apres = PackedStringArray("Mes remèdes font merveille grâce à toi. Reviens quand tu veux !")
+modele_3d = ExtResource("7_mage")
+parties_cachees = PackedStringArray("Mage_Hat")
+teinte = Color(0.8, 1, 0.75, 1)
+
+[node name="MaisonRose" parent="." instance=ExtResource("2_maison")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -9)
+couleur_murs = Color(0.95, 0.75, 0.75, 1)
+couleur_toit = Color(0.6, 0.25, 0.3, 1)
+
+[node name="MaisonJaune" parent="." instance=ExtResource("2_maison")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -9)
+couleur_murs = Color(0.95, 0.9, 0.6, 1)
+couleur_toit = Color(0.7, 0.45, 0.2, 1)
+
+[node name="MaisonBleue" parent="." instance=ExtResource("2_maison")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -9)
+couleur_murs = Color(0.7, 0.8, 0.95, 1)
+couleur_toit = Color(0.25, 0.35, 0.6, 1)
+
+[node name="Lampadaire00" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 1.5, -3.4)
+use_collision = true
+radius = 0.08
+height = 3.0
+sides = 8
+material = SubResource("Matiere_bois")
+
+[node name="Lanterne" type="CSGBox3D" parent="Lampadaire00"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+size = Vector3(0.35, 0.45, 0.35)
+material = SubResource("Matiere_lanterne")
+
+[node name="Lampadaire11" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.5, 3.4)
+use_collision = true
+radius = 0.08
+height = 3.0
+sides = 8
+material = SubResource("Matiere_bois")
+
+[node name="Lanterne" type="CSGBox3D" parent="Lampadaire11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+size = Vector3(0.35, 0.45, 0.35)
+material = SubResource("Matiere_lanterne")
+
+[node name="Lampadaire20" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 1.5, -3.4)
+use_collision = true
+radius = 0.08
+height = 3.0
+sides = 8
+material = SubResource("Matiere_bois")
+
+[node name="Lanterne" type="CSGBox3D" parent="Lampadaire20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+size = Vector3(0.35, 0.45, 0.35)
+material = SubResource("Matiere_lanterne")
+
+[node name="Lampadaire31" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 1.5, 3.4)
+use_collision = true
+radius = 0.08
+height = 3.0
+sides = 8
+material = SubResource("Matiere_bois")
+
+[node name="Lanterne" type="CSGBox3D" parent="Lampadaire31"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+size = Vector3(0.35, 0.45, 0.35)
+material = SubResource("Matiere_lanterne")
+
+[node name="Fontaine" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.35, -1.5)
+use_collision = true
+radius = 1.4
+height = 0.7
+sides = 16
+material = SubResource("Matiere_fer")
+
+[node name="Promeneur1" parent="." instance=ExtResource("3_pnj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 1)
+script = ExtResource("6_promeneur")
+nom = "Gaston"
+lignes = PackedStringArray("Belle journée, pas vrai ? La taverne sert le meilleur jus de coco de l'archipel.", "Les nouvelles boutiques ont redonné vie au quartier !")
+points = PackedVector3Array(0, 0, 0, 14, 0, 0, 28, 0, 0, 14, 0, 0)
+parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
+teinte = Color(0.75, 0.85, 1, 1)
+
+[node name="Promeneur2" parent="." instance=ExtResource("3_pnj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -1)
+script = ExtResource("6_promeneur")
+nom = "Capucine"
+lignes = PackedStringArray("Tu cherches du travail ? Mélisse l'herboriste a toujours besoin d'aide.", "Et Gros-Louis, à la taverne, déteste les pillards !")
+points = PackedVector3Array(0, 0, 0, -20, 0, 0, -20, 0, 2, 0, 0, 2)
+modele_3d = ExtResource("7_mage")
+parties_cachees = PackedStringArray("Mage_Hat", "Mage_Cape")
+teinte = Color(1, 0.85, 0.6, 1)
+
+[node name="Promeneur3" parent="." instance=ExtResource("3_pnj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -4)
+script = ExtResource("6_promeneur")
+nom = "Le petit Jules"
+lignes = PackedStringArray("Quand je serai grand, je serai pirate, comme toi !", "Tu sais lancer des boules d'écume ? Montre-moi !")
+points = PackedVector3Array(0, 0, 0, 5, 0, 3, 0, 0, 5, -5, 0, 3)
+modele_3d = ExtResource("9_rogue")
+parties_cachees = PackedStringArray("Rogue_Cape")
+teinte = Color(1, 1, 0.7, 1)
+
+[node name="Promeneur4" parent="." instance=ExtResource("3_pnj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 2)
+script = ExtResource("6_promeneur")
+nom = "Barnabé le porteur"
+lignes = PackedStringArray("Ces caisses ne vont pas se porter toutes seules…", "Le vieux pêcheur Anselme, au ponton, a perdu sa cargaison dans la dernière tempête.")
+points = PackedVector3Array(0, 0, 0, 8, 0, -1, 8, 0, 1, -12, 0, 1)
+modele_3d = ExtResource("8_barbare")
+parties_cachees = PackedStringArray("Barbarian_Hat", "Barbarian_Round_Shield", "Barbarian_Cape")
+teinte = Color(0.85, 0.8, 0.75, 1)

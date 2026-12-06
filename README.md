@@ -26,6 +26,9 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 - Un sloop à acheter au capitaine, et un équipage à recruter (canonnière, vigie, charpentier) qui aide en mer
 - Des navires pillards qui rôdent au large, et des bandits qui lâchent des pièces d'or
 - Une boussole qui montre les îles et l'objectif de la quête, et des choix dans les dialogues
+- Un viseur pour lancer son pouvoir précisément
+- Une rue commerçante avec des boutiques où l'on entre (taverne, forge, herboristerie) et des habitants qui se promènent
+- Des missions annexes pour gagner de l'or : cueillir des herbes sur le Récif, retrouver une cargaison, chasser les pillards
 - Un menu pause, la sauvegarde automatique de la partie
 - Des sons et une musique (créés pour le jeu, par synthèse)
 

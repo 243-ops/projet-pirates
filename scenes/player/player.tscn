@@ -31,5 +31,7 @@ spring_length = 5.0
 margin = 0.2
 
 [node name="Camera3D" type="Camera3D" parent="Pivot/SpringArm3D"]
+h_offset = 0.7
+v_offset = 0.5
 current = true
 fov = 70.0

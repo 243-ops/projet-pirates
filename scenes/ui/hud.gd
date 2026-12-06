@@ -12,6 +12,7 @@ const DUREE_MESSAGE := 5.0
 @onready var quete: Label = $Quete
 @onready var message: Label = $Message
 @onready var invite: Label = $Invite
+@onready var annexes: Label = $Annexes
 @onready var dialogue: PanelContainer = $Dialogue
 @onready var dialogue_nom: Label = $Dialogue/Marges/Lignes/Nom
 @onready var dialogue_texte: Label = $Dialogue/Marges/Lignes/Texte
@@ -32,6 +33,8 @@ func _ready() -> void:
 	GameState.dialogue_affiche.connect(_on_dialogue_affiche)
 	GameState.dialogue_ferme.connect(_on_dialogue_ferme)
 	GameState.choix_affiches.connect(_on_choix_affiches)
+	GameState.missions_change.connect(_on_missions_change)
+	_on_missions_change()
 	_on_or_change(GameState.pieces_or)
 	dialogue.hide()
 	invite.hide()
@@ -92,6 +95,20 @@ func _on_dialogue_affiche(nom: String, texte: String) -> void:
 	dialogue_suite.text = "E : continuer"
 	dialogue.show()
 	invite.hide()
+
+
+## Liste des missions annexes en cours, en haut à droite.
+func _on_missions_change() -> void:
+	var lignes := PackedStringArray()
+	for id in GameState.missions:
+		var mission: Dictionary = GameState.missions[id]
+		if int(mission["etat"]) != GameState.MISSION_EN_COURS:
+			continue
+		if GameState.mission_reussie(id):
+			lignes.append("%s : va voir %s" % [mission["titre"], mission["donneur"]])
+		else:
+			lignes.append("%s : %d / %d" % [mission["titre"], GameState.progression_mission(id), mission["nombre"]])
+	annexes.text = ("Missions annexes\n" + "\n".join(lignes)) if not lignes.is_empty() else ""
 
 
 ## Les réponses possibles : touches 1, 2, 3… (E pour partir sans choisir).

@@ -103,10 +103,19 @@ func _appliquer_niveau() -> void:
 	modele.name = "Modele"
 	add_child(modele)
 	pont = modele.get_node("Pont")
-	coque_max = infos["coque"]
-	coque = coque_max
 	rayon_coque = infos["rayon"]
+	appliquer_ameliorations()
 	_placer_equipage()
+
+
+## Les améliorations achetées à la forge (voir scenes/pnj/forgeron.gd).
+func appliquer_ameliorations() -> void:
+	coque_max = int(_infos()["coque"]) + (50 if GameState.drapeaux.get("renfort_coque", false) else 0)
+	coque = coque_max
+
+
+func _degats_canon() -> int:
+	return DEGATS_CANON + (10 if GameState.drapeaux.get("boulets_fonte", false) else 0)
 
 
 func _places() -> Array:
@@ -153,6 +162,8 @@ func charger_sauvegarde(donnees: Dictionary) -> void:
 	if sauve != niveau and NIVEAUX.has(sauve):
 		niveau = sauve
 		_appliquer_niveau()
+	else:
+		appliquer_ameliorations()
 
 
 func texte_invite() -> String:
@@ -279,7 +290,7 @@ func tirer_au_canon() -> void:
 		# Avec plusieurs canons, les boulets partent côte à côte.
 		var decalage := (i - (canons - 1) / 2.0) * 1.4
 		var depart := global_position + Vector3.UP * 1.6 + direction * 2.0 + axe * decalage
-		Boulet.tirer(get_parent(), depart, tir, FORCE_CANON, self, DEGATS_CANON)
+		Boulet.tirer(get_parent(), depart, tir, FORCE_CANON, self, _degats_canon())
 
 
 func subir_degats(degats: int, _origine: Vector3) -> void:

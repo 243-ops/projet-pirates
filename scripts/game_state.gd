@@ -26,6 +26,8 @@ signal choix_affiches(choix: PackedStringArray)
 ## L'objectif de la quête a changé (pour la boussole).
 signal objectif_change
 signal equipage_change
+## Une mission annexe a commencé, avancé ou s'est terminée.
+signal missions_change
 
 const FICHIER_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -40,6 +42,11 @@ var objectif := Vector3.ZERO
 var a_un_objectif := false
 ## Identifiants des membres d'équipage recrutés (voir scripts/equipage.gd).
 var equipage: Array = []
+## Compteurs de choses faites (plantes cueillies, pillards coulés…), par identifiant.
+var compteurs := {}
+## Missions annexes : identifiant → { etat, titre, donneur, compteur, nombre, depart }.
+## etat : 1 = en cours, 2 = finie. Voir scenes/pnj/donneur_mission.gd.
+var missions := {}
 
 var en_dialogue := false
 var _dialogue_lignes: PackedStringArray = []
@@ -98,6 +105,56 @@ func recruter(id: String) -> void:
 		equipage_change.emit()
 
 
+# --- Missions annexes ------------------------------------------------------
+
+const MISSION_EN_COURS := 1
+const MISSION_FINIE := 2
+
+
+func etat_mission(id: String) -> int:
+	return int(missions.get(id, {}).get("etat", 0))
+
+
+func accepter_mission(id: String, titre: String, donneur: String, compteur: String, nombre: int) -> void:
+	missions[id] = {
+		"etat": MISSION_EN_COURS, "titre": titre, "donneur": donneur,
+		"compteur": compteur, "nombre": nombre, "depart": int(compteurs.get(compteur, 0)),
+	}
+	missions_change.emit()
+
+
+## Combien de fois on a fait ce que demande la mission depuis qu'on l'a acceptée.
+func progression_mission(id: String) -> int:
+	var mission: Dictionary = missions.get(id, {})
+	if mission.is_empty():
+		return 0
+	return mini(int(compteurs.get(mission["compteur"], 0)) - int(mission["depart"]), int(mission["nombre"]))
+
+
+func mission_reussie(id: String) -> bool:
+	return etat_mission(id) == MISSION_EN_COURS and progression_mission(id) >= int(missions[id]["nombre"])
+
+
+func terminer_mission(id: String) -> void:
+	if missions.has(id):
+		missions[id]["etat"] = MISSION_FINIE
+		missions_change.emit()
+
+
+func ajouter_compteur(compteur: String, quantite := 1) -> void:
+	compteurs[compteur] = int(compteurs.get(compteur, 0)) + quantite
+	for id in missions:
+		var mission: Dictionary = missions[id]
+		if mission["compteur"] != compteur or int(mission["etat"]) != MISSION_EN_COURS:
+			continue
+		var fait := progression_mission(id)
+		if fait >= int(mission["nombre"]):
+			afficher_message("Mission « %s » réussie ! Retourne voir %s." % [mission["titre"], mission["donneur"]])
+		else:
+			afficher_message("%s : %d / %d" % [mission["titre"], fait, mission["nombre"]])
+	missions_change.emit()
+
+
 func ajouter_or(montant: int) -> void:
 	pieces_or += montant
 	or_change.emit(pieces_or)
@@ -131,6 +188,8 @@ func sauvegarder(discret := false) -> void:
 		"quete": quete_actuelle,
 		"objectif": [objectif.x, objectif.y, objectif.z] if a_un_objectif else [],
 		"equipage": equipage,
+		"compteurs": compteurs,
+		"missions": missions,
 		"drapeaux": drapeaux,
 		"noeuds": noeuds,
 	}
@@ -158,6 +217,8 @@ func charger() -> bool:
 	bateau_debloque = donnees.get("bateau", false)
 	drapeaux = donnees.get("drapeaux", {})
 	equipage = donnees.get("equipage", [])
+	compteurs = donnees.get("compteurs", {})
+	missions = donnees.get("missions", {})
 	or_change.emit(pieces_or)
 	var scene := get_tree().current_scene
 	var noeuds: Dictionary = donnees.get("noeuds", {})
@@ -172,6 +233,7 @@ func charger() -> bool:
 	if quete != "":
 		definir_quete(quete, Vector3(cible[0], cible[1], cible[2]) if cible.size() == 3 else null)
 	equipage_change.emit()
+	missions_change.emit()
 	partie_chargee.emit()
 	return true
 
@@ -187,6 +249,8 @@ func nouvelle_partie() -> void:
 	quete_actuelle = ""
 	drapeaux = {}
 	equipage = []
+	compteurs = {}
+	missions = {}
 	a_un_objectif = false
 	en_dialogue = false
 	attend_choix = false

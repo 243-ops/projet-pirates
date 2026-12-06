@@ -12,6 +12,11 @@ const SENSIBILITE_SOURIS := 0.003
 const NIVEAU_MER := 0.0
 const VIE_MAX := 100
 const DELAI_POUVOIR := 0.45
+## Distance maximale à laquelle le viseur cherche une cible.
+const PORTEE_VISEE := 120.0
+## Longueur du bras de la caméra dehors, et sous un toit (dans une boutique).
+const BRAS_DEHORS := 5.0
+const BRAS_DEDANS := 2.4
 
 @export var pouvoir: Pouvoir
 ## Où le pirate revient après une chute à l'eau ou une défaite.
@@ -103,6 +108,7 @@ func _physics_process(delta: float) -> void:
 		return
 	recharge_pouvoir = maxf(recharge_pouvoir - delta, 0.0)
 	temps_action = maxf(temps_action - delta, 0.0)
+	_ajuster_camera(delta)
 
 	if not is_on_floor():
 		velocity.y -= gravite * delta
@@ -168,7 +174,12 @@ func utiliser_pouvoir() -> void:
 	if recharge_pouvoir > 0.0:
 		return
 	recharge_pouvoir = DELAI_POUVOIR
+	var depart := global_position + Vector3.UP * 1.3
+	# Le pouvoir part vers ce qui est sous le viseur, au centre de l'écran.
 	var direction := -camera.global_basis.z
+	var point_vise: Vector3 = viser()["point"]
+	if point_vise.distance_to(depart) > 2.0:
+		direction = (point_vise - depart).normalized()
 	var a_plat := Vector3(direction.x, 0.0, direction.z)
 	if a_plat.length() > 0.01:
 		corps.rotation.y = atan2(-a_plat.x, -a_plat.z)
@@ -177,9 +188,31 @@ func utiliser_pouvoir() -> void:
 	temps_action = 0.4
 	var projectile := Projectile.new()
 	get_tree().current_scene.add_child(projectile)
-	projectile.global_position = global_position + Vector3.UP * 1.3 + direction * 1.2
+	projectile.global_position = depart + direction * 1.2
 	projectile.add_collision_exception_with(self)
 	projectile.configurer(pouvoir, direction)
+
+
+## Sous un toit, la caméra se rapproche pour rester dans la pièce.
+func _ajuster_camera(delta: float) -> void:
+	var tete := global_position + Vector3.UP * 1.6
+	var requete := PhysicsRayQueryParameters3D.create(tete, tete + Vector3.UP * 5.0)
+	requete.exclude = [get_rid()]
+	var dedans := not get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
+	bras.spring_length = move_toward(bras.spring_length, BRAS_DEDANS if dedans else BRAS_DEHORS, 8.0 * delta)
+
+
+## Ce qui se trouve sous le viseur : { "point": Vector3, "cible": Node ou null }.
+func viser() -> Dictionary:
+	var centre := get_viewport().get_visible_rect().size / 2.0
+	var origine := camera.project_ray_origin(centre)
+	var fin := origine + camera.project_ray_normal(centre) * PORTEE_VISEE
+	var requete := PhysicsRayQueryParameters3D.create(origine, fin)
+	requete.exclude = [get_rid()]
+	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	if touche.is_empty():
+		return {"point": fin, "cible": null}
+	return {"point": touche["position"], "cible": touche["collider"]}
 
 
 func subir_degats(degats: int, origine: Vector3) -> void:

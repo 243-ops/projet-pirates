@@ -16,6 +16,9 @@
 [ext_resource type="PackedScene" path="res://scenes/world/ile_recif.tscn" id="14_recif"]
 [ext_resource type="PackedScene" path="res://scenes/bateaux/navire_bandit.tscn" id="15_navire"]
 [ext_resource type="Script" path="res://scenes/bateaux/flotte_bandits.gd" id="16_flotte"]
+[ext_resource type="PackedScene" path="res://scenes/world/quartier.tscn" id="17_quartier"]
+[ext_resource type="Script" path="res://scenes/pnj/donneur_mission.gd" id="18_mission"]
+[ext_resource type="Script" path="res://scenes/items/objet_mission.gd" id="19_objet"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Ciel_materiau"]
 sky_top_color = Color(0.25, 0.5, 0.85, 1)
@@ -83,6 +86,54 @@ distance_interaction = 3.5
 teinte = Color(0.6, 0.75, 1, 1)
 parties_cachees = PackedStringArray("Knight_Helmet")
 chapeau_de_pirate = true
+
+[node name="Quartier" parent="." instance=ExtResource("17_quartier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 1, 30)
+
+[node name="Pecheur" parent="." instance=ExtResource("10_pnj")]
+transform = Transform3D(0.5, 0, -0.866025, 0, 1, 0, 0.866025, 0, 0.5, -5, 1, 53)
+script = ExtResource("18_mission")
+nom = "Anselme le pêcheur"
+id_mission = "caisses_anselme"
+titre_mission = "La cargaison d'Anselme"
+compteur = "caisses_anselme"
+nombre = 3
+recompense = 60
+lignes_proposition = PackedStringArray("Ah, misère ! La tempête a renversé ma barque, et ma cargaison s'est éparpillée.", "Les vagues ont dû rejeter %d caisses sur les plages de l'île.", "Si tu me les rapportes, je saurai te remercier.")
+lignes_en_cours = PackedStringArray("Les caisses doivent être sur les plages, tout autour de l'île. Fais-en le tour !")
+lignes_reussite = PackedStringArray("Ma cargaison ! Tu m'as sauvé la saison de pêche !")
+lignes_apres = PackedStringArray("Grâce à toi, je peux de nouveau pêcher. Merci, moussaillon !")
+animation_repos = "Sit_Floor_Idle"
+hauteur_nom = 1.8
+teinte = Color(0.75, 0.75, 0.7, 1)
+parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
+chapeau_de_pirate = true
+
+[node name="Caisses" type="Node3D" parent="."]
+
+[node name="Caisse1" type="Node3D" parent="Caisses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 1, -27)
+script = ExtResource("19_objet")
+compteur = "caisses_anselme"
+apparence = 1
+nom_objet = "caisse d'Anselme"
+description = "Une caisse échouée, marquée « Anselme ». Le pêcheur du ponton la cherche peut-être."
+
+[node name="Caisse2" type="Node3D" parent="Caisses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 1, -24)
+script = ExtResource("19_objet")
+compteur = "caisses_anselme"
+apparence = 1
+nom_objet = "caisse d'Anselme"
+description = "Une caisse échouée, marquée « Anselme ». Le pêcheur du ponton la cherche peut-être."
+
+[node name="Caisse3" type="Node3D" parent="Caisses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1, -54)
+script = ExtResource("19_objet")
+compteur = "caisses_anselme"
+apparence = 1
+nom_objet = "caisse d'Anselme"
+description = "Une caisse échouée, marquée « Anselme ». Le pêcheur du ponton la cherche peut-être."
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
 

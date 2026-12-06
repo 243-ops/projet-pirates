@@ -65,4 +65,5 @@ func _faire_apparaitre(centre: Vector3) -> void:
 	navire.recompense_or = 60
 	navire.rayon_patrouille = rayon_patrouille
 	navire.position = centre
+	navire.coule.connect(func(_n): GameState.ajouter_compteur("pillards_coules"))
 	add_child(navire)
