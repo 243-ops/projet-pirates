@@ -1,5 +1,11 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
+[ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/rochers_cote.glb" id="mi_rochers"]
+[ext_resource type="Material" path="res://assets/materiaux/sable.tres" id="mat_sable"]
+[ext_resource type="Material" path="res://assets/materiaux/herbe.tres" id="mat_herbe"]
+[ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]
+[ext_resource type="Material" path="res://assets/materiaux/roche.tres" id="mat_roche"]
 [ext_resource type="Script" path="res://scenes/world/ile_recif.gd" id="1_ile"]
 [ext_resource type="PackedScene" path="res://scenes/world/palmier.tscn" id="2_palmier"]
 [ext_resource type="PackedScene" path="res://scenes/ennemis/bandit.tscn" id="3_bandit"]
@@ -8,18 +14,6 @@
 [ext_resource type="Script" path="res://scenes/pnj/recrue.gd" id="6_recrue"]
 [ext_resource type="PackedScene" path="res://assets/personnages/Barbarian.glb" id="7_barbare"]
 [ext_resource type="Script" path="res://scenes/items/objet_mission.gd" id="8_objet"]
-
-[sub_resource type="StandardMaterial3D" id="Matiere_sable"]
-albedo_color = Color(0.78, 0.66, 0.45, 1)
-roughness = 1.0
-
-[sub_resource type="StandardMaterial3D" id="Matiere_herbe"]
-albedo_color = Color(0.3, 0.55, 0.25, 1)
-roughness = 1.0
-
-[sub_resource type="StandardMaterial3D" id="Matiere_roche"]
-albedo_color = Color(0.42, 0.42, 0.45, 1)
-roughness = 1.0
 
 [sub_resource type="StandardMaterial3D" id="Matiere_toile"]
 albedo_color = Color(0.6, 0.2, 0.15, 1)
@@ -31,9 +25,6 @@ emission_enabled = true
 emission = Color(1, 0.4, 0.05, 1)
 emission_energy_multiplier = 3.0
 
-[sub_resource type="StandardMaterial3D" id="Matiere_bois"]
-albedo_color = Color(0.4, 0.27, 0.16, 1)
-
 [node name="IleRecif" type="Node3D"]
 script = ExtResource("1_ile")
 rayon = 35.0
@@ -44,7 +35,7 @@ use_collision = true
 radius = 35.0
 height = 2.0
 sides = 48
-material = SubResource("Matiere_sable")
+material = ExtResource("mat_sable")
 
 [node name="Colline" type="CSGSphere3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -26, -8)
@@ -52,7 +43,7 @@ use_collision = true
 radius = 30.0
 radial_segments = 48
 rings = 32
-material = SubResource("Matiere_herbe")
+material = ExtResource("mat_herbe")
 
 [node name="Aiguille" type="CSGCylinder3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 10, -12)
@@ -61,7 +52,7 @@ radius = 4.5
 height = 20.0
 sides = 7
 cone = false
-material = SubResource("Matiere_roche")
+material = ExtResource("mat_roche")
 
 [node name="Pointe" type="CSGCylinder3D" parent="Aiguille"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, 0)
@@ -69,7 +60,7 @@ radius = 4.5
 height = 8.0
 sides = 7
 cone = true
-material = SubResource("Matiere_roche")
+material = ExtResource("mat_roche")
 
 [node name="PetiteAiguille" type="CSGCylinder3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 6, -19)
@@ -77,7 +68,7 @@ use_collision = true
 radius = 2.5
 height = 12.0
 sides = 6
-material = SubResource("Matiere_roche")
+material = ExtResource("mat_roche")
 
 [node name="Palmier1" parent="." instance=ExtResource("2_palmier")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20, 1, 10)
@@ -97,7 +88,7 @@ use_collision = true
 radius = 1.6
 radial_segments = 7
 rings = 4
-material = SubResource("Matiere_roche")
+material = ExtResource("mat_roche")
 
 [node name="Rocher2" type="CSGSphere3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 26, 1, -2)
@@ -105,7 +96,7 @@ use_collision = true
 radius = 1.2
 radial_segments = 7
 rings = 4
-material = SubResource("Matiere_roche")
+material = ExtResource("mat_roche")
 
 [node name="Rocher3" type="CSGSphere3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12, 1, 20)
@@ -113,7 +104,7 @@ use_collision = true
 radius = 1
 radial_segments = 7
 rings = 4
-material = SubResource("Matiere_roche")
+material = ExtResource("mat_roche")
 
 [node name="Tente" type="CSGPolygon3D" parent="."]
 transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, 12, 1, 17)
@@ -127,7 +118,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.1, 10)
 radius = 0.8
 height = 0.2
 sides = 10
-material = SubResource("Matiere_roche")
+material = ExtResource("mat_roche")
 
 [node name="Braises" type="CSGCylinder3D" parent="Feu"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
@@ -147,7 +138,7 @@ omni_range = 8.0
 transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 4, 1.2, 8)
 use_collision = true
 size = Vector3(2.2, 0.4, 0.45)
-material = SubResource("Matiere_bois")
+material = ExtResource("mat_bois")
 
 [node name="Coffre" parent="." instance=ExtResource("4_coffre")]
 transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, 9, 1, 21)
@@ -178,7 +169,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 2, 22.6)
 use_collision = true
 radius = 0.15
 height = 2.4
-material = SubResource("Matiere_bois")
+material = ExtResource("mat_bois")
 
 [node name="Prisonnier" parent="." instance=ExtResource("5_pnj")]
 transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, 15, 1, 22)
@@ -220,3 +211,38 @@ script = ExtResource("8_objet")
 [node name="Herbe6" type="Node3D" parent="Herbes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 1, -14)
 script = ExtResource("8_objet")
+
+[node name="Rochers1" type="Node3D" parent="."]
+transform = Transform3D(0.04079, 0, 0.99917, 0, 1, 0, -0.99917, 0, 0.04079, 21.13, -0.2, 26.63)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_rochers")
+longueur = 5.6
+collision = true
+
+[node name="Rochers2" type="Node3D" parent="."]
+transform = Transform3D(-0.85649, 0, -0.51616, 0, 1, 0, 0.51616, 0, -0.85649, -19.09, -0.2, 28.13)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_rochers")
+longueur = 8.0
+collision = true
+
+[node name="Rochers3" type="Node3D" parent="."]
+transform = Transform3D(0.86983, 0, -0.49335, 0, 1, 0, 0.49335, 0, 0.86983, -32.94, -0.2, -8.44)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_rochers")
+longueur = 6.2
+collision = true
+
+[node name="Rochers4" type="Node3D" parent="."]
+transform = Transform3D(-0.13733, 0, 0.99053, 0, 1, 0, -0.99053, 0, -0.13733, -0.39, -0.2, -34.0)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_rochers")
+longueur = 7.8
+collision = true
+
+[node name="Rochers5" type="Node3D" parent="."]
+transform = Transform3D(-0.83648, 0, -0.548, 0, 1, 0, 0.548, 0, -0.83648, 31.34, -0.2, -13.18)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_rochers")
+longueur = 6.8
+collision = true

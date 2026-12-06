@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Télécharge les ressources Poly Haven (CC0) du jeu dans assets/polyhaven/.
+
+Poly Haven (https://polyhaven.com) : ciels HDRI, textures PBR et modèles 3D, tous en CC0.
+Usage : python3 outils/telecharger_polyhaven.py
+Pour ajouter une ressource, compléter les listes ci-dessous puis relancer (les fichiers déjà là sont gardés).
+"""
+import json
+import pathlib
+import urllib.request
+
+RACINE = pathlib.Path(__file__).resolve().parent.parent / "assets" / "polyhaven"
+API = "https://api.polyhaven.com/files/"
+# Poly Haven demande un User-Agent qui identifie le programme.
+ENTETES = {"User-Agent": "godot-telechargeur-ressources/1.0"}
+
+# Ciels : identifiant Poly Haven -> résolution
+CIELS = {"kloofendal_48d_partly_cloudy_puresky": "2k"}
+# Textures : identifiant -> nom dans le jeu
+TEXTURES = {
+    "coast_sand_01": "sable",
+    "leafy_grass": "herbe",
+    "weathered_planks": "bois",
+    "rock_face": "roche",
+}
+# Cartes de texture à garder : clé de l'API -> suffixe du fichier
+CARTES = {"Diffuse": "couleur", "nor_gl": "normale", "Rough": "rugosite"}
+# Modèles (glTF, textures 1k) : identifiant -> nom de dossier
+MODELES = {
+    "dutch_ship_medium": "navire_hollandais",
+    "barrel_03": "tonneau",
+    "cannon_01": "canon",
+    "coast_rocks_05": "rochers_cote",
+}
+
+
+def lire_json(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=ENTETES), timeout=60) as r:
+        return json.load(r)
+
+
+def telecharger(url, chemin):
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    if chemin.exists():
+        return
+    print("  ", chemin.relative_to(RACINE))
+    with urllib.request.urlopen(urllib.request.Request(url, headers=ENTETES), timeout=300) as r:
+        chemin.write_bytes(r.read())
+
+
+def main():
+    for ident, res in CIELS.items():
+        f = lire_json(API + ident)["hdri"][res]["hdr"]
+        telecharger(f["url"], RACINE / "ciels" / f"{ident}_{res}.hdr")
+    for ident, nom in TEXTURES.items():
+        d = lire_json(API + ident)
+        for cle, suffixe in CARTES.items():
+            telecharger(d[cle]["1k"]["jpg"]["url"], RACINE / "textures" / f"{nom}_{suffixe}.jpg")
+    for ident, nom in MODELES.items():
+        g = lire_json(API + ident)["gltf"]["1k"]["gltf"]
+        dossier = RACINE / "modeles" / nom
+        telecharger(g["url"], dossier / f"{ident}.gltf")
+        for rel, f in g["include"].items():
+            telecharger(f["url"], dossier / rel)
+    (RACINE / "LICENCE.txt").write_text(
+        "Ressources de Poly Haven (https://polyhaven.com), licence CC0 1.0 (domaine public).\n"
+        "https://creativecommons.org/publicdomain/zero/1.0/\n\n"
+        + "\n".join(f"- {i} : https://polyhaven.com/a/{i}" for i in [*CIELS, *TEXTURES, *MODELES]) + "\n",
+        encoding="utf-8")
+    print("Terminé.")
+
+
+if __name__ == "__main__":
+    main()

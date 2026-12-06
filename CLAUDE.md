@@ -93,6 +93,12 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   `GameState.condition_remplie("drapeau,mission:id")`. Porteurs de fruit = tirs automatiques en mer.
 - Palais royal (`palais.tscn`, (-28, 1, -38)) : la reine Ysaline (`reine.gd`) vend un autre fruit 1500 or.
 
+- Visuels : ciel HDRI et textures PBR de Poly Haven (`assets/polyhaven/`, `outils/telecharger_polyhaven.py`),
+  matériaux partagés triplanaires `assets/materiaux/{sable,herbe,bois,roche}.tres`. Modèles importés via
+  `scripts/modele_importe.gd` (`scene`, `longueur`, `fond`, `rotation_degres`, `collision`, `remplace` = nœuds CSG à cacher).
+  Blender (portable, non versionné) allège un modèle : `blender -b -P outils/optimiser_modele.py -- entree.gltf sortie.glb 0.1 512`.
+  Kenney (403 aux robots) et Quaternius (Google Drive) : télécharger les packs à la main dans `assets/kenney/` ou `assets/quaternius/`.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
@@ -106,7 +112,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 - Pas de `class_name` : utiliser `preload()` (évite les erreurs au premier lancement sans cache).
 - Typer les variables quand l'inférence échoue (`var boite: AABB = …`).
-- Modèles 3D : uniquement CC0 (KayKit, Kenney, Quaternius) dans `assets/`, avec leur licence.
+- Modèles 3D : uniquement CC0 (KayKit, Kenney, Quaternius, Poly Haven) dans `assets/`, avec leur licence.
 
 ## Tester sans écran
 

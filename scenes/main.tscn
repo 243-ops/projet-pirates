@@ -22,11 +22,14 @@
 [ext_resource type="PackedScene" path="res://scenes/world/ilot.tscn" id="20_ilot"]
 [ext_resource type="PackedScene" path="res://scenes/world/palais.tscn" id="21_palais"]
 [ext_resource type="Script" path="res://scenes/pnj/chantier.gd" id="22_chantier"]
+[ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
+[ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/navire_hollandais.glb" id="mi_navire"]
+[ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/tonneau.glb" id="mi_tonneau"]
+[ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/canon.glb" id="mi_canon"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/ciels/kloofendal_48d_partly_cloudy_puresky_2k.hdr" id="23_ciel"]
 
-[sub_resource type="ProceduralSkyMaterial" id="Ciel_materiau"]
-sky_top_color = Color(0.25, 0.5, 0.85, 1)
-sky_horizon_color = Color(0.7, 0.82, 0.92, 1)
-ground_horizon_color = Color(0.7, 0.82, 0.92, 1)
+[sub_resource type="PanoramaSkyMaterial" id="Ciel_materiau"]
+panorama = ExtResource("23_ciel")
 
 [sub_resource type="Sky" id="Ciel"]
 sky_material = SubResource("Ciel_materiau")
@@ -34,9 +37,9 @@ sky_material = SubResource("Ciel_materiau")
 [sub_resource type="Environment" id="Environnement"]
 background_mode = 2
 sky = SubResource("Ciel")
-ambient_light_source = 2
-ambient_light_color = Color(0.55, 0.65, 0.8, 1)
-ambient_light_energy = 0.5
+ambient_light_source = 3
+ambient_light_energy = 0.8
+reflected_light_source = 2
 tonemap_mode = 3
 fog_enabled = false
 fog_light_color = Color(0.7, 0.82, 0.92, 1)
@@ -150,6 +153,43 @@ script = ExtResource("22_chantier")
 nom = "Maître Calfat, chantier naval"
 teinte = Color(0.9, 0.8, 0.65, 1)
 parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
+
+[node name="ModeleNavire" type="Node3D" parent="NavireBandit"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 0, 0.3)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_navire")
+longueur = 13.0
+fond = -0.8
+rotation_degres = 90.0
+remplace = Array[NodePath]([NodePath("../Coque"), NodePath("../Pont"), NodePath("../MatAvant"), NodePath("../MatArriere"), NodePath("../CanonGauche"), NodePath("../CanonDroit")])
+
+[node name="Tonneau1" type="Node3D" parent="."]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, -6, 1, 49)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_tonneau")
+longueur = 0.75
+collision = true
+
+[node name="Tonneau2" type="Node3D" parent="."]
+transform = Transform3D(0.36236, 0, 0.93204, 0, 1, 0, -0.93204, 0, 0.36236, -6.9, 1, 49.6)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_tonneau")
+longueur = 0.75
+collision = true
+
+[node name="Tonneau3" type="Node3D" parent="."]
+transform = Transform3D(-0.41615, 0, 0.9093, 0, 1, 0, -0.9093, 0, -0.41615, -6.4, 1, 48.3)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_tonneau")
+longueur = 0.75
+collision = true
+
+[node name="CanonDuPort" type="Node3D" parent="."]
+transform = Transform3D(-0.80114, 0, 0.59847, 0, 1, 0, -0.59847, 0, -0.80114, 11, 1, 57)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_canon")
+longueur = 2.2
+collision = true
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
 

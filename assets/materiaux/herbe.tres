@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/herbe_couleur.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/herbe_normale.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/herbe_rugosite.jpg" id="3"]
+
+[resource]
+albedo_color = Color(0.85, 1, 0.8, 1)
+albedo_texture = ExtResource("1")
+roughness_texture = ExtResource("3")
+roughness_texture_channel = 0
+normal_enabled = true
+normal_texture = ExtResource("2")
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true

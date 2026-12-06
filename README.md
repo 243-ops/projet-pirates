@@ -35,6 +35,7 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 - L'équipement de la forge (bottes, veste, gants) et le chantier naval (coque, canons, voiles)
 - Quatre bateaux (barque, sloop, brick, frégate) et neuf recrues, dont deux porteurs de fruit
 - Un îlot où attend un naufragé, et le palais de la reine qui vend d'autres fruits
+- Un ciel réaliste, des textures de sable, d'herbe, de bois et de roche, un vrai navire pour la Murène Noire
 - Un menu pause, la sauvegarde automatique de la partie
 - Des sons et une musique (créés pour le jeu, par synthèse)
 
@@ -73,6 +74,7 @@ Lis [CONTRIBUTING.md](CONTRIBUTING.md) et choisis une tâche dans [TACHES.md](TA
 
 - Code : **GNU GPL v3**, voir [LICENSE](LICENSE). Tu peux réutiliser et modifier le code, à condition de publier tes modifications sous la même licence.
 - Personnages 3D : [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) de Kay Lousberg, licence CC0 (voir `assets/personnages/LICENCE_KayKit.txt`).
+- Ciel, textures et modèles (navire, rochers, tonneaux, canon) : [Poly Haven](https://polyhaven.com), licence CC0 (voir `assets/polyhaven/LICENCE.txt`), allégés avec [Blender](https://www.blender.org).
 - Sons et musique : créés pour le projet par synthèse (`outils/generer_sons.py`), licence CC0 (voir `assets/sons/LICENCE.txt`).
 
 ---

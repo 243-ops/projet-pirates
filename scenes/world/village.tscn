@@ -1,17 +1,12 @@
 [gd_scene format=3]
 
+[ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]
+[ext_resource type="Material" path="res://assets/materiaux/roche.tres" id="mat_roche"]
 [ext_resource type="PackedScene" path="res://scenes/world/maison.tscn" id="1_maison"]
 [ext_resource type="PackedScene" path="res://scenes/pnj/pnj.tscn" id="2_pnj"]
 [ext_resource type="Script" path="res://scenes/pnj/marchande.gd" id="3_marchande"]
 [ext_resource type="PackedScene" path="res://assets/personnages/Mage.glb" id="4_mage"]
 [ext_resource type="Script" path="res://scenes/pnj/recrue.gd" id="5_recrue"]
-
-[sub_resource type="StandardMaterial3D" id="Matiere_pierre"]
-albedo_color = Color(0.55, 0.55, 0.55, 1)
-roughness = 1.0
-
-[sub_resource type="StandardMaterial3D" id="Matiere_bois"]
-albedo_color = Color(0.45, 0.3, 0.18, 1)
 
 [sub_resource type="StandardMaterial3D" id="Matiere_toile"]
 albedo_color = Color(0.85, 0.3, 0.3, 1)
@@ -36,7 +31,7 @@ use_collision = true
 radius = 1.0
 height = 0.9
 sides = 16
-material = SubResource("Matiere_pierre")
+material = ExtResource("mat_roche")
 
 [node name="Eau" type="CSGCylinder3D" parent="Puits"]
 operation = 2
@@ -72,17 +67,17 @@ transform = Transform3D(0.759257, 0, 0.650791, 0, 1, 0, -0.650791, 0, 0.759257, 
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 use_collision = true
 size = Vector3(3, 1, 1)
-material = SubResource("Matiere_bois")
+material = ExtResource("mat_bois")
 
 [node name="PoteauG" type="CSGBox3D" parent="Etal"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1.3, 1.3)
 size = Vector3(0.12, 2.6, 0.12)
-material = SubResource("Matiere_bois")
+material = ExtResource("mat_bois")
 
 [node name="PoteauD" type="CSGBox3D" parent="Etal"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1.3, 1.3)
 size = Vector3(0.12, 2.6, 0.12)
-material = SubResource("Matiere_bois")
+material = ExtResource("mat_bois")
 
 [node name="Auvent" type="CSGBox3D" parent="Etal"]
 transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 2.55, 0.6)
@@ -92,7 +87,7 @@ material = SubResource("Matiere_toile")
 [node name="Poissons" type="CSGBox3D" parent="Etal"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.08, 0)
 size = Vector3(1, 0.16, 0.5)
-material = SubResource("Matiere_pierre")
+material = ExtResource("mat_roche")
 
 [node name="Marchande" parent="." instance=ExtResource("2_pnj")]
 transform = Transform3D(0.759257, 0, 0.650791, 0, 1, 0, -0.650791, 0, 0.759257, 6.85, 0, 7.99)
