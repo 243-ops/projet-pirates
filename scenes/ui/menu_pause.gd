@@ -7,12 +7,19 @@ extends CanvasLayer
 @onready var commandes: Control = $Fond/Panneau/Marges/Lignes/Commandes
 @onready var confirmation: Control = $Fond/Panneau/Marges/Lignes/Confirmation
 @onready var bouton_reprendre: Button = $Fond/Panneau/Marges/Lignes/Boutons/Reprendre
+@onready var panneau_menu: Control = $Fond/Panneau
+var personnage: Control
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	fond.hide()
+	personnage = preload("res://scenes/ui/panneau_personnage.gd").new()
+	personnage.hide()
+	fond.add_child(personnage)
+	personnage.retour.connect(_montrer.bind(boutons))
 	$Fond/Panneau/Marges/Lignes/Boutons/Reprendre.pressed.connect(fermer)
+	$Fond/Panneau/Marges/Lignes/Boutons/Personnage.pressed.connect(ouvrir_personnage)
 	$Fond/Panneau/Marges/Lignes/Boutons/Sauvegarder.pressed.connect(_sauvegarder)
 	$Fond/Panneau/Marges/Lignes/Boutons/Commandes.pressed.connect(_montrer.bind(commandes))
 	$Fond/Panneau/Marges/Lignes/Boutons/Musique.pressed.connect(_basculer_musique)
@@ -30,6 +37,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			fermer()
 		else:
 			ouvrir()
+	elif event.is_action_pressed(&"personnage") and not GameState.en_dialogue:
+		get_viewport().set_input_as_handled()
+		if fond.visible:
+			fermer()
+		else:
+			ouvrir_personnage()
+
+
+## Le panneau Personnage (tenue, sac, couture, compétences, pouvoir).
+func ouvrir_personnage() -> void:
+	if not fond.visible:
+		ouvrir()
+	panneau_menu.hide()
+	personnage.show()
+	personnage.rafraichir()
 
 
 func ouvrir() -> void:
@@ -47,6 +69,8 @@ func fermer() -> void:
 
 
 func _montrer(partie: Control) -> void:
+	personnage.hide()
+	panneau_menu.show()
 	for p in [boutons, commandes, confirmation]:
 		p.visible = p == partie
 	if partie == boutons:

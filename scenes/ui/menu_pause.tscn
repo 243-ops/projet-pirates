@@ -71,6 +71,10 @@ theme_override_constants/separation = 10
 layout_mode = 2
 text = "Reprendre"
 
+[node name="Personnage" type="Button" parent="Fond/Panneau/Marges/Lignes/Boutons"]
+layout_mode = 2
+text = "Personnage (C)"
+
 [node name="Sauvegarder" type="Button" parent="Fond/Panneau/Marges/Lignes/Boutons"]
 layout_mode = 2
 text = "Sauvegarder"
@@ -103,12 +107,13 @@ text = "Z Q S D : se déplacer (ou naviguer)
 Maj : courir · Espace : sauter
 Souris : caméra
 E : parler, monter à bord, débarquer, ouvrir
-Clic gauche : pouvoir (ou canon en bateau)
+Clic gauche : pouvoir (ou canon en bateau) · clic droit : défense du fruit
+F : frapper avec son arme
 1 forme · 2 taille · 3 vitesse
 4 rebond (niv. 2) · 5 explosion (niv. 3) · 6 éventail (niv. 4)
 R : enregistrer la technique · Tab : technique suivante
 1, 2 en dialogue : choisir une réponse
-C : changer de tenue
+C : personnage (tenue, sac, couture, compétences)
 Échap ou P : pause"
 
 [node name="Retour" type="Button" parent="Fond/Panneau/Marges/Lignes/Commandes"]

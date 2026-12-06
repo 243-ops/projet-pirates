@@ -23,7 +23,11 @@ const PieceOr = preload("res://scripts/piece_or.gd")
 var lenteur := 0.0
 var brulure := 0.0
 var immobile := 0.0
+var poison := 0.0
+var fragilite := 0.0
+var aveugle := 0.0
 var _feu_accumule := 0.0
+var _poison_accumule := 0.0
 
 var vie := 0
 var mort := false
@@ -87,7 +91,7 @@ func _physics_process(delta: float) -> void:
 
 func _chercher_joueur():
 	var joueur = get_tree().get_first_node_in_group("joueur")
-	if joueur == null or joueur.mort or joueur.en_bateau:
+	if joueur == null or joueur.mort or joueur.en_bateau or aveugle > 0.0 or joueur.est_cache():
 		en_chasse = false
 		return null
 	var distance := global_position.distance_to(joueur.global_position)
@@ -124,24 +128,63 @@ func _attaquer(joueur: Node3D) -> void:
 		joueur.subir_degats(degats, global_position)
 
 
-## Un coup de pouvoir : armure, perforation et effet de l'élément du fruit.
+## Un coup de pouvoir : armure, perforation et effets du fruit (voir scripts/fruits.gd).
 func subir_attaque(attaque: Dictionary) -> void:
 	var montant: int = attaque["degats"]
+	var effets: Array = attaque.get("effets", [])
 	if armure > 0.0:
 		if attaque.get("perforant", false):
 			GameState.afficher_message("Perforé ! L'armure ne sert à rien.")
 		else:
 			montant = int(montant * (1.0 - armure))
-	match attaque.get("element", ""):
-		"eau": lenteur = 3.0
-		"feu": brulure = 3.0
-		"ronce": immobile = 1.2
-	subir_degats(montant, attaque["origine"])
+	if fragilite > 0.0:
+		montant = int(montant * 1.35)
+	var origine: Vector3 = attaque["origine"]
+	for effet in effets:
+		match effet:
+			"lenteur": lenteur = 3.0
+			"brulure": brulure = 3.0
+			"immobile": immobile = 1.2
+			"gel":
+				immobile = 1.8
+				lenteur = 4.0
+			"poison": poison = 6.0
+			"fragilite": fragilite = 5.0
+			"aveugle":
+				aveugle = 3.0
+				en_chasse = false
+			"recul":
+				var pousse := global_position - origine
+				pousse.y = 0.0
+				velocity += pousse.normalized() * 12.0 + Vector3.UP * 3.0
+			"attire":
+				var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+				if joueur:
+					var vers := joueur.global_position - global_position
+					vers.y = 0.0
+					velocity += vers.normalized() * minf(vers.length() * 2.0, 14.0)
+			"vol_vie":
+				var soigne := get_tree().get_first_node_in_group("joueur")
+				if soigne:
+					soigne.soigner_de(maxi(1, montant / 4))
+	subir_degats(montant, origine)
 
 
 func _effets_elements(delta: float) -> void:
 	lenteur = maxf(lenteur - delta, 0.0)
 	immobile = maxf(immobile - delta, 0.0)
+	fragilite = maxf(fragilite - delta, 0.0)
+	aveugle = maxf(aveugle - delta, 0.0)
+	if poison > 0.0 and not mort:
+		poison -= delta
+		_poison_accumule += 2.5 * delta
+		if _poison_accumule >= 1.0:
+			var dose := int(_poison_accumule)
+			_poison_accumule -= dose
+			vie = maxi(vie - dose, 0)
+			_mettre_a_jour_barre()
+			if vie <= 0:
+				_mourir()
 	if brulure > 0.0 and not mort:
 		brulure -= delta
 		_feu_accumule += 4.0 * delta
@@ -178,6 +221,9 @@ func _mourir() -> void:
 	modele.jouer_action("Death_A")
 	vaincu.emit(self)
 	GameState.gagner_xp(10 if vie_max < 100 else 30)
+	GameState.gagner_competence("combat", 3 if vie_max < 100 else 8)
+	# Les bandits portent du cuir : de quoi coudre des tenues.
+	GameState.ajouter_materiau("cuir", 1 if vie_max < 100 else 3)
 	if butin > 0:
 		PieceOr.semer(get_parent(), global_position, butin)
 	await get_tree().create_timer(3.0).timeout

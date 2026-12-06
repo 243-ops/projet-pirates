@@ -25,6 +25,7 @@ var _anim_or: Tween
 
 func _ready() -> void:
 	GameState.vie_change.connect(_on_vie_change)
+	_creer_barre_garde()
 	GameState.or_change.connect(_on_or_change)
 	GameState.coque_change.connect(_on_coque_change)
 	GameState.quete_change.connect(func(texte: String): quete.text = texte)
@@ -128,3 +129,24 @@ func _on_choix_affiches(choix: PackedStringArray) -> void:
 func _on_dialogue_ferme() -> void:
 	dialogue.hide()
 	invite.visible = invite.text != ""
+
+
+## Petite barre bleue sous la vie : l'énergie de garde (clic droit). Visible quand elle n'est pas pleine.
+func _creer_barre_garde() -> void:
+	var barre := ProgressBar.new()
+	barre.name = "Garde"
+	barre.show_percentage = false
+	barre.position = Vector2(16, 48)
+	barre.size = Vector2(280, 6)
+	var fond := StyleBoxFlat.new()
+	fond.bg_color = Color(0, 0, 0, 0.5)
+	var plein := StyleBoxFlat.new()
+	plein.bg_color = Color(0.35, 0.65, 1.0)
+	barre.add_theme_stylebox_override("background", fond)
+	barre.add_theme_stylebox_override("fill", plein)
+	barre.visible = false
+	add_child(barre)
+	GameState.garde_change.connect(func(valeur: float, maximum: float):
+		barre.max_value = maximum
+		barre.value = valeur
+		barre.visible = valeur < maximum - 0.5 and not $Coque.visible)

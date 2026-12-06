@@ -91,7 +91,9 @@ func ajouter_chapeau(couleur := Color(0.1, 0.07, 0.05)) -> void:
 		if maillage.name.ends_with("_Head"):
 			var boite: AABB = maillage.get_aabb()
 			haut_tete = boite.position.y + boite.size.y
+	retirer_chapeau()
 	var attache := BoneAttachment3D.new()
+	attache.name = "Chapeau"
 	attache.bone_name = "head"
 	squelette.add_child(attache)
 	var matiere := StandardMaterial3D.new()
@@ -114,6 +116,13 @@ func ajouter_chapeau(couleur := Color(0.1, 0.07, 0.05)) -> void:
 	calotte.material_override = matiere
 	calotte.position.y = 0.2
 	bord.add_child(calotte)
+
+
+func retirer_chapeau() -> void:
+	if squelette and squelette.has_node("Chapeau"):
+		var ancien := squelette.get_node("Chapeau")
+		squelette.remove_child(ancien)
+		ancien.queue_free()
 
 
 func _trier_accessoires() -> void:

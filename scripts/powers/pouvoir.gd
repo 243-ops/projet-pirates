@@ -7,18 +7,9 @@ extends Resource
 
 enum Forme { BOULE, LANCE, VAGUE }
 
-## Les fruits possibles : le premier fruit trouvé est tiré au hasard parmi eux.
-## L'élément donne un effet à chaque coup (voir scenes/ennemis/bandit.gd, subir_attaque).
-const FRUITS := {
-	"Fruit de l'Écume": {"element": "eau", "couleur": Color(0.35, 0.85, 1.0),
-		"effet": "ralentit les ennemis"},
-	"Fruit de la Braise": {"element": "feu", "couleur": Color(1.0, 0.45, 0.15),
-		"effet": "brûle les ennemis quelques secondes"},
-	"Fruit de l'Orage": {"element": "foudre", "couleur": Color(1.0, 0.95, 0.35),
-		"effet": "la foudre saute sur un ennemi proche"},
-	"Fruit de la Ronce": {"element": "ronce", "couleur": Color(0.45, 0.9, 0.35),
-		"effet": "immobilise les ennemis un instant"},
-}
+## Les fruits possibles (100) sont dans scripts/fruits.gd : le premier fruit trouvé est tiré au hasard.
+## Leurs effets sont appliqués à chaque coup (voir scenes/ennemis/bandit.gd, subir_attaque).
+const Fruits = preload("res://scripts/fruits.gd")
 ## Bonus de dégâts d'une technique enregistrée (on la maîtrise mieux).
 const BONUS_TECHNIQUE := 1.25
 ## Nombre de cibles qu'un pouvoir qui rebondit peut frapper.
@@ -35,20 +26,27 @@ const NOMS_FORMES := ["Boule", "Lance", "Vague"]
 ## Explose à l'impact et blesse tout ce qui est autour.
 @export var explose := false
 @export var element := "eau"
+## Effets de chaque coup (voir Fruits.EFFETS), défense du clic droit, puissance du fruit.
+@export var effets: Array = ["lenteur"]
+@export var defense := "soin"
+@export var puissance := 1.0
 ## Trois tirs en éventail, chacun un peu moins fort (débloqué au niveau 4).
 @export var eventail := false
 
 
 static func fruit_au_hasard() -> String:
-	return FRUITS.keys().pick_random()
+	return Fruits.au_hasard()
 
 
 ## Règle le nom, la couleur et l'élément selon le fruit mangé.
 func appliquer_fruit(nom_fruit: String) -> void:
-	var infos: Dictionary = FRUITS.get(nom_fruit, FRUITS["Fruit de l'Écume"])
+	var infos: Dictionary = Fruits.infos(nom_fruit)
 	nom = nom_fruit
 	couleur = infos["couleur"]
 	element = infos["element"]
+	effets = infos["effets"].duplicate()
+	defense = infos["defense"]
+	puissance = infos["puissance"]
 
 
 ## Lance fine et très rapide : elle perce les armures.
@@ -61,7 +59,7 @@ func degats_de_base() -> int:
 	var d := 10.0 + 12.0 * taille + vitesse * 0.3
 	if est_perforant():
 		d *= 1.4
-	return int(d)
+	return int(d * puissance)
 
 
 func regles() -> Dictionary:

@@ -3,7 +3,9 @@ extends "res://scenes/pnj/pnj.gd"
 ## et en cède un contre une grosse somme. Le joueur change alors de fruit :
 ## ses règles et ses techniques restent, mais l'élément change.
 
-const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
+const Fruits = preload("res://scripts/fruits.gd")
+## Nombre de fruits rares présentés à chaque visite (sur les 100 de l'archipel).
+const NB_PROPOSES := 3
 
 @export var prix_fruit := 1500
 
@@ -29,20 +31,27 @@ func _preparer_dialogue(_pnj: Node3D) -> void:
 		"Ah, un porteur du %s ! Je collectionne les fruits rares de l'archipel." % GameState.nom_fruit,
 		"Pour %d pièces d'or, je t'en cède un. Ton ancien pouvoir s'effacera, mais tes techniques resteront." % prix_fruit,
 	]
-	for fruit in Pouvoir.FRUITS:
-		if fruit != GameState.nom_fruit:
-			proposes.append(fruit)
-			choix.append("%s (%s) : %d or" % [fruit, Pouvoir.FRUITS[fruit]["effet"], prix_fruit])
+	# La collection change à chaque visite : quelques fruits, puis un fruit mystère moins cher.
+	var tous: Array = Fruits.tous().keys()
+	tous.erase(GameState.nom_fruit)
+	tous.shuffle()
+	for fruit in tous.slice(0, NB_PROPOSES):
+		proposes.append(fruit)
+		choix.append("%s (%s) : %d or" % [fruit, Fruits.infos(fruit)["effet"], GameState.prix(prix_fruit)])
+	proposes.append(tous[NB_PROPOSES])
+	choix.append("Un fruit mystère, tiré au hasard : %d or" % GameState.prix(prix_fruit / 2))
 
 
 func _on_dialogue_termine(_pnj: Node3D) -> void:
 	var numero := GameState.dernier_choix
 	if numero < 0 or numero >= proposes.size():
 		return
-	if GameState.pieces_or < prix_fruit:
-		GameState.afficher_message("La reine sourit : « Reviens avec %d pièces d'or. »" % prix_fruit)
+	var prix := GameState.prix(prix_fruit / 2 if numero == proposes.size() - 1 else prix_fruit)
+	if GameState.pieces_or < prix:
+		GameState.afficher_message("La reine sourit : « Reviens avec %d pièces d'or. »" % prix)
 		return
-	GameState.ajouter_or(-prix_fruit)
+	GameState.ajouter_or(-prix)
+	GameState.gagner_competence("commerce", 5)
 	var joueur = get_tree().get_first_node_in_group("joueur")
 	GameState.nom_fruit = proposes[numero]
 	if joueur:

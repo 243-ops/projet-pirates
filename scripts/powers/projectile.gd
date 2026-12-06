@@ -15,6 +15,7 @@ var deja_touches: Array = []
 var termine := false
 var perforant := false
 var element := "eau"
+var effets: Array = []
 ## Pour un pouvoir qui rebondit : coups restants, et dernier coup sur chaque cible (pour la toucher plusieurs fois).
 var coups_restants := 1
 var derniers_coups := {}
@@ -76,6 +77,8 @@ func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0) -> 
 	degats = int(pouvoir.degats_de_base() * multiplicateur)
 	perforant = pouvoir.est_perforant()
 	element = pouvoir.element
+	effets = pouvoir.effets
+	perforant = perforant or effets.has("perce")
 	traverse = pouvoir.rebondit and not pouvoir.explose
 	coups_restants = Pouvoir.COUPS_REBOND if traverse else 1
 	explose = pouvoir.explose
@@ -108,10 +111,10 @@ func _on_touche(corps: Node) -> void:
 func frapper(corps: Node, montant: int) -> void:
 	if corps.has_method("subir_attaque"):
 		corps.subir_attaque({"degats": montant, "origine": global_position,
-			"perforant": perforant, "element": element})
+			"perforant": perforant, "element": element, "effets": effets})
 	else:
 		corps.subir_degats(montant, global_position)
-	if element == "foudre":
+	if effets.has("foudre"):
 		_arc_electrique(corps, montant)
 
 
