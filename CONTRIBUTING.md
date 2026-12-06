@@ -11,7 +11,7 @@ Merci de vouloir aider ! *(English: see the end of this file.)*
 
 ## Étapes
 
-1. Choisis une *Issue* (les **good first issue** sont faites pour commencer) et dis en commentaire que tu t'en occupes.
+1. Choisis une tâche dans [TACHES.md](TACHES.md) (ou une *Issue*) et ouvre une *Issue* pour dire que tu t'en occupes.
 2. Fais un *fork* du dépôt et crée une branche : `git checkout -b ma-fonctionnalite`.
 3. Teste dans Godot 4.6 ou plus récent : le jeu doit se lancer sans erreur.
 4. Ouvre une *Pull Request* qui explique ce que tu as changé, avec une capture si c'est visible à l'écran.

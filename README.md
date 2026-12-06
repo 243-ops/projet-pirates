@@ -45,7 +45,7 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 ## Contribuer
 
 Toute aide est bienvenue : code (GDScript), modèles 3D, sons, musique, idées de pouvoirs, tests.
-Lis [CONTRIBUTING.md](CONTRIBUTING.md) et regarde les *Issues* marquées **good first issue**.
+Lis [CONTRIBUTING.md](CONTRIBUTING.md) et choisis une tâche dans [TACHES.md](TACHES.md) (idéal pour débuter).
 
 ## Licence
 
@@ -64,6 +64,6 @@ The project is an early **prototype** and is looking for contributors! The game 
 
 **Play:** install [Godot 4.6+](https://godotengine.org/download), import `project.godot`, press F5. Move with WASD, mouse for camera, left click to use the power, keys 1–4 to change its rules.
 
-**Contribute:** see [CONTRIBUTING.md](CONTRIBUTING.md) and issues labelled **good first issue**.
+**Contribute:** see [CONTRIBUTING.md](CONTRIBUTING.md) and pick a task in [TACHES.md](TACHES.md).
 
 **License:** code under **GNU GPL v3**; 3D characters by KayKit (CC0).
