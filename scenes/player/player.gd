@@ -64,6 +64,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			GameState.dialogue_suivant()
 		elif cible_interaction and not mort:
 			cible_interaction.interagir(self)
+	elif GameState.attend_choix and _numero_de_choix(event) >= 0:
+		GameState.choisir(_numero_de_choix(event))
 	elif mort or GameState.en_dialogue:
 		return
 	elif event.is_action_pressed(&"pouvoir"):
@@ -86,6 +88,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			return
 		GameState.afficher_message(pouvoir.decrire())
+
+
+## Les touches 1, 2, 3 servent aussi à choisir une réponse dans un dialogue.
+func _numero_de_choix(event: InputEvent) -> int:
+	for i in 3:
+		if event.is_action_pressed([&"regle_forme", &"regle_taille", &"regle_vitesse"][i]):
+			return i
+	return -1
 
 
 func _physics_process(delta: float) -> void:

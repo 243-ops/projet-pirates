@@ -20,13 +20,15 @@ func interagir(joueur: Node3D) -> void:
 
 func _preparer_dialogue(_pnj: Node3D) -> void:
 	vente_en_cours = false
+	choix = []
 	var blesse: bool = client != null and client.vie < client.VIE_MAX
 	if blesse and GameState.pieces_or >= prix_soupe:
 		vente_en_cours = true
 		lignes = [
 			"Oh là, tu as l'air mal en point, moussaillon !",
-			"Ma soupe de poisson remet n'importe qui sur pied. %d pièces d'or, et je te la sers." % prix_soupe,
+			"Ma soupe de poisson remet n'importe qui sur pied. %d pièces d'or, je te la sers ?" % prix_soupe,
 		]
+		choix = ["Oui, une soupe ! (%d or)" % prix_soupe, "Non merci"]
 	elif blesse:
 		lignes = [
 			"Tu es blessé… Ma soupe de poisson coûte %d pièces d'or, et tu n'as pas assez." % prix_soupe,
@@ -40,7 +42,7 @@ func _preparer_dialogue(_pnj: Node3D) -> void:
 
 
 func _servir(_pnj: Node3D) -> void:
-	if not vente_en_cours or client == null:
+	if not vente_en_cours or client == null or GameState.dernier_choix != 0:
 		return
 	vente_en_cours = false
 	GameState.ajouter_or(-prix_soupe)

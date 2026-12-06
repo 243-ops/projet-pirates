@@ -21,6 +21,11 @@ signal coque_change(vie: int, vie_max: int, visible: bool)
 ## Le joueur est revenu à la plage (chute à l'eau, K.O., naufrage).
 signal joueur_reapparu
 signal partie_chargee
+## Les choix proposés à la fin d'un dialogue (touches 1, 2, 3…).
+signal choix_affiches(choix: PackedStringArray)
+## L'objectif de la quête a changé (pour la boussole).
+signal objectif_change
+signal equipage_change
 
 const FICHIER_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -30,12 +35,22 @@ var bateau_debloque := false
 var nom_fruit := ""
 var quete_actuelle := ""
 var drapeaux := {}
+## Où aller pour la quête en cours (montré par la boussole).
+var objectif := Vector3.ZERO
+var a_un_objectif := false
+## Identifiants des membres d'équipage recrutés (voir scripts/equipage.gd).
+var equipage: Array = []
 
 var en_dialogue := false
 var _dialogue_lignes: PackedStringArray = []
 var _dialogue_index := 0
 var _dialogue_nom := ""
 var _dialogue_pnj: Node = null
+var _dialogue_choix: PackedStringArray = []
+## Vrai quand la dernière ligne d'un dialogue attend un choix (touches 1, 2, 3).
+var attend_choix := false
+## Le choix fait à la fin du dernier dialogue : 0 pour le premier, -1 si on est parti sans choisir.
+var dernier_choix := -1
 
 
 func _ready() -> void:
@@ -52,9 +67,35 @@ func afficher_message(texte: String) -> void:
 	message_affiche.emit(texte)
 
 
-func definir_quete(texte: String) -> void:
+## Change la quête affichée. « vers » (facultatif) : où aller, montré par la boussole.
+func definir_quete(texte: String, vers = null) -> void:
 	quete_actuelle = texte
 	quete_change.emit(texte)
+	if vers is Vector3:
+		definir_objectif(vers)
+	else:
+		effacer_objectif()
+
+
+func definir_objectif(position: Vector3) -> void:
+	objectif = position
+	a_un_objectif = true
+	objectif_change.emit()
+
+
+func effacer_objectif() -> void:
+	a_un_objectif = false
+	objectif_change.emit()
+
+
+func a_dans_equipage(id: String) -> bool:
+	return equipage.has(id)
+
+
+func recruter(id: String) -> void:
+	if not equipage.has(id):
+		equipage.append(id)
+		equipage_change.emit()
 
 
 func ajouter_or(montant: int) -> void:
@@ -88,6 +129,8 @@ func sauvegarder(discret := false) -> void:
 		"or": pieces_or,
 		"bateau": bateau_debloque,
 		"quete": quete_actuelle,
+		"objectif": [objectif.x, objectif.y, objectif.z] if a_un_objectif else [],
+		"equipage": equipage,
 		"drapeaux": drapeaux,
 		"noeuds": noeuds,
 	}
@@ -114,6 +157,7 @@ func charger() -> bool:
 	pieces_or = int(donnees.get("or", 0))
 	bateau_debloque = donnees.get("bateau", false)
 	drapeaux = donnees.get("drapeaux", {})
+	equipage = donnees.get("equipage", [])
 	or_change.emit(pieces_or)
 	var scene := get_tree().current_scene
 	var noeuds: Dictionary = donnees.get("noeuds", {})
@@ -124,8 +168,10 @@ func charger() -> bool:
 	if bateau_debloque:
 		bateau_pret.emit()
 	var quete: String = donnees.get("quete", "")
+	var cible: Array = donnees.get("objectif", [])
 	if quete != "":
-		definir_quete(quete)
+		definir_quete(quete, Vector3(cible[0], cible[1], cible[2]) if cible.size() == 3 else null)
+	equipage_change.emit()
 	partie_chargee.emit()
 	return true
 
@@ -140,32 +186,64 @@ func nouvelle_partie() -> void:
 	bateau_debloque = false
 	quete_actuelle = ""
 	drapeaux = {}
+	equipage = []
+	a_un_objectif = false
 	en_dialogue = false
+	attend_choix = false
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 
 # --- Dialogues -------------------------------------------------------------
 
-func demarrer_dialogue(pnj: Node, nom: String, lignes: PackedStringArray) -> void:
+## Lance une discussion. Si « choix » n'est pas vide, la dernière ligne propose ces choix
+## (touches 1, 2, 3…) ; le PNJ lit ensuite GameState.dernier_choix dans fin_dialogue().
+func demarrer_dialogue(pnj: Node, nom: String, lignes: PackedStringArray, choix := PackedStringArray()) -> void:
 	if lignes.is_empty():
 		return
 	en_dialogue = true
 	_dialogue_pnj = pnj
 	_dialogue_nom = nom
 	_dialogue_lignes = lignes
+	_dialogue_choix = choix
 	_dialogue_index = 0
-	dialogue_affiche.emit(nom, lignes[0])
+	dernier_choix = -1
+	attend_choix = false
+	_afficher_ligne()
 
 
+func _afficher_ligne() -> void:
+	dialogue_affiche.emit(_dialogue_nom, _dialogue_lignes[_dialogue_index])
+	if _dialogue_index == _dialogue_lignes.size() - 1 and not _dialogue_choix.is_empty():
+		attend_choix = true
+		choix_affiches.emit(_dialogue_choix)
+
+
+## E : ligne suivante (ou partir sans choisir, s'il y a des choix).
 func dialogue_suivant() -> void:
 	if not en_dialogue:
 		return
+	if attend_choix:
+		dernier_choix = -1
+		_terminer_dialogue()
+		return
 	_dialogue_index += 1
 	if _dialogue_index < _dialogue_lignes.size():
-		dialogue_affiche.emit(_dialogue_nom, _dialogue_lignes[_dialogue_index])
+		_afficher_ligne()
 		return
+	_terminer_dialogue()
+
+
+func choisir(numero: int) -> void:
+	if not attend_choix or numero < 0 or numero >= _dialogue_choix.size():
+		return
+	dernier_choix = numero
+	_terminer_dialogue()
+
+
+func _terminer_dialogue() -> void:
 	en_dialogue = false
+	attend_choix = false
 	dialogue_ferme.emit()
 	var pnj := _dialogue_pnj
 	_dialogue_pnj = null

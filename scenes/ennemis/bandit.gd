@@ -4,6 +4,8 @@ extends CharacterBody3D
 
 signal vaincu(bandit: Node3D)
 
+const PieceOr = preload("res://scripts/piece_or.gd")
+
 @export var vie_max := 50
 @export var vitesse := 4.5
 @export var degats := 8
@@ -13,6 +15,8 @@ signal vaincu(bandit: Node3D)
 @export var distance_abandon := 32.0
 @export var distance_attaque := 1.9
 @export var delai_attaque := 1.6
+## Pièces d'or lâchées à sa mort.
+@export var butin := 10
 
 var vie := 0
 var mort := false
@@ -134,6 +138,8 @@ func _mourir() -> void:
 	$BarreDeVie.hide()
 	modele.jouer_action("Death_A")
 	vaincu.emit(self)
+	if butin > 0:
+		PieceOr.semer(get_parent(), global_position, butin)
 	await get_tree().create_timer(3.0).timeout
 	var disparition := create_tween()
 	disparition.tween_property(self, "scale", Vector3.ONE * 0.01, 0.4)

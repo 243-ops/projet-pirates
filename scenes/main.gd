@@ -13,3 +13,6 @@ func _demarrer() -> void:
 		GameState.afficher_message("Partie reprise. Bon retour, pirate !")
 	else:
 		GameState.afficher_message("Bienvenue, pirate ! Un fruit étrange brille au sommet de la colline…")
+		var fruit := get_node_or_null("FruitMystere") as Node3D
+		if fruit:
+			GameState.definir_objectif(fruit.global_position)

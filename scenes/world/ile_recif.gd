@@ -39,7 +39,8 @@ func _process(_delta: float) -> void:
 		GameState.drapeaux["recif_decouvert"] = true
 		GameState.afficher_message("Voici le %s ! On aperçoit un camp de bandits…" % nom_ile)
 		if not GameState.drapeaux.get(coffre.drapeau, false):
-			GameState.definir_quete("%s : débarque (E), chasse les bandits et trouve leur trésor." % nom_ile)
+			GameState.definir_quete("%s : débarque (E), chasse les bandits et trouve leur trésor." % nom_ile,
+				global_position)
 
 
 func _on_bandit_vaincu(_bandit: Node3D) -> void:
@@ -49,9 +50,12 @@ func _on_bandit_vaincu(_bandit: Node3D) -> void:
 		return
 	GameState.drapeaux[drapeau_bandits] = true
 	GameState.afficher_message("Le camp est libéré ! Le coffre des bandits est à toi.")
-	GameState.definir_quete("Ouvre le coffre des bandits, près de leur tente (E).")
+	GameState.definir_quete("Ouvre le coffre des bandits, près de leur tente (E). Un prisonnier t'appelle aussi…",
+		coffre.global_position)
 	GameState.sauvegarder(true)
 
 
 func _on_coffre_ouvert() -> void:
-	GameState.definir_quete("Trésor trouvé ! La mer est vaste : d'autres îles t'attendent… (à suivre)")
+	var capitaine := get_tree().get_first_node_in_group("capitaine_port") as Node3D
+	GameState.definir_quete("Trésor trouvé ! Le capitaine Mérou vend un plus gros navire, au port… (400 or)",
+		capitaine.global_position if capitaine else null)

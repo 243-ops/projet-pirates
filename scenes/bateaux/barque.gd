@@ -1,20 +1,40 @@
 extends Node3D
-## La première barque du joueur, amarrée au ponton.
-## Débloquée après la mission d'entraînement : E pour monter, ZQSD pour naviguer,
+## Le bateau du joueur, amarré au ponton : d'abord une barque, puis un sloop
+## acheté au capitaine Mérou (voir NIVEAUX et ameliorer()).
+## Débloqué après la mission d'entraînement : E pour monter, ZQSD pour naviguer,
 ## clic gauche pour tirer au canon, E près d'une côte (ou du ponton) pour débarquer.
-## La barque n'utilise pas la physique : elle évite simplement les îles (groupe « ile »).
-## Elle fait partie du groupe « navire » : les boulets ennemis peuvent la toucher.
+## Le bateau n'utilise pas la physique : il évite simplement les îles (groupe « ile »).
+## Il fait partie du groupe « navire » : les boulets ennemis peuvent le toucher.
+## L'équipage recruté (scripts/equipage.gd) apparaît à bord et donne des bonus.
 
 const Navigation = preload("res://scripts/navigation.gd")
 const Boulet = preload("res://scripts/boulet.gd")
+const Equipage = preload("res://scripts/equipage.gd")
+const PersonnageModele = preload("res://scripts/personnage_modele.gd")
 
-const VITESSE_MAX := 12.0
+## Ce qui change d'un bateau à l'autre.
+const NIVEAUX := {
+	1: {
+		"nom": "barque", "article": "la barque", "possessif": "Ta barque",
+		"modele": "res://scenes/bateaux/modeles/barque.tscn",
+		"coque": 100, "vitesse": 12.0, "canons": 1, "delai": 1.5,
+		"rayon": 3.0, "marge": 2.0,
+	},
+	2: {
+		"nom": "sloop", "article": "le sloop", "possessif": "Ton sloop",
+		"modele": "res://scenes/bateaux/modeles/sloop.tscn",
+		"coque": 200, "vitesse": 14.0, "canons": 2, "delai": 1.2,
+		"rayon": 4.0, "marge": 3.0,
+	},
+}
+## Points de coque réparés chaque seconde par le charpentier.
+const REPARATION_CHARPENTIER := 2.0
+## La canonnière recharge plus vite : le délai est multiplié par ce nombre.
+const BONUS_CANONNIERE := 0.6
 const VITESSE_RECUL := 4.0
 const ACCELERATION := 5.0
 const VITESSE_ROTATION := 1.1
 const SENSIBILITE_SOURIS := 0.003
-const COQUE_MAX := 100
-const DELAI_CANON := 1.5
 const FORCE_CANON := 32.0
 const DEGATS_CANON := 25
 ## Portée quand aucun ennemi n'est visé.
@@ -28,18 +48,26 @@ var pilote: Node3D = null
 var vitesse := 0.0
 var temps := 0.0
 var invite_actuelle := ""
-var coque := COQUE_MAX
+var niveau := 1
+var coque_max := 100
+var coque := 100
+var reparation := 0.0
 var recharge_canon := 0.0
 var transform_au_port: Transform3D
+var modele: Node3D
+var pont: Node3D
 
-@onready var pont: Node3D = $Pont
 @onready var pivot_camera: Node3D = $PivotCamera
 @onready var camera: Camera3D = $PivotCamera/SpringArm3D/Camera3D
 
 
 func _ready() -> void:
 	add_to_group("navire")
+	add_to_group("barque_joueur")
+	add_to_group("sauvegarde")
 	transform_au_port = global_transform
+	_appliquer_niveau()
+	GameState.equipage_change.connect(_placer_equipage)
 	if GameState.bateau_debloque:
 		_rendre_accessible()
 	else:
@@ -52,8 +80,83 @@ func _rendre_accessible() -> void:
 		add_to_group("interactif")
 
 
+# --- Niveaux du bateau et équipage -------------------------------------------
+
+func _infos() -> Dictionary:
+	return NIVEAUX[niveau]
+
+
+## Remplace le bateau par un plus gros (appelé par le capitaine du port).
+func ameliorer(nouveau_niveau: int) -> void:
+	if not NIVEAUX.has(nouveau_niveau) or pilote != null:
+		return
+	niveau = nouveau_niveau
+	_appliquer_niveau()
+	_revenir_au_port()
+
+
+func _appliquer_niveau() -> void:
+	var infos := _infos()
+	if modele:
+		modele.free()
+	modele = load(infos["modele"]).instantiate()
+	modele.name = "Modele"
+	add_child(modele)
+	pont = modele.get_node("Pont")
+	coque_max = infos["coque"]
+	coque = coque_max
+	rayon_coque = infos["rayon"]
+	_placer_equipage()
+
+
+func _places() -> Array:
+	var places := []
+	for enfant in modele.get_children():
+		if String(enfant.name).begins_with("Place"):
+			places.append(enfant)
+	return places
+
+
+func places_libres() -> int:
+	return _places().size() - GameState.equipage.size()
+
+
+## Montre l'équipage recruté à son poste sur le pont.
+func _placer_equipage() -> void:
+	if modele == null:
+		return
+	var places := _places()
+	for place in places:
+		for ancien in place.get_children():
+			ancien.queue_free()
+	for i in mini(places.size(), GameState.equipage.size()):
+		var infos := Equipage.infos(GameState.equipage[i])
+		if infos.is_empty():
+			continue
+		var marin: Node3D = PersonnageModele.new()
+		marin.name = "Marin"
+		marin.echelle = 0.75
+		marin.parties_cachees = PackedStringArray(infos["parties_cachees"])
+		marin.teinte = infos["teinte"]
+		marin.scene_modele = load(infos["modele"])
+		# Les marins regardent vers l'avant du bateau.
+		marin.rotation.y = PI
+		places[i].add_child(marin)
+
+
+func donnees_sauvegarde() -> Dictionary:
+	return {"niveau": niveau}
+
+
+func charger_sauvegarde(donnees: Dictionary) -> void:
+	var sauve := int(donnees.get("niveau", 1))
+	if sauve != niveau and NIVEAUX.has(sauve):
+		niveau = sauve
+		_appliquer_niveau()
+
+
 func texte_invite() -> String:
-	return "E : monter dans la barque"
+	return "E : monter dans " + _infos()["article"]
 
 
 func interagir(joueur: Node3D) -> void:
@@ -63,10 +166,15 @@ func interagir(joueur: Node3D) -> void:
 	pivot_camera.rotation.y = 0.0
 	joueur.embarquer(pont)
 	camera.make_current()
-	GameState.coque_change.emit(coque, COQUE_MAX, true)
+	GameState.coque_change.emit(coque, coque_max, true)
 	if not GameState.drapeaux.get("premiere_sortie", false):
 		GameState.drapeaux["premiere_sortie"] = true
-		GameState.definir_quete("Le vieux Bartok parle d'une île au nord-est : le Récif des Mouettes. Va la trouver !")
+		var recif = null
+		for ile in get_tree().get_nodes_in_group("ile"):
+			if ile.nom_ile == "Récif des Mouettes":
+				recif = ile.global_position
+		GameState.definir_quete("Le vieux Bartok parle d'une île au nord-est : le Récif des Mouettes. Va la trouver !",
+			recif)
 	GameState.afficher_message("À toi la mer ! ZQSD pour naviguer, clic gauche pour tirer au canon.")
 	_mettre_a_jour_invite()
 
@@ -94,21 +202,34 @@ func _physics_process(delta: float) -> void:
 	recharge_canon = maxf(recharge_canon - delta, 0.0)
 	if pilote == null:
 		return
+	_reparer(delta)
 
 	var saisie := Input.get_vector(&"gauche", &"droite", &"avancer", &"reculer")
-	var vitesse_voulue := -saisie.y * (VITESSE_MAX if saisie.y < 0.0 else VITESSE_RECUL)
+	var vitesse_voulue := -saisie.y * (float(_infos()["vitesse"]) if saisie.y < 0.0 else VITESSE_RECUL)
 	vitesse = move_toward(vitesse, vitesse_voulue, ACCELERATION * delta)
 	# On tourne mieux quand on avance, mais on peut pivoter sur place doucement.
 	var agilite := clampf(absf(vitesse) / 4.0, 0.35, 1.0)
 	rotation.y -= saisie.x * VITESSE_ROTATION * agilite * delta
 
 	var suivante := global_position + _avant() * vitesse * delta
-	if Navigation.position_bloquee(get_tree(), suivante):
+	if Navigation.position_bloquee(get_tree(), suivante, _infos()["marge"]):
 		vitesse = 0.0
 	else:
 		global_position.x = suivante.x
 		global_position.z = suivante.z
 	_mettre_a_jour_invite()
+
+
+## Le charpentier répare la coque petit à petit.
+func _reparer(delta: float) -> void:
+	if coque >= coque_max or not GameState.a_dans_equipage("charpentier"):
+		return
+	reparation += REPARATION_CHARPENTIER * delta
+	if reparation >= 1.0:
+		var points := int(reparation)
+		reparation -= points
+		coque = mini(coque + points, coque_max)
+		GameState.coque_change.emit(coque, coque_max, true)
 
 
 func _avant() -> Vector3:
@@ -127,7 +248,9 @@ func velocite() -> Vector3:
 func tirer_au_canon() -> void:
 	if recharge_canon > 0.0:
 		return
-	recharge_canon = DELAI_CANON
+	recharge_canon = float(_infos()["delai"])
+	if GameState.a_dans_equipage("canonniere"):
+		recharge_canon *= BONUS_CANONNIERE
 	# On tire dans la direction de la caméra. Si un navire ennemi est à peu près
 	# dans cette direction, on règle la hausse pour l'atteindre (aide à la visée).
 	var direction := -camera.global_basis.z
@@ -151,15 +274,19 @@ func tirer_au_canon() -> void:
 	var hausse := Navigation.angle_de_tir(portee, FORCE_CANON)
 	var axe := direction.cross(Vector3.UP).normalized()
 	var tir := direction.rotated(axe, hausse)
-	var depart := global_position + Vector3.UP * 1.6 + direction * 2.0
-	Boulet.tirer(get_parent(), depart, tir, FORCE_CANON, self, DEGATS_CANON)
+	var canons: int = _infos()["canons"]
+	for i in canons:
+		# Avec plusieurs canons, les boulets partent côte à côte.
+		var decalage := (i - (canons - 1) / 2.0) * 1.4
+		var depart := global_position + Vector3.UP * 1.6 + direction * 2.0 + axe * decalage
+		Boulet.tirer(get_parent(), depart, tir, FORCE_CANON, self, DEGATS_CANON)
 
 
 func subir_degats(degats: int, _origine: Vector3) -> void:
 	if pilote == null:
 		return
 	coque = maxi(coque - degats, 0)
-	GameState.coque_change.emit(coque, COQUE_MAX, true)
+	GameState.coque_change.emit(coque, coque_max, true)
 	var secousse := create_tween()
 	secousse.tween_property(self, "rotation:x", 0.08, 0.08)
 	secousse.tween_property(self, "rotation:x", 0.0, 0.25)
@@ -172,10 +299,10 @@ func _couler() -> void:
 	pilote = null
 	vitesse = 0.0
 	invite_actuelle = ""
-	GameState.coque_change.emit(0, COQUE_MAX, false)
+	GameState.coque_change.emit(0, coque_max, false)
 	Sons.jouer("plouf", global_position)
 	joueur.debarquer(joueur.point_de_reapparition)
-	GameState.afficher_message("Ta barque a coulé ! Le capitaine Mérou l'a repêchée et réparée au port.")
+	GameState.afficher_message("%s a coulé ! Le capitaine Mérou l'a repêché et réparé au port." % _infos()["possessif"])
 	_revenir_au_port()
 
 
@@ -190,23 +317,23 @@ func _debarquer() -> void:
 	pilote = null
 	vitesse = 0.0
 	invite_actuelle = ""
-	GameState.coque_change.emit(coque, COQUE_MAX, false)
+	GameState.coque_change.emit(coque, coque_max, false)
 	joueur.debarquer(point)
-	if global_position.distance_to(transform_au_port.origin) < 12.0 and coque < COQUE_MAX:
-		coque = COQUE_MAX
-		GameState.afficher_message("Le capitaine Mérou répare ta barque.")
+	if global_position.distance_to(transform_au_port.origin) < 12.0 and coque < coque_max:
+		coque = coque_max
+		GameState.afficher_message("Le capitaine Mérou répare ton bateau.")
 	add_to_group("interactif")
 
 
 func _revenir_au_port_si_abandonnee() -> void:
 	if pilote == null and global_position.distance_to(transform_au_port.origin) > 12.0:
 		_revenir_au_port()
-		GameState.afficher_message.call_deferred("Le capitaine Mérou a ramené ta barque au port.")
+		GameState.afficher_message.call_deferred("Le capitaine Mérou a ramené ton bateau au port.")
 
 
 func _revenir_au_port() -> void:
 	global_transform = transform_au_port
-	coque = COQUE_MAX
+	coque = coque_max
 	if GameState.bateau_debloque:
 		add_to_group("interactif")
 

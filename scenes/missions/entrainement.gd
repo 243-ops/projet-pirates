@@ -45,7 +45,8 @@ func charger_sauvegarde(donnees: Dictionary) -> void:
 
 func _definir_quete_accueil() -> void:
 	if etape == Etape.ACCUEIL:
-		GameState.definir_quete("Va voir Maître Gaspard au terrain d'entraînement (à l'est de la plage).")
+		GameState.definir_quete("Va voir Maître Gaspard au terrain d'entraînement (à l'est de la plage).",
+			instructeur.global_position)
 
 
 func _preparer_dialogue(_pnj: Node3D) -> void:
@@ -89,7 +90,9 @@ func _on_dialogue_termine(_pnj: Node3D) -> void:
 			GameState.ajouter_or(recompense_or)
 			GameState.debloquer_bateau()
 			GameState.afficher_message("+%d pièces d'or !" % recompense_or)
-			GameState.definir_quete("Mission accomplie ! Va voir le capitaine du port, au ponton (au sud).")
+			var capitaine := get_tree().get_first_node_in_group("capitaine_port") as Node3D
+			GameState.definir_quete("Mission accomplie ! Va voir le capitaine du port, au ponton (au sud).",
+				capitaine.global_position if capitaine else null)
 			GameState.sauvegarder(true)
 
 
@@ -110,7 +113,8 @@ func _lancer_cibles() -> void:
 
 
 func _quete_cibles() -> void:
-	GameState.definir_quete("Entraînement : brise les tonneaux et les rochers (%d / %d)." % [total - restants, total])
+	GameState.definir_quete("Entraînement : brise les tonneaux et les rochers (%d / %d)." % [total - restants, total],
+		global_position)
 
 
 func _on_cible_detruite(_cible: Node3D) -> void:
@@ -139,7 +143,8 @@ func _lancer_bandits() -> void:
 
 
 func _quete_bandits() -> void:
-	GameState.definir_quete("Entraînement : repousse les bandits (%d / %d)." % [total - restants, total])
+	GameState.definir_quete("Entraînement : repousse les bandits (%d / %d)." % [total - restants, total],
+		global_position)
 
 
 func _on_bandit_vaincu(_bandit: Node3D) -> void:
@@ -149,4 +154,4 @@ func _on_bandit_vaincu(_bandit: Node3D) -> void:
 		return
 	etape = Etape.RECOMPENSE
 	GameState.afficher_message("Les bandits sont en fuite ! Retourne voir Maître Gaspard.")
-	GameState.definir_quete("Retourne voir Maître Gaspard pour ta récompense.")
+	GameState.definir_quete("Retourne voir Maître Gaspard pour ta récompense.", instructeur.global_position)

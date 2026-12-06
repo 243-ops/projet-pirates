@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scenes/world/ambiance.gd" id="13_ambiance"]
 [ext_resource type="PackedScene" path="res://scenes/world/ile_recif.tscn" id="14_recif"]
 [ext_resource type="PackedScene" path="res://scenes/bateaux/navire_bandit.tscn" id="15_navire"]
+[ext_resource type="Script" path="res://scenes/bateaux/flotte_bandits.gd" id="16_flotte"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Ciel_materiau"]
 sky_top_color = Color(0.25, 0.5, 0.85, 1)
@@ -64,6 +65,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 0, -230)
 
 [node name="NavireBandit" parent="." instance=ExtResource("15_navire")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, 0, -230)
+
+[node name="FlotteBandits" type="Node3D" parent="."]
+script = ExtResource("16_flotte")
 
 [node name="Village" parent="." instance=ExtResource("8_village")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 1, 0)

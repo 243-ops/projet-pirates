@@ -1,7 +1,10 @@
 extends Node3D
-## Le navire des bandits : il patrouille en cercle, repère la barque du joueur,
-## tourne autour d'elle et la bombarde. Une fois coulé, il ne revient plus
-## (drapeau de sauvegarde), et rapporte des pièces d'or.
+## Le navire des bandits : il patrouille en cercle, repère le bateau du joueur,
+## tourne autour de lui et le bombarde. Il rapporte des pièces d'or une fois coulé.
+## Avec un « drapeau_coule », il ne revient plus jamais (sauvegardé) ; sans drapeau,
+## c'est un pillard ordinaire (voir scenes/bateaux/flotte_bandits.gd).
+
+signal coule(navire: Node3D)
 
 const Navigation = preload("res://scripts/navigation.gd")
 const Boulet = preload("res://scripts/boulet.gd")
@@ -56,11 +59,12 @@ func _ready() -> void:
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	etiquette.position.y = 9.8
 	add_child(etiquette)
-	if GameState.drapeaux.get(drapeau_coule, false):
-		queue_free()
-	GameState.partie_chargee.connect(func():
+	if drapeau_coule != "":
 		if GameState.drapeaux.get(drapeau_coule, false):
-			queue_free())
+			queue_free()
+		GameState.partie_chargee.connect(func():
+			if GameState.drapeaux.get(drapeau_coule, false):
+				queue_free())
 
 
 func est_ennemi() -> bool:
@@ -174,7 +178,9 @@ func _couler() -> void:
 	etat = Etat.NAUFRAGE
 	remove_from_group("navire")
 	barre.hide()
-	GameState.drapeaux[drapeau_coule] = true
+	if drapeau_coule != "":
+		GameState.drapeaux[drapeau_coule] = true
+	coule.emit(self)
 	GameState.ajouter_or(recompense_or)
 	GameState.afficher_message("%s coule ! +%d pièces d'or." % [nom_navire, recompense_or])
 	Sons.jouer("explosion", global_position)
@@ -183,4 +189,5 @@ func _couler() -> void:
 	naufrage.tween_property(self, "rotation:z", 0.7, 4.0)
 	naufrage.tween_property(self, "position:y", -9.0, 5.0).set_ease(Tween.EASE_IN)
 	naufrage.chain().tween_callback(queue_free)
-	GameState.sauvegarder(true)
+	if drapeau_coule != "":
+		GameState.sauvegarder(true)

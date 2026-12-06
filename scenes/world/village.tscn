@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/pnj/pnj.tscn" id="2_pnj"]
 [ext_resource type="Script" path="res://scenes/pnj/marchande.gd" id="3_marchande"]
 [ext_resource type="PackedScene" path="res://assets/personnages/Mage.glb" id="4_mage"]
+[ext_resource type="Script" path="res://scenes/pnj/recrue.gd" id="5_recrue"]
 
 [sub_resource type="StandardMaterial3D" id="Matiere_pierre"]
 albedo_color = Color(0.55, 0.55, 0.55, 1)
@@ -109,3 +110,24 @@ animation_repos = "Sit_Floor_Idle"
 hauteur_nom = 1.8
 teinte = Color(0.8, 0.8, 0.85, 1)
 parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
+
+[node name="Canonniere" parent="." instance=ExtResource("2_pnj")]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -3, 0, 7)
+script = ExtResource("5_recrue")
+id_membre = "canonniere"
+prix = 80
+presentation = PackedStringArray("Lina, canonnière. J'ai servi sur trois navires, et aucun boulet ne m'a jamais résisté.", "Avec moi à bord, tes canons se rechargeront bien plus vite.")
+nom = "Lina la canonnière"
+teinte = Color(1, 0.82, 0.65, 1)
+parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
+
+[node name="Vigie" parent="." instance=ExtResource("2_pnj")]
+transform = Transform3D(-0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, -0.5, 8, 0, -4)
+script = ExtResource("5_recrue")
+id_membre = "vigie"
+prix = 60
+presentation = PackedStringArray("Ondine, pour te servir. D'ici, je vois les voiles à dix lieues !", "Prends-moi comme vigie : je te signalerai les navires ennemis sur ta boussole.")
+nom = "Ondine la vigie"
+modele_3d = ExtResource("4_mage")
+teinte = Color(0.7, 0.88, 1, 1)
+parties_cachees = PackedStringArray("Mage_Hat")

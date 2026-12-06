@@ -2,13 +2,16 @@ extends StaticBody3D
 ## Un habitant à qui parler avec la touche E.
 ## Il se tourne vers le joueur pendant la discussion, puis reprend sa position.
 ## Pour une discussion qui change selon la situation (mission…), se brancher
-## sur le signal « va_parler » et remplir « lignes » juste avant.
+## sur le signal « va_parler » et remplir « lignes » (et « choix ») juste avant.
+## Avec des choix, la réponse est dans GameState.dernier_choix quand « dialogue_termine » arrive.
 
 signal va_parler(pnj: Node3D)
 signal dialogue_termine(pnj: Node3D)
 
 @export var nom := "Habitant"
 @export var lignes: PackedStringArray = ["Belle journée pour prendre la mer, pas vrai ?"]
+## Réponses proposées à la fin (touches 1, 2, 3) ; vide = pas de choix.
+@export var choix: PackedStringArray = []
 @export var distance_interaction := 3.0
 @export var animation_repos := "Idle"
 @export var hauteur_nom := 2.5
@@ -69,7 +72,7 @@ func interagir(joueur: Node3D) -> void:
 	interlocuteur = joueur
 	if not animation_repos.begins_with("Sit"):
 		modele.jouer_action("Interact")
-	GameState.demarrer_dialogue(self, nom, lignes)
+	GameState.demarrer_dialogue(self, nom, lignes, choix)
 
 
 func fin_dialogue() -> void:

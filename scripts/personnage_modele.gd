@@ -76,7 +76,7 @@ func teindre(couleur: Color) -> void:
 		if matiere is StandardMaterial3D:
 			var copie: StandardMaterial3D = matiere.duplicate()
 			copie.albedo_color = couleur
-			maillage.set_surface_override_material(0, copie)
+			maillage.material_override = copie
 
 
 ## Pose un chapeau de pirate sur la tête du personnage.

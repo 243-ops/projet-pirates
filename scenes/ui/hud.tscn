@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scenes/ui/boussole.gd" id="2_boussole"]
 
 [sub_resource type="StyleBoxFlat" id="Fond_vie"]
 bg_color = Color(0.1, 0.06, 0.05, 0.75)
@@ -191,12 +192,31 @@ theme_override_font_sizes/font_size = 20
 text = "Texte du dialogue."
 autowrap_mode = 3
 
+[node name="Choix" type="Label" parent="Dialogue/Marges/Lignes"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
+text = "1 : oui"
+
 [node name="Suite" type="Label" parent="Dialogue/Marges/Lignes"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.75, 0.7, 0.6, 1)
 text = "E : continuer"
 horizontal_alignment = 2
+
+[node name="Boussole" type="Control" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 10.0
+offset_right = 240.0
+offset_bottom = 40.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("2_boussole")
 
 [node name="Controles" type="Label" parent="."]
 anchors_preset = 2

@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Matiere_coque"]
+albedo_color = Color(0.55, 0.33, 0.18, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Matiere_bord"]
+albedo_color = Color(0.35, 0.2, 0.1, 1)
+
+[sub_resource type="StandardMaterial3D" id="Matiere_voile"]
+albedo_color = Color(0.95, 0.92, 0.82, 1)
+cull_mode = 2
+
+[node name="ModeleBarque" type="Node3D"]
+
+[node name="Coque" type="CSGCombiner3D" parent="."]
+material_override = SubResource("Matiere_coque")
+
+[node name="Corps" type="CSGBox3D" parent="Coque"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.4)
+size = Vector3(2.6, 1, 6)
+
+[node name="Proue" type="CSGBox3D" parent="Coque"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 0, 0.3, -2.6)
+size = Vector3(1.84, 1, 1.84)
+
+[node name="Creux" type="CSGBox3D" parent="Coque"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.4)
+operation = 2
+size = Vector3(2.2, 1, 5.6)
+
+[node name="Banc" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 2.3)
+size = Vector3(2.2, 0.12, 0.6)
+material = SubResource("Matiere_bord")
+
+[node name="Mat" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -0.8)
+radius = 0.1
+height = 5.0
+material = SubResource("Matiere_bord")
+
+[node name="Voile" type="CSGBox3D" parent="Mat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.15)
+size = Vector3(2.4, 2.8, 0.04)
+material = SubResource("Matiere_voile")
+
+[node name="Pont" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 1.2)
+
+[node name="Place1" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -1.6)

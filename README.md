@@ -23,6 +23,9 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 - Une deuxième île, le Récif des Mouettes, avec un camp de bandits et leur trésor
 - Des combats navals au canon contre le navire des bandits
 - Une règle de pouvoir « explosion », avec des effets visuels
+- Un sloop à acheter au capitaine, et un équipage à recruter (canonnière, vigie, charpentier) qui aide en mer
+- Des navires pillards qui rôdent au large, et des bandits qui lâchent des pièces d'or
+- Une boussole qui montre les îles et l'objectif de la quête, et des choix dans les dialogues
 - Un menu pause, la sauvegarde automatique de la partie
 - Des sons et une musique (créés pour le jeu, par synthèse)
 
@@ -41,13 +44,14 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 | E | Parler, monter dans la barque, débarquer, ouvrir un coffre |
 | Clic gauche | Utiliser le pouvoir (en barque : tirer au canon) |
 | 1 / 2 / 3 / 4 / 5 | Changer la forme, la taille, la vitesse, le rebond, l'explosion |
+| 1 / 2 (en dialogue) | Choisir une réponse |
 | C | Changer de tenue |
 | Échap ou P | Pause |
 
 ## Feuille de route
 
 1. **Prototype** (fait) : île, fruit, pouvoir, mission d'entraînement contre des bandits, petite ville avec des habitants
-2. **La mer** (en cours) : barque, navigation, combat naval et deuxième île (faits) ; équipage, plus gros bateaux, autres îles
+2. **La mer** (en cours) : barque, sloop, navigation, combat naval, équipage et deuxième île (faits) ; autres îles, autres fruits
 3. **Montrer le jeu** : démo jouable, page Steam
 4. **Agrandir** : équipage, gros bateaux, nouvelles îles, coopération en ligne
 
@@ -72,7 +76,7 @@ What makes it different: **powers have no skill tree**. Players understand and c
 
 The project is an early **prototype** and is looking for contributors! The game and its code are written in French; contributions in English are welcome.
 
-**Play:** install [Godot 4.7+](https://godotengine.org/download), import `project.godot`, press F5. Move with WASD, mouse for camera, E to talk / board the boat, left click to use the power (or fire the cannon at sea), keys 1–5 to change its rules, Esc to pause. The game saves automatically.
+**Play:** install [Godot 4.7+](https://godotengine.org/download), import `project.godot`, press F5. Move with WASD, mouse for camera, E to talk / board the boat, left click to use the power (or fire the cannon at sea), keys 1–5 to change its rules, Esc to pause, keys 1–2 to answer in dialogues. The game saves automatically. At sea: sink pirate ships for gold, buy a sloop and recruit a crew.
 
 **Contribute:** see [CONTRIBUTING.md](CONTRIBUTING.md) and pick a task in [TACHES.md](TACHES.md).
 

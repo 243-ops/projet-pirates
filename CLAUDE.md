@@ -56,15 +56,28 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   → retour à la plage, barque réparée au port. `scenes/bateaux/navire_bandit.tscn` : La Murène Noire
   patrouille autour du Récif, chasse la barque, tire en anticipant ; 150 or, ne revient pas une fois coulée.
 - Le signal `GameState.joueur_reapparu` ramène la barque au port si on l'a laissée au loin.
+- Bateau du joueur (`barque.gd`, groupe « barque_joueur ») : `niveau` 1 = barque, 2 = sloop (table `NIVEAUX` :
+  coque, vitesse, canons, recharge…), modèles dans `scenes/bateaux/modeles/` (nœuds `Pont` et `Place1..3`).
+  `ameliorer(n)` (le capitaine vend le sloop 400 or), `places_libres()`, niveau sauvegardé.
+- Équipage : `scripts/equipage.gd` (données), `GameState.equipage` / `recruter(id)` / signal `equipage_change`.
+  `scenes/pnj/recrue.gd` (PNJ à engager : `id_membre`, `prix`, `condition`) : Lina la canonnière et Ondine la vigie
+  au village, Pépin le charpentier prisonnier sur le Récif. Les marins apparaissent à bord. Bonus : canonnière =
+  recharge ×0,6, vigie = navires ennemis sur la boussole, charpentier = répare la coque en mer.
+- Dialogues à choix : `choix` du PNJ (ou 4e argument de `demarrer_dialogue`), touches 1/2/3, puis lire
+  `GameState.dernier_choix` dans `dialogue_termine` (-1 = parti avec E).
+- Boussole (`scenes/ui/boussole.gd`, nord = -Z) : îles, objectif (`GameState.definir_quete(texte, position)` ou
+  `definir_objectif`), navires ennemis si vigie.
+- `scripts/piece_or.gd` : `PieceOr.semer(parent, position, total)` (les bandits lâchent `butin`).
+- `scenes/bateaux/flotte_bandits.gd` : pillards sans drapeau (`drapeau_coule = ""`) qui réapparaissent (90 s), 60 or.
 
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
-(navire bandit, camp, coffre) → « à suivre ». Un objet interactif = groupe « interactif »,
+(navire bandit, camp, coffre) → sloop chez le capitaine → équipage → « à suivre ». Un objet interactif = groupe « interactif »,
 `distance_interaction`, `texte_invite()`, `interagir(joueur)`, et `fin_dialogue()` s'il lance un dialogue.
 
-Idées pour la suite (à valider avec Momo) : équipage à recruter, achat d'un plus gros bateau chez le
-capitaine, une troisième île, un deuxième fruit, d'autres règles de pouvoir (voir TACHES.md).
+Idées pour la suite (à valider avec Momo) : une troisième île, un deuxième fruit, d'autres règles de pouvoir,
+un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Conventions
 

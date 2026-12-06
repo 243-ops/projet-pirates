@@ -45,7 +45,16 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 
 *EN: Low-poly models for the player's boat (~3×8 m) and the bandit ship (~4×12 m), bow towards -Z.*
 
-## 6. Une meilleure musique
+## 6. Un nouveau membre d'équipage
+
+- Ajouter une entrée dans `scripts/equipage.gd` (nom, modèle KayKit, teinte, rôle).
+- Placer un PNJ avec le script `scenes/pnj/recrue.gd` quelque part (voir `Canonniere` dans `scenes/world/village.tscn`).
+- Lui donner un effet : par exemple un cuisinier qui soigne le joueur à bord, ou un navigateur qui rend le bateau plus rapide (dans `scenes/bateaux/barque.gd`, comme la canonnière).
+- Attention : le sloop n'a que 3 places (`Place1` à `Place3` dans `scenes/bateaux/modeles/sloop.tscn`).
+
+*EN: A new crew member with their own bonus (cook, navigator…), recruited with the existing recruit NPC script.*
+
+## 7. Une meilleure musique
 
 - La musique actuelle est calculée par `outils/generer_sons.py` (fonction `musique()`).
 - Tu peux y écrire une nouvelle mélodie, ou composer un vrai morceau (création perso ou **CC0**) au format `.ogg` dans `assets/sons/`.

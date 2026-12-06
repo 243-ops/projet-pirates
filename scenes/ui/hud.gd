@@ -15,6 +15,8 @@ const DUREE_MESSAGE := 5.0
 @onready var dialogue: PanelContainer = $Dialogue
 @onready var dialogue_nom: Label = $Dialogue/Marges/Lignes/Nom
 @onready var dialogue_texte: Label = $Dialogue/Marges/Lignes/Texte
+@onready var dialogue_choix: Label = $Dialogue/Marges/Lignes/Choix
+@onready var dialogue_suite: Label = $Dialogue/Marges/Lignes/Suite
 
 var temps_message := 0.0
 var _anim_or: Tween
@@ -29,6 +31,7 @@ func _ready() -> void:
 	GameState.invite_change.connect(_on_invite_change)
 	GameState.dialogue_affiche.connect(_on_dialogue_affiche)
 	GameState.dialogue_ferme.connect(_on_dialogue_ferme)
+	GameState.choix_affiches.connect(_on_choix_affiches)
 	_on_or_change(GameState.pieces_or)
 	dialogue.hide()
 	invite.hide()
@@ -85,8 +88,20 @@ func _on_invite_change(texte: String) -> void:
 func _on_dialogue_affiche(nom: String, texte: String) -> void:
 	dialogue_nom.text = nom
 	dialogue_texte.text = texte
+	dialogue_choix.hide()
+	dialogue_suite.text = "E : continuer"
 	dialogue.show()
 	invite.hide()
+
+
+## Les réponses possibles : touches 1, 2, 3… (E pour partir sans choisir).
+func _on_choix_affiches(choix: PackedStringArray) -> void:
+	var lignes := PackedStringArray()
+	for i in choix.size():
+		lignes.append("%d : %s" % [i + 1, choix[i]])
+	dialogue_choix.text = "\n".join(lignes)
+	dialogue_choix.show()
+	dialogue_suite.text = "Touche 1, 2… : choisir · E : partir"
 
 
 func _on_dialogue_ferme() -> void:
