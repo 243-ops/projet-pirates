@@ -1,64 +1,69 @@
-# Projet Pirates – prototype
+# Projet Pirates
 
-Le squelette du prototype : une île, l'océan, un pirate jouable, la première quête (trouver le fruit) et un pouvoir dont on modifie les règles.
+*Français · [English below](#english)*
 
-## Ouvrir le projet
+![Capture du prototype](docs/capture.png)
 
-1. Télécharge **Godot 4.6** ou plus récent (version standard, gratuite) : https://godotengine.org/download
-2. Dézippe ce dossier.
-3. Dans Godot : **Importer**, choisis le fichier `project.godot`, puis **Importer et éditer**.
-4. Appuie sur **F5** pour lancer le jeu.
+Un jeu de pirates en monde ouvert, en 3D, fait avec **Godot 4**. On commence sur une petite île, on trouve un fruit mystérieux qui donne un pouvoir, puis on recrute un équipage, on achète des bateaux de plus en plus gros et on part explorer les mers.
 
-## Commandes
+L'idée qui le rend différent : **le pouvoir n'a pas d'arbre de compétences**. Le joueur comprend et modifie ses *règles* (forme, taille, vitesse, rebond… et bien d'autres à venir) pour inventer ses propres techniques.
+
+Le projet est au stade de **prototype** et cherche des contributeurs !
+
+## Ce qui marche déjà
+
+- Une île avec plage, colline, palmiers, ponton et océan à vagues
+- Un pirate animé (déplacement, course, saut, caméra à la souris), avec sa vie et des tenues
+- La première quête : trouver le fruit et obtenir son pouvoir
+- Le pouvoir et ses règles modifiables en direct
+- Des cibles destructibles (tonneaux, rochers)
+
+## Jouer
+
+1. Installe [Godot 4.6 ou plus récent](https://godotengine.org/download) (gratuit).
+2. Clone ce dépôt, puis dans Godot : **Importer** › `project.godot`.
+3. Appuie sur **F5**.
 
 | Touche | Action |
 |---|---|
-| Z Q S D (ou les flèches) | Se déplacer |
+| Z Q S D / flèches | Se déplacer (W A S D en QWERTY) |
 | Maj | Courir |
 | Espace | Sauter |
-| Souris | Tourner la caméra |
-| Clic gauche | Utiliser le pouvoir (après avoir mangé le fruit) |
-| 1 / 2 / 3 / 4 | Changer la forme, la taille, la vitesse, le rebond du pouvoir |
+| Souris | Caméra |
+| Clic gauche | Utiliser le pouvoir |
+| 1 / 2 / 3 / 4 | Changer la forme, la taille, la vitesse, le rebond |
 | C | Changer de tenue |
 | Échap | Libérer la souris |
 
-Les touches suivent leur position sur le clavier, donc ZQSD en AZERTY et WASD en QWERTY.
+## Feuille de route
 
-## Organisation
+1. **Prototype** (en cours) : île, fruit, pouvoir, mission d'entraînement contre des bandits, petite ville avec des habitants
+2. **La mer** : premier bateau, navigation, premier combat naval
+3. **Montrer le jeu** : démo jouable, page Steam
+4. **Agrandir** : équipage, gros bateaux, nouvelles îles, coopération en ligne
 
-```
-project.godot              réglages du projet
-scenes/main.tscn           la scène de départ (île, océan, joueur, interface)
-scenes/main.gd             relie la quête et les messages à l'écran
-scenes/player/             le pirate : déplacement, caméra, tenue, pouvoir
-scenes/world/              l'île, les palmiers, le ponton, l'océan (shader de vagues)
-scenes/items/              le fruit mystérieux de la première quête
-scripts/game_state.gd      état global du jeu et création des touches
-scripts/powers/pouvoir.gd  les « règles » d'un pouvoir (forme, taille, vitesse, rebond)
-scripts/powers/projectile.gd  ce que lance le pouvoir, construit à partir de ses règles
-```
+## Contribuer
 
-## Le système de pouvoir
+Toute aide est bienvenue : code (GDScript), modèles 3D, sons, musique, idées de pouvoirs, tests.
+Lis [CONTRIBUTING.md](CONTRIBUTING.md) et regarde les *Issues* marquées **good first issue**.
 
-Au lieu d'un arbre de compétences, un pouvoir est fait de règles que le joueur change lui-même.
-Pour en ajouter une (par exemple « explose à l'impact ») :
+## Licence
 
-1. ajoute une variable dans `scripts/powers/pouvoir.gd` ;
-2. ajoute une touche dans `scripts/game_state.gd` ;
-3. code son effet dans `scripts/powers/projectile.gd`.
+- Code : **GNU GPL v3**, voir [LICENSE](LICENSE). Tu peux réutiliser et modifier le code, à condition de publier tes modifications sous la même licence.
+- Personnages 3D : [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) de Kay Lousberg, licence CC0 (voir `assets/personnages/LICENCE_KayKit.txt`).
 
-## Remplacer les formes simples par de vrais modèles
+---
 
-Les formes actuelles (capsule, cylindres) sont provisoires. Pour les remplacer :
+## English
 
-- modèles gratuits CC0 : Kenney (kenney.nl), Quaternius (quaternius.com), KayKit ;
-- ou tes propres modèles faits dans Blender, exportés au format **glTF (.glb)** ;
-- glisse le fichier .glb dans le dossier du projet, puis remplace le nœud `Corps` du joueur ou les palmiers.
+An open-world 3D pirate game made with **Godot 4**. Start on a small island, find a mysterious fruit that grants a power, then recruit a crew, buy bigger and bigger ships and set sail to explore.
 
-## Prochaines étapes
+What makes it different: **powers have no skill tree**. Players understand and change the power's *rules* (shape, size, speed, bounce… more to come) to invent their own techniques.
 
-1. Un vrai modèle de pirate et ses animations.
-2. Un écran de création du personnage (tenue, couleurs, chapeau).
-3. Un petit bateau au ponton, et la navigation.
-4. Des cibles ou des ennemis pour tester le pouvoir.
-5. Des règles de pouvoir à découvrir en explorant plutôt que toutes disponibles dès le début.
+The project is an early **prototype** and is looking for contributors! The game and its code are written in French; contributions in English are welcome.
+
+**Play:** install [Godot 4.6+](https://godotengine.org/download), import `project.godot`, press F5. Move with WASD, mouse for camera, left click to use the power, keys 1–4 to change its rules.
+
+**Contribute:** see [CONTRIBUTING.md](CONTRIBUTING.md) and issues labelled **good first issue**.
+
+**License:** code under **GNU GPL v3**; 3D characters by KayKit (CC0).

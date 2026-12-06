@@ -1,7 +1,8 @@
 # Projet Pirates – notes pour Claude Code
 
 Jeu de pirates en monde ouvert, en 3D, avec Godot 4 (testé en 4.6.2, utilisé par Momo en 4.7.2).
-Univers **original** : ne rien reprendre de One Piece (noms, personnages, lieux, monnaie « berry », style).
+Univers **100 % original** : ne rien reprendre d'un manga, d'un film ou d'un autre jeu (noms, personnages, lieux, monnaie, style).
+Licence du code : GNU GPL v3. Dépôt public : https://github.com/243-ops/projet-pirates
 Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **en français**.
 
 ## Vision
