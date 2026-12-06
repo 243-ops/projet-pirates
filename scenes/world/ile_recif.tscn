@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/recolte.gd" id="rec"]
 [ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/rochers_cote.glb" id="mi_rochers"]
 [ext_resource type="Material" path="res://assets/materiaux/sable.tres" id="mat_sable"]
@@ -246,3 +247,11 @@ script = ExtResource("mi_script")
 scene = ExtResource("mi_rochers")
 longueur = 6.8
 collision = true
+
+[node name="Recolte" type="Node3D" parent="."]
+script = ExtResource("rec")
+materiaux = PackedStringArray("plume", "plume", "ecaille", "fer")
+nombre = 12
+rayon_min = 6.0
+rayon_max = 32.0
+graine = 3

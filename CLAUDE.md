@@ -11,12 +11,16 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Pouvoir façon Aveltuner : pas d'arbre de compétences, le joueur modifie les **règles** du pouvoir
   (forme, taille, vitesse, rebond… à étendre) dans `scripts/powers/pouvoir.gd`.
 - Ensuite : équipage, bateaux de plus en plus gros, combats navals, exploration d'îles.
+- Identité visuelle voulue : **réaliste stylisé**. Le pirate commence presque sans rien (chemise déchirée)
+  et sa tenue évolue beaucoup (achats, couture avec des matériaux trouvés en explorant).
+- Beaucoup de fruits (100), de tenues, de compétences et de combinaisons d'attaque/défense.
+- Plus tard (à valider) : multijoueur (Nakama ou réseau intégré de Godot), matériaux Material Maker.
 
 ## État actuel (ce qui marche)
 
 - Île (plage, colline praticable, palmiers, ponton), océan à vagues (shader).
 - Joueur : modèle KayKit « Rogue » animé, chapeau de pirate, ZQSD/caméra souris, course, saut,
-  tenue (C), vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 5, la 5 = explosion).
+  vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 6).
 - `scripts/personnage_modele.gd` : composant réutilisable pour afficher un modèle KayKit,
   jouer ses animations, cacher ses accessoires, le teindre, lui ajouter un chapeau.
 - `scripts/game_state.gd` (autoload) : fruit, or, messages, quête, dialogues, touches (créées en code).
@@ -72,8 +76,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   caméra décalée par `h_offset`/`v_offset`, bras raccourci sous un toit (`_ajuster_camera`).
 - Rue commerçante `scenes/world/quartier.tscn` (origine (-20, 1, 30)) : boutiques où l'on entre
   (`scenes/world/boutique.gd`, `@tool`, porte côté +Z, enseigne, lumière) : Taverne du Hareng Joyeux,
-  Forge de Brutus (`forgeron.gd` : renfort de coque +50, boulets de fonte +10, lus par `barque.gd`
-  via les drapeaux), Herboristerie ; maisons, lampadaires, promeneurs (`scenes/pnj/promeneur.gd`, `points`).
+  Forge de Brutus (armes), Herboristerie, étal d'Ophélie la couturière ; maisons, lampadaires, promeneurs (`scenes/pnj/promeneur.gd`, `points`).
 - Missions annexes : `scenes/pnj/donneur_mission.gd` (id, compteur, nombre, récompense, lignes) +
   `GameState.missions` / `compteurs` / `ajouter_compteur()` / signal `missions_change` (liste en haut à droite
   du HUD). Objets à ramasser : `scenes/items/objet_mission.gd` (même compteur, posé au sol tout seul).
@@ -81,11 +84,23 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Anselme (près du ponton) : 3 caisses sur les plages de l'île du Départ (60 or).
 - `scenes/bateaux/flotte_bandits.gd` : pillards sans drapeau (`drapeau_coule = ""`) qui réapparaissent (90 s), 60 or.
 
-- Fruits (`Pouvoir.FRUITS` : élément eau/feu/foudre/ronce), fruit de départ au hasard (`obtenir_fruit("")`).
+- Fruits : `scripts/fruits.gd`, 100 fruits générés (20 familles × 5) : effets des coups (`EFFETS`, appliqués dans
+  `bandit.gd` `subir_attaque`), défense au clic droit (`DEFENSES` : bouclier, soin, renvoi, esquive, voile, aura), puissance.
+  Fruit de départ au hasard (`obtenir_fruit("")`) ; la reine en propose 3 au hasard + un fruit mystère.
   Techniques : R enregistre les règles (max 4), Tab change ; lance petite (≤0,5) et rapide (≥30) = perforante.
   Ennemis : `subir_attaque({degats, origine: Vector3, perforant, element})`, `armure` du bandit.
+- Joueur : garde (énergie de défense, barre bleue du HUD), arme sur F (`attaquer_arme`), enchaînements (changer
+  de technique entre deux tirs : +15 % par cran) et contre-attaque (×1,5 juste après une défense).
+- Tenues : `scripts/objets.gd` (12 matériaux, 103 objets : 8 emplacements × 6 niveaux + teintures). `GameState.inventaire`,
+  `possedes`, `equipes`, `stat(nom)`, `protection()`, `obtenir_objet/equiper`. Tenue de départ `Objets.DEPART`.
+  Matériaux : `scripts/recolte.gd` (nœud « Recolte » des îles) sème `scenes/items/ressource.gd` ; cuir sur les bandits.
+  Boutiques : `scenes/pnj/marchand.gd` (`boutique` forge/tailleur, `materiaux_vendus`) : Brutus, Ophélie la couturière.
+- Compétences : `GameState.COMPETENCES` (combat, couture, récolte, navigation, commerce, défense), `gagner_competence`,
+  `niveau_competence` (30 XP par niveau, max 10), `prix()` (commerce), `bonus_combat()`.
+- Panneau Personnage (touche C ou menu pause) : `scenes/ui/panneau_personnage.gd`, onglets Tenue, Sac, Couture,
+  Compétences, Pouvoir (techniques à choisir ou oublier).
 - Expérience : `GameState.gagner_xp()`, `niveau`, `DEBLOCAGES` (2 rebond, 3 explosion, 4 éventail touche 6, 5 maîtrise).
-- `scripts/equipement.gd` : équipement du joueur (forge, drapeaux `equip_<id>`) et pièces de bateau
+- `scripts/equipement.gd` : pièces de bateau
   (`piece_<niveau>_<id>`, chantier naval `chantier.gd` au port ; niveau ≥ 2 = charpentier de niveau suffisant).
 - Bateaux niveaux 1 à 4 (barque, sloop, brick, frégate : `navire_modele.gd` procédural), vendus par le capitaine.
 - Équipage : 9 membres avec niveaux (`xp_equipage`), `Equipage.total(competence)` ; recrues à la taverne,

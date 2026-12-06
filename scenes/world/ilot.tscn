@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/recolte.gd" id="rec"]
 [ext_resource type="Material" path="res://assets/materiaux/sable.tres" id="mat_sable"]
 [ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]
 [ext_resource type="Script" path="res://scripts/ile.gd" id="1_ile"]
@@ -44,3 +45,11 @@ hauteur_nom = 1.8
 presentation = PackedStringArray("Un bateau ! Enfin ! Ça fait des semaines que je suis coincé sur ce caillou !", "J'étais timonier, avant que la tempête n'emporte mon navire. Tu m'as sauvé la vie.")
 teinte = Color(0.8, 0.75, 0.65, 1)
 parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
+
+[node name="Recolte" type="Node3D" parent="."]
+script = ExtResource("rec")
+materiaux = PackedStringArray("soie", "soie", "nacre", "corail", "corail", "perle")
+nombre = 7
+rayon_min = 2.0
+rayon_max = 9.5
+graine = 5

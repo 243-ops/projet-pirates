@@ -132,7 +132,7 @@ func _appliquer_niveau() -> void:
 	_placer_equipage()
 
 
-## Les améliorations achetées à la forge (voir scenes/pnj/forgeron.gd).
+## Les améliorations achetées au chantier naval (voir scenes/pnj/chantier.gd).
 ## Pièces achetées au chantier naval (scripts/equipement.gd) : coque, canons, voiles.
 func appliquer_ameliorations() -> void:
 	coque_max = int(_infos()["coque"] * (1.0 + 0.15 * Equipement.niveau_piece(niveau, "coque")))
@@ -144,7 +144,8 @@ func _degats_canon() -> int:
 
 
 func _vitesse_max() -> float:
-	return float(_infos()["vitesse"]) * (1.0 + 0.06 * Equipement.niveau_piece(niveau, "voiles") + Equipage.total("vitesse"))
+	return float(_infos()["vitesse"]) * (1.0 + 0.06 * Equipement.niveau_piece(niveau, "voiles") + Equipage.total("vitesse")
+		+ 0.02 * (GameState.niveau_competence("navigation") - 1))
 
 
 func _places() -> Array:

@@ -32,6 +32,14 @@ signal missions_change
 signal xp_change(niveau: int, xp: int, xp_suivant: int)
 ## La technique active du pouvoir a changé (texte vide = règles libres).
 signal technique_change(texte: String)
+## Le sac (matériaux) a changé.
+signal inventaire_change
+## La tenue portée a changé.
+signal tenue_change
+## Une compétence a gagné de l'expérience.
+signal competence_change
+## L'énergie de garde (défense du clic droit) a changé.
+signal garde_change(valeur: float, maximum: float)
 
 const FICHIER_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -52,6 +60,27 @@ var compteurs := {}
 var niveau := 1
 var experience := 0
 var xp_equipage := {}
+
+## --- Tenues, matériaux et compétences (voir scripts/objets.gd) ---
+const Objets = preload("res://scripts/objets.gd")
+## Compétences du pirate : id -> nom et effet (+ par niveau au-dessus de 1).
+const COMPETENCES := {
+	"combat": {"nom": "Combat", "effet": "+4 % de dégâts du pouvoir et de l'arme par niveau"},
+	"couture": {"nom": "Couture", "effet": "coudre des tenues de meilleure qualité"},
+	"recolte": {"nom": "Récolte", "effet": "+10 % de chance de récolter double par niveau"},
+	"navigation": {"nom": "Navigation", "effet": "+2 % de vitesse du bateau par niveau"},
+	"commerce": {"nom": "Commerce", "effet": "-3 % sur les prix par niveau"},
+	"defense": {"nom": "Défense", "effet": "+10 de garde par niveau"},
+}
+const NIVEAU_MAX_COMPETENCE := 10
+## Matériaux : id -> quantité.
+var inventaire := {}
+## Objets possédés (ids de Objets.tous()).
+var possedes: Array = []
+## Objet porté par emplacement.
+var equipes := {}
+## Expérience de chaque compétence.
+var competences := {}
 ## Ce que débloque chaque niveau du joueur (voir scenes/player/player.gd).
 const DEBLOCAGES := {
 	2: "la règle 4 : rebond",
@@ -78,9 +107,10 @@ var dernier_choix := -1
 
 func _ready() -> void:
 	_creer_touches()
+	_tenue_de_depart()
 
 
-## Sans nom, le fruit est tiré au hasard (voir scripts/powers/pouvoir.gd, FRUITS).
+## Sans nom, le fruit est tiré au hasard (voir scripts/fruits.gd).
 func obtenir_fruit(nom := "") -> void:
 	if nom == "":
 		nom = preload("res://scripts/powers/pouvoir.gd").fruit_au_hasard()
@@ -226,6 +256,108 @@ func ajouter_or(montant: int) -> void:
 		Sons.jouer("pieces")
 
 
+# --- Matériaux, tenues, compétences ------------------------------------------
+
+func ajouter_materiau(id: String, quantite := 1) -> void:
+	inventaire[id] = int(inventaire.get(id, 0)) + quantite
+	inventaire_change.emit()
+
+
+func a_materiaux(recette: Dictionary) -> bool:
+	for m in recette:
+		if int(inventaire.get(m, 0)) < int(recette[m]):
+			return false
+	return true
+
+
+func retirer_materiaux(recette: Dictionary) -> bool:
+	if not a_materiaux(recette):
+		return false
+	for m in recette:
+		inventaire[m] = int(inventaire[m]) - int(recette[m])
+		if inventaire[m] <= 0:
+			inventaire.erase(m)
+	inventaire_change.emit()
+	return true
+
+
+func possede(id: String) -> bool:
+	return possedes.has(id)
+
+
+## Ajoute un objet ; on le porte tout de suite si l'emplacement est vide ou moins bon.
+func obtenir_objet(id: String) -> void:
+	if not possedes.has(id):
+		possedes.append(id)
+	var infos := Objets.infos(id)
+	var actuel := Objets.infos(equipes.get(infos["emplacement"], ""))
+	if actuel.is_empty() or int(actuel["niveau"]) < int(infos["niveau"]):
+		equiper(id)
+	else:
+		tenue_change.emit()
+
+
+func equiper(id: String) -> void:
+	var infos := Objets.infos(id)
+	if infos.is_empty() or not possedes.has(id):
+		return
+	equipes[infos["emplacement"]] = id
+	tenue_change.emit()
+
+
+func desequiper(emplacement: String) -> void:
+	equipes.erase(emplacement)
+	tenue_change.emit()
+
+
+## Somme d'une statistique sur tout ce qui est porté (vie, defense, vitesse, degats_pouvoir, garde, degats_arme).
+func stat(nom: String) -> float:
+	var total := 0.0
+	for emplacement in equipes:
+		total += float(Objets.infos(equipes[emplacement]).get("stats", {}).get(nom, 0.0))
+	if nom == "garde":
+		total += 10.0 * (niveau_competence("defense") - 1)
+	return total
+
+
+## Part des dégâts reçus arrêtée par la tenue (0 à 0,75).
+func protection() -> float:
+	var d := stat("defense")
+	return minf(d / (d + 60.0), 0.75)
+
+
+func niveau_competence(id: String) -> int:
+	return mini(1 + int(competences.get(id, 0)) / 30, NIVEAU_MAX_COMPETENCE)
+
+
+func gagner_competence(id: String, quantite: int) -> void:
+	var avant := niveau_competence(id)
+	competences[id] = int(competences.get(id, 0)) + quantite
+	var apres := niveau_competence(id)
+	if apres > avant:
+		afficher_message("%s niveau %d ! (%s)" % [COMPETENCES[id]["nom"], apres, COMPETENCES[id]["effet"]])
+	competence_change.emit()
+
+
+## Prix réduit par la compétence de commerce.
+func prix(base: int) -> int:
+	return int(round(base * (1.0 - 0.03 * (niveau_competence("commerce") - 1))))
+
+
+## Multiplicateur de dégâts de la compétence de combat.
+func bonus_combat() -> float:
+	return 1.0 + 0.04 * (niveau_competence("combat") - 1)
+
+
+func _tenue_de_depart() -> void:
+	inventaire = {}
+	possedes = Objets.DEPART.duplicate()
+	equipes = {}
+	for id in Objets.DEPART:
+		equipes[Objets.infos(id)["emplacement"]] = id
+	competences = {}
+
+
 func debloquer_bateau() -> void:
 	bateau_debloque = true
 	bateau_pret.emit()
@@ -256,6 +388,10 @@ func sauvegarder(discret := false) -> void:
 		"niveau": niveau,
 		"experience": experience,
 		"xp_equipage": xp_equipage,
+		"inventaire": inventaire,
+		"possedes": possedes,
+		"equipes": equipes,
+		"competences": competences,
 		"missions": missions,
 		"drapeaux": drapeaux,
 		"noeuds": noeuds,
@@ -288,7 +424,20 @@ func charger() -> bool:
 	niveau = int(donnees.get("niveau", 1))
 	experience = int(donnees.get("experience", 0))
 	xp_equipage = donnees.get("xp_equipage", {})
+	_tenue_de_depart()
+	inventaire = donnees.get("inventaire", {})
+	possedes = donnees.get("possedes", possedes)
+	equipes = donnees.get("equipes", equipes)
+	competences = donnees.get("competences", {})
+	# Anciennes sauvegardes : les achats de la forge deviennent des tenues.
+	var anciens := {"equip_bottes": "pieds_2", "equip_veste": "torse_2", "equip_gants": "mains_2"}
+	for ancien in anciens:
+		if drapeaux.get(ancien, false) and not possedes.has(anciens[ancien]):
+			obtenir_objet(anciens[ancien])
 	xp_change.emit(niveau, experience, xp_suivant())
+	inventaire_change.emit()
+	tenue_change.emit()
+	competence_change.emit()
 	missions = donnees.get("missions", {})
 	or_change.emit(pieces_or)
 	var scene := get_tree().current_scene
@@ -325,6 +474,7 @@ func nouvelle_partie() -> void:
 	niveau = 1
 	experience = 0
 	xp_equipage = {}
+	_tenue_de_depart()
 	a_un_objectif = false
 	en_dialogue = false
 	attend_choix = false
@@ -406,11 +556,17 @@ func _creer_touches() -> void:
 	_touche(&"regle_vitesse", [KEY_3])
 	_touche(&"regle_rebond", [KEY_4])
 	_touche(&"regle_explosion", [KEY_5])
-	_touche(&"changer_tenue", [KEY_C])
+	_touche(&"personnage", [KEY_C])
 	_touche(&"pause", [KEY_ESCAPE, KEY_P])
 	_touche(&"enregistrer_technique", [KEY_R])
 	_touche(&"technique_suivante", [KEY_TAB])
 	_touche(&"regle_eventail", [KEY_6])
+	_touche(&"attaque_arme", [KEY_F])
+	if not InputMap.has_action(&"defendre"):
+		InputMap.add_action(&"defendre")
+		var clic_droit := InputEventMouseButton.new()
+		clic_droit.button_index = MOUSE_BUTTON_RIGHT
+		InputMap.action_add_event(&"defendre", clic_droit)
 	if not InputMap.has_action(&"pouvoir"):
 		InputMap.add_action(&"pouvoir")
 		var clic := InputEventMouseButton.new()

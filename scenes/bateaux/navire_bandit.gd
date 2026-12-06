@@ -183,6 +183,7 @@ func _couler() -> void:
 	coule.emit(self)
 	GameState.gagner_xp(25)
 	GameState.gagner_xp_equipage(1)
+	GameState.gagner_competence("navigation", 6)
 	GameState.ajouter_or(recompense_or)
 	GameState.afficher_message("%s coule ! +%d pièces d'or." % [nom_navire, recompense_or])
 	Sons.jouer("explosion", global_position)

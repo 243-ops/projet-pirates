@@ -4,7 +4,9 @@ extends CharacterBody3D
 
 const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
 const Projectile = preload("res://scripts/powers/projectile.gd")
-const Equipement = preload("res://scripts/equipement.gd")
+const Objets = preload("res://scripts/objets.gd")
+const Fruits = preload("res://scripts/fruits.gd")
+const Effets = preload("res://scripts/effets.gd")
 ## Nombre de techniques qu'on peut enregistrer.
 const MAX_TECHNIQUES := 4
 
@@ -25,11 +27,22 @@ const BRAS_DEDANS := 2.4
 ## Où le pirate revient après une chute à l'eau ou une défaite.
 @export var point_de_reapparition := Vector3(0, 2, 35)
 
-var couleurs_tenue := [
-	Color.WHITE, Color(1.0, 0.55, 0.5), Color(0.55, 0.7, 1.0),
-	Color(0.6, 1.0, 0.6), Color(1.0, 0.9, 0.45),
-]
-var index_tenue := 0
+## --- Défense (clic droit, selon le fruit), arme (F) et enchaînements ---
+const GARDE_DE_BASE := 100.0
+const DELAI_ARME := 0.6
+var garde := GARDE_DE_BASE
+var en_garde := false
+## Temps restant : esquive (intouchable), voile (invisible), après la garde (contre-attaque).
+var esquive := 0.0
+var voile := 0.0
+var contre := 0.0
+var recharge_arme := 0.0
+var _aura_tick := 0.0
+var _bouclier: MeshInstance3D
+## Enchaînement : changer de technique entre deux tirs rapprochés augmente les dégâts.
+var combo := 0
+var temps_combo := 0.0
+var derniere_technique := -2
 ## Techniques enregistrées : { nom, regles } ; -1 = règles libres (pas de bonus).
 var techniques: Array = []
 var technique_active := -1
@@ -53,15 +66,53 @@ func _ready() -> void:
 	add_to_group("sauvegarde")
 	bras.add_excluded_object(get_rid())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	modele.ajouter_chapeau()
+	GameState.tenue_change.connect(_appliquer_tenue)
+	_appliquer_tenue.call_deferred()
+	_creer_bouclier()
 	GameState.fruit_obtained.connect(_on_fruit_obtenu)
 	GameState.xp_change.connect(func(_n, _x, _s): GameState.vie_change.emit(vie, vie_max()))
 	GameState.vie_change.emit.call_deferred(vie, vie_max())
 
 
-## Vie maximale, avec la veste de cuir.
+## Vie maximale : niveau et tenue.
 func vie_max() -> int:
-	return VIE_MAX + 10 * (GameState.niveau - 1) + (30 if Equipement.a("veste") else 0)
+	return VIE_MAX + 10 * (GameState.niveau - 1) + int(GameState.stat("vie"))
+
+
+func garde_max() -> float:
+	return GARDE_DE_BASE + GameState.stat("garde")
+
+
+## Les ennemis ne voient pas le pirate sous son voile.
+func est_cache() -> bool:
+	return voile > 0.0
+
+
+func soigner_de(montant: int) -> void:
+	if mort:
+		return
+	vie = mini(vie + montant, vie_max())
+	GameState.vie_change.emit(vie, vie_max())
+
+
+## La tenue se voit : couleur du haut, chapeau, cape, arme à la main.
+func _appliquer_tenue() -> void:
+	if modele.modele == null:
+		return
+	var e: Dictionary = GameState.equipes
+	var haut := Objets.infos(e.get("torse", ""))
+	modele.teindre(haut.get("couleur", Color(0.85, 0.75, 0.65)))
+	modele.parties_cachees = PackedStringArray() if e.has("cape") else PackedStringArray(["Rogue_Cape"])
+	var arme := Objets.infos(e.get("arme", ""))
+	var niveau_arme: int = arme.get("niveau", -1)
+	modele.accessoires_visibles = PackedStringArray(["Knife"] if niveau_arme >= 2 else (["Throwable"] if niveau_arme == 1 else []))
+	modele._trier_accessoires()
+	var tete := Objets.infos(e.get("tete", ""))
+	if tete.is_empty():
+		modele.retirer_chapeau()
+	else:
+		modele.ajouter_chapeau((tete["couleur"] as Color).darkened(0.55))
+	GameState.vie_change.emit(vie, vie_max())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -87,10 +138,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	elif event.is_action_pressed(&"pouvoir"):
 		utiliser_pouvoir()
-	elif event.is_action_pressed(&"changer_tenue"):
-		index_tenue = (index_tenue + 1) % couleurs_tenue.size()
-		modele.teindre(couleurs_tenue[index_tenue])
-		GameState.afficher_message("Nouvelle tenue !")
+	elif event.is_action_pressed(&"attaque_arme"):
+		attaquer_arme()
+	elif event.is_action_pressed(&"defendre"):
+		_defense_instantanee()
 	elif pouvoir and GameState.has_fruit and event.is_action_pressed(&"enregistrer_technique"):
 		enregistrer_technique()
 	elif pouvoir and GameState.has_fruit and event.is_action_pressed(&"technique_suivante"):
@@ -141,15 +192,17 @@ func _physics_process(delta: float) -> void:
 	if en_bateau:
 		return
 	recharge_pouvoir = maxf(recharge_pouvoir - delta, 0.0)
+	recharge_arme = maxf(recharge_arme - delta, 0.0)
 	temps_action = maxf(temps_action - delta, 0.0)
 	_ajuster_camera(delta)
+	_gerer_garde(delta)
 
 	if not is_on_floor():
 		velocity.y -= gravite * delta
 
 	var bloque := mort or GameState.en_dialogue
 	var direction := Vector3.ZERO
-	var bonus_vitesse := 1.15 if Equipement.a("bottes") else 1.0
+	var bonus_vitesse := (1.0 + GameState.stat("vitesse")) * (0.5 if en_garde else 1.0)
 	var vitesse := VITESSE_MARCHE * bonus_vitesse
 	if not bloque:
 		if Input.is_action_just_pressed(&"sauter") and is_on_floor():
@@ -161,7 +214,9 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_pressed(&"courir"):
 			vitesse = VITESSE_COURSE * bonus_vitesse
 
-	if direction != Vector3.ZERO:
+	if esquive > 0.0:
+		pass  # le bond de l'esquive garde sa vitesse
+	elif direction != Vector3.ZERO:
 		velocity.x = direction.x * vitesse
 		velocity.z = direction.z * vitesse
 		corps.rotation.y = lerp_angle(corps.rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
@@ -180,7 +235,9 @@ func _physics_process(delta: float) -> void:
 func _animer(direction: Vector3, vitesse: float) -> void:
 	if mort or temps_action > 0.0:
 		return
-	if not is_on_floor():
+	if en_garde:
+		modele.jouer("Blocking")
+	elif not is_on_floor():
 		modele.jouer("Jump_Idle")
 	elif direction != Vector3.ZERO:
 		modele.jouer("Running_A", 1.15 if vitesse > VITESSE_MARCHE else 0.8)
@@ -222,9 +279,10 @@ func utiliser_pouvoir() -> void:
 	modele.jouer_action("Spellcast_Shoot", 1.6)
 	Sons.jouer("tir", global_position, -6.0)
 	temps_action = 0.4
-	var multiplicateur := 1.2 if Equipement.a("gants") else 1.0
+	var multiplicateur := (1.0 + GameState.stat("degats_pouvoir")) * GameState.bonus_combat()
 	if technique_active >= 0:
 		multiplicateur *= Pouvoir.BONUS_TECHNIQUE
+	multiplicateur *= _bonus_enchainement()
 	var angles := [0.0]
 	if pouvoir.eventail:
 		angles = [-0.2, 0.0, 0.2]
@@ -264,8 +322,17 @@ func viser() -> Dictionary:
 
 
 func subir_degats(degats: int, origine: Vector3) -> void:
-	if mort or en_bateau:
+	if mort or en_bateau or esquive > 0.0:
 		return
+	degats = int(degats * (1.0 - GameState.protection()))
+	if en_garde and pouvoir:
+		match pouvoir.defense:
+			"bouclier":
+				degats = int(degats * 0.25)
+			"renvoi":
+				degats = int(degats * 0.5)
+				_riposter(degats * 2, origine)
+		GameState.gagner_competence("defense", 1)
 	vie = maxi(vie - degats, 0)
 	GameState.vie_change.emit(vie, vie_max())
 	Sons.jouer("coup_recu")
@@ -320,6 +387,15 @@ func _choisir_technique(index: int) -> void:
 		GameState.technique_change.emit("")
 
 
+func oublier_technique(index: int) -> void:
+	if index < 0 or index >= techniques.size():
+		return
+	GameState.afficher_message("Tu oublies « %s »." % techniques[index]["nom"])
+	techniques.remove_at(index)
+	_choisir_technique(-1 if technique_active == index or technique_active >= techniques.size() else
+		(technique_active - 1 if technique_active > index else technique_active))
+
+
 func _mourir() -> void:
 	mort = true
 	modele.jouer_action("Death_A")
@@ -338,7 +414,7 @@ func _on_fruit_obtenu(nom: String) -> void:
 	pouvoir.appliquer_fruit(nom)
 	modele.jouer_action("Cheer")
 	temps_action = 1.5
-	GameState.afficher_message("Tu as mangé le %s : il %s ! Clic gauche pour l'utiliser, 1 à 5 pour ses règles, R pour enregistrer une technique." % [nom, Pouvoir.FRUITS[nom]["effet"]])
+	GameState.afficher_message("Tu as mangé le %s : il %s ! Clic gauche pour l'utiliser, 1 à 5 pour ses règles, R pour enregistrer une technique." % [nom, Pouvoir.Fruits.infos(nom)["effet"]])
 
 
 ## Nouveau fruit (acheté au palais) : l'élément change, les techniques sont renommées.
@@ -352,7 +428,7 @@ func changer_de_fruit(nom: String) -> void:
 	_choisir_technique(technique_active)
 	modele.jouer_action("Cheer")
 	temps_action = 1.5
-	GameState.afficher_message("Tu as mangé le %s : il %s !" % [nom, Pouvoir.FRUITS[nom]["effet"]])
+	GameState.afficher_message("Tu as mangé le %s : il %s !" % [nom, Pouvoir.Fruits.infos(nom)["effet"]])
 
 
 func _tomber_a_l_eau() -> void:
@@ -374,7 +450,6 @@ func donnees_sauvegarde() -> Dictionary:
 	var donnees := {
 		"position": [lieu.x, lieu.y + 0.3, lieu.z],
 		"vie": vie,
-		"tenue": index_tenue,
 	}
 	if pouvoir:
 		donnees["pouvoir"] = {
@@ -393,9 +468,6 @@ func charger_sauvegarde(donnees: Dictionary) -> void:
 		velocity = Vector3.ZERO
 	vie = clampi(int(donnees.get("vie", vie_max())), 1, vie_max())
 	GameState.vie_change.emit(vie, vie_max())
-	index_tenue = int(donnees.get("tenue", 0)) % couleurs_tenue.size()
-	if index_tenue != 0:
-		modele.teindre(couleurs_tenue[index_tenue])
 	if GameState.has_fruit:
 		if pouvoir == null:
 			pouvoir = Pouvoir.new()
@@ -428,3 +500,168 @@ func debarquer(position_monde: Vector3) -> void:
 	$Collision.disabled = false
 	en_bateau = false
 	camera.make_current()
+
+
+# --- Défense du fruit (clic droit) ---------------------------------------------
+# Selon le fruit : bouclier, régénération, riposte et aura se tiennent (la garde s'use),
+# esquive et voile partent d'un coup. Juste après, un tir est une contre-attaque (×1,5).
+
+func _creer_bouclier() -> void:
+	_bouclier = MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.1
+	sphere.height = 2.2
+	_bouclier.mesh = sphere
+	var matiere := StandardMaterial3D.new()
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.albedo_color = Color(1, 1, 1, 0.25)
+	_bouclier.material_override = matiere
+	_bouclier.position.y = 1.0
+	_bouclier.visible = false
+	add_child(_bouclier)
+
+
+func _defense_tenue() -> bool:
+	return pouvoir != null and GameState.has_fruit and pouvoir.defense in ["bouclier", "soin", "renvoi", "aura"]
+
+
+func _gerer_garde(delta: float) -> void:
+	esquive = maxf(esquive - delta, 0.0)
+	contre = maxf(contre - delta, 0.0)
+	temps_combo = maxf(temps_combo - delta, 0.0)
+	if voile > 0.0:
+		voile -= delta
+		if voile <= 0.0:
+			modele.teindre(Objets.infos(GameState.equipes.get("torse", "")).get("couleur", Color.WHITE))
+	var veut := Input.is_action_pressed(&"defendre") and _defense_tenue() and not mort \
+		and not GameState.en_dialogue and garde > 1.0
+	if en_garde and not veut:
+		contre = 1.0
+	en_garde = veut
+	if en_garde:
+		garde = maxf(garde - 25.0 * delta, 0.0)
+		_aura_tick -= delta
+		if _aura_tick <= 0.0:
+			_aura_tick = 0.5
+			match pouvoir.defense:
+				"soin":
+					soigner_de(6)
+				"aura":
+					_frapper_autour(3.5, int(8 * GameState.bonus_combat()), true)
+	else:
+		garde = minf(garde + 18.0 * delta, garde_max())
+	_bouclier.visible = en_garde
+	if en_garde:
+		(_bouclier.material_override as StandardMaterial3D).albedo_color = Color(pouvoir.couleur, 0.28)
+	GameState.garde_change.emit(garde, garde_max())
+
+
+func _defense_instantanee() -> void:
+	if pouvoir == null or not GameState.has_fruit or mort:
+		return
+	match pouvoir.defense:
+		"esquive":
+			if garde < 30.0 or esquive > 0.0:
+				return
+			garde -= 30.0
+			esquive = 0.45
+			contre = 1.2
+			var elan := Vector3(velocity.x, 0.0, velocity.z)
+			if elan.length() < 0.5:
+				elan = corps.global_basis.z * -1.0
+			velocity = elan.normalized() * 16.0 + Vector3.UP * 2.0
+			modele.jouer_action("Dodge_Forward", 1.4)
+			temps_action = 0.4
+			Effets.eclat(get_parent(), global_position + Vector3.UP, pouvoir.couleur, 10)
+		"voile":
+			if garde < 60.0 or voile > 0.0:
+				return
+			garde -= 60.0
+			voile = 4.0
+			contre = 4.0
+			modele.teindre(Color(0.3, 0.3, 0.4))
+			for ennemi in get_tree().get_nodes_in_group("ennemi"):
+				if "en_chasse" in ennemi:
+					ennemi.en_chasse = false
+			GameState.afficher_message("Tu disparais dans un voile…")
+
+
+## Renvoie des dégâts à l'ennemi le plus proche de l'endroit d'où vient le coup.
+func _riposter(montant: int, origine: Vector3) -> void:
+	var meilleur: Node3D = null
+	var d_min := 4.0
+	for ennemi in get_tree().get_nodes_in_group("ennemi"):
+		var d: float = ennemi.global_position.distance_to(origine)
+		if d < d_min and ennemi.has_method("subir_degats"):
+			d_min = d
+			meilleur = ennemi
+	if meilleur and montant > 0:
+		meilleur.subir_degats(montant, global_position)
+		Effets.eclat(get_parent(), meilleur.global_position + Vector3.UP, pouvoir.couleur, 8)
+
+
+## Frappe tout ce qui est autour (aura) ou devant (arme).
+func _frapper_autour(rayon: float, montant: int, avec_effets: bool, devant := false) -> int:
+	var centre := global_position + Vector3.UP
+	if devant:
+		centre += -corps.global_basis.z * 1.4
+	var forme := SphereShape3D.new()
+	forme.radius = rayon
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = forme
+	requete.transform = Transform3D(Basis.IDENTITY, centre)
+	requete.exclude = [get_rid()]
+	var touches := 0
+	var vus := []
+	for resultat in get_world_3d().direct_space_state.intersect_shape(requete, 16):
+		var cible: Node = resultat["collider"]
+		if vus.has(cible) or cible.is_in_group("joueur"):
+			continue
+		vus.append(cible)
+		if avec_effets and cible.has_method("subir_attaque"):
+			cible.subir_attaque({"degats": montant, "origine": global_position, "perforant": false,
+				"element": pouvoir.element, "effets": pouvoir.effets})
+			touches += 1
+		elif cible.has_method("subir_degats"):
+			cible.subir_degats(montant, global_position)
+			touches += 1
+	return touches
+
+
+# --- Arme (F) ------------------------------------------------------------------
+
+func attaquer_arme() -> void:
+	if recharge_arme > 0.0 or mort:
+		return
+	var arme := Objets.infos(GameState.equipes.get("arme", ""))
+	var degats := int(float(arme.get("stats", {}).get("degats_arme", 5)) * GameState.bonus_combat())
+	recharge_arme = DELAI_ARME
+	temps_action = 0.45
+	var cote := "1H_Melee_Attack_Slice_Horizontal" if arme.get("niveau", 0) >= 2 else "1H_Melee_Attack_Chop"
+	modele.jouer_action(cote if not arme.is_empty() else "Unarmed_Melee_Attack_Punch_A", 1.4)
+	Sons.jouer("hache", global_position, -6.0)
+	# Juste après une garde ou une esquive : contre-attaque.
+	if contre > 0.0:
+		degats = int(degats * 1.5)
+		contre = 0.0
+		GameState.afficher_message("Contre-attaque !")
+	if _frapper_autour(1.3, degats, false, true) > 0:
+		GameState.gagner_competence("combat", 1)
+
+
+## Bonus d'enchaînement et de contre-attaque pour un tir du pouvoir.
+func _bonus_enchainement() -> float:
+	var bonus := 1.0
+	if contre > 0.0:
+		bonus *= 1.5
+		contre = 0.0
+		GameState.afficher_message("Contre-attaque !")
+	if technique_active >= 0 and technique_active != derniere_technique and temps_combo > 0.0:
+		combo = mini(combo + 1, 4)
+		GameState.afficher_message("Enchaînement ×%d !" % (combo + 1))
+	elif technique_active < 0 or temps_combo <= 0.0:
+		combo = 0
+	derniere_technique = technique_active
+	temps_combo = 3.0
+	return bonus * (1.0 + 0.15 * combo)
