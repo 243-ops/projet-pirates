@@ -104,7 +104,7 @@ parties_cachees = PackedStringArray("Mage_Hat", "Mage_Cape")
 [node name="VieuxMarin" parent="." instance=ExtResource("2_pnj")]
 transform = Transform3D(0.672673, 0, -0.73994, 0, 1, 0, 0.73994, 0, 0.672673, 2.2, 0, -2)
 nom = "Le vieux Bartok"
-lignes = PackedStringArray("Hé hé… Approche, petit. J'ai navigué sur toutes les mers, moi.", "Au large, il y a des îles que personne n'a jamais cartographiées. Certaines cachent d'autres fruits…", "Chaque fruit a ses propres règles, à ce qu'on dit. Le tien, tu peux le façonner à ta guise.", "Un conseil : la mer est traîtresse pour ceux qui ont mangé un fruit. Ne tombe jamais à l'eau !")
+lignes = PackedStringArray("Hé hé… Approche, petit. J'ai navigué sur toutes les mers, moi.", "Au large, il y a des îles que personne n'a jamais cartographiées. Certaines cachent d'autres fruits…", "Chaque fruit a ses propres règles, à ce qu'on dit. Le tien, tu peux le façonner à ta guise.", "Un conseil : la mer est traîtresse pour ceux qui ont mangé un fruit. Ne tombe jamais à l'eau !", "Au nord-est, il y a le Récif des Mouettes. Tu le reconnaîtras à sa grande aiguille de pierre.", "Des bandits y ont caché leur butin… et leur navire, La Murène Noire, rôde autour. Méfie-toi de ses canons !")
 animation_repos = "Sit_Floor_Idle"
 hauteur_nom = 1.8
 teinte = Color(0.8, 0.8, 0.85, 1)

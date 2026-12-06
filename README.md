@@ -19,11 +19,16 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 - Le pouvoir et ses règles modifiables en direct
 - La mission d'entraînement de Maître Gaspard : briser des tonneaux et des rochers, puis repousser des bandits
 - Un village avec des habitants à qui parler, et une marchande qui vend de la soupe qui soigne
-- La première barque : on monte à bord au ponton et on navigue autour de l'île
+- La première barque : on monte à bord au ponton et on navigue d'île en île
+- Une deuxième île, le Récif des Mouettes, avec un camp de bandits et leur trésor
+- Des combats navals au canon contre le navire des bandits
+- Une règle de pouvoir « explosion », avec des effets visuels
+- Un menu pause, la sauvegarde automatique de la partie
+- Des sons et une musique (créés pour le jeu, par synthèse)
 
 ## Jouer
 
-1. Installe [Godot 4.6 ou plus récent](https://godotengine.org/download) (gratuit).
+1. Installe [Godot 4.7 ou plus récent](https://godotengine.org/download) (gratuit).
 2. Clone ce dépôt, puis dans Godot : **Importer** › `project.godot`.
 3. Appuie sur **F5**.
 
@@ -33,16 +38,16 @@ Le projet est au stade de **prototype** et cherche des contributeurs !
 | Maj | Courir |
 | Espace | Sauter |
 | Souris | Caméra |
-| E | Parler, monter dans la barque, débarquer |
-| Clic gauche | Utiliser le pouvoir |
-| 1 / 2 / 3 / 4 | Changer la forme, la taille, la vitesse, le rebond |
+| E | Parler, monter dans la barque, débarquer, ouvrir un coffre |
+| Clic gauche | Utiliser le pouvoir (en barque : tirer au canon) |
+| 1 / 2 / 3 / 4 / 5 | Changer la forme, la taille, la vitesse, le rebond, l'explosion |
 | C | Changer de tenue |
-| Échap | Libérer la souris |
+| Échap ou P | Pause |
 
 ## Feuille de route
 
-1. **Prototype** (presque fini) : île, fruit, pouvoir, mission d'entraînement contre des bandits, petite ville avec des habitants
-2. **La mer** : premier bateau et navigation (faits), premier combat naval, autres îles
+1. **Prototype** (fait) : île, fruit, pouvoir, mission d'entraînement contre des bandits, petite ville avec des habitants
+2. **La mer** (en cours) : barque, navigation, combat naval et deuxième île (faits) ; équipage, plus gros bateaux, autres îles
 3. **Montrer le jeu** : démo jouable, page Steam
 4. **Agrandir** : équipage, gros bateaux, nouvelles îles, coopération en ligne
 
@@ -55,6 +60,7 @@ Lis [CONTRIBUTING.md](CONTRIBUTING.md) et choisis une tâche dans [TACHES.md](TA
 
 - Code : **GNU GPL v3**, voir [LICENSE](LICENSE). Tu peux réutiliser et modifier le code, à condition de publier tes modifications sous la même licence.
 - Personnages 3D : [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) de Kay Lousberg, licence CC0 (voir `assets/personnages/LICENCE_KayKit.txt`).
+- Sons et musique : créés pour le projet par synthèse (`outils/generer_sons.py`), licence CC0 (voir `assets/sons/LICENCE.txt`).
 
 ---
 
@@ -66,8 +72,8 @@ What makes it different: **powers have no skill tree**. Players understand and c
 
 The project is an early **prototype** and is looking for contributors! The game and its code are written in French; contributions in English are welcome.
 
-**Play:** install [Godot 4.6+](https://godotengine.org/download), import `project.godot`, press F5. Move with WASD, mouse for camera, E to talk / board the boat, left click to use the power, keys 1–4 to change its rules.
+**Play:** install [Godot 4.7+](https://godotengine.org/download), import `project.godot`, press F5. Move with WASD, mouse for camera, E to talk / board the boat, left click to use the power (or fire the cannon at sea), keys 1–5 to change its rules, Esc to pause. The game saves automatically.
 
 **Contribute:** see [CONTRIBUTING.md](CONTRIBUTING.md) and pick a task in [TACHES.md](TACHES.md).
 
-**License:** code under **GNU GPL v3**; 3D characters by KayKit (CC0).
+**License:** code under **GNU GPL v3**; 3D characters by KayKit (CC0); sounds and music made for the project (CC0).

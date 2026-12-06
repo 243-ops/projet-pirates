@@ -4,27 +4,30 @@
 
 Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occupes, puis suis [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 1. Nouvelle règle de pouvoir : « explose à l'impact »
+## 1. Nouvelle règle de pouvoir : « tête chercheuse »
 
-- Ajouter une variable `explose` (booléen) dans `scripts/powers/pouvoir.gd` et l'afficher dans `decrire()`.
-- Ajouter la touche **5** (`regle_explosion`) dans `scripts/game_state.gd` et la gérer dans `scenes/player/player.gd`, comme les touches 1 à 4.
-- Dans `scripts/powers/projectile.gd` : à l'impact, infliger des dégâts à tout ce qui a `subir_degats()` dans un rayon d'environ 3 m, avec un petit effet visuel.
+- Ajouter une variable `chercheur` (booléen) dans `scripts/powers/pouvoir.gd`, et l'afficher dans `decrire()`.
+- Ajouter la touche **6** (`regle_chercheur`) dans `scripts/game_state.gd` et la gérer dans `scenes/player/player.gd`, comme la touche 5.
+- Dans `scripts/powers/projectile.gd` : chaque image, tourner doucement la vitesse vers l'ennemi le plus proche (groupe « ennemi »).
+- Regarde comment la règle « explosion » a été ajoutée : c'est le même chemin.
 
-*EN: New power rule "explodes on impact" (key 5): area damage around the hit point.*
+*EN: New power rule "homing" (key 6): the projectile slowly turns towards the nearest enemy.*
 
-## 2. Sons : vagues, vent et musique d'ambiance
+## 2. Volume réglable
 
-- Trouver ou créer des sons **CC0** : vagues, vent léger, mouettes, et une musique calme de bord de mer.
-- Les ranger dans `assets/sons/` avec leur licence, et les jouer en boucle dans `scenes/main.tscn`.
+- Dans le menu pause (`scenes/ui/menu_pause.tscn`), ajouter deux curseurs (`HSlider`) : volume de la musique et volume des sons.
+- Créer deux bus audio « Musique » et « Effets » (fichier `default_bus_layout.tres`), et les utiliser dans `scripts/sons.gd` et `scenes/world/ambiance.gd`.
+- Enregistrer les réglages dans `GameState.drapeaux` pour qu'ils soient sauvegardés.
 
-*EN: CC0 ambient sounds (waves, wind, seagulls) and calm background music.*
+*EN: Music and sound-effect volume sliders in the pause menu, saved with the game.*
 
-## 3. Effets visuels du pouvoir
+## 3. Une troisième île
 
-- Une traînée de particules derrière le projectile, de la couleur du pouvoir, et un éclat à l'impact.
-- Tout se passe dans `scripts/powers/projectile.gd` (le projectile est construit en code dans `configurer()`).
+- Copier `scenes/world/ile_recif.tscn` et en faire une nouvelle île (autre forme, autres décors), avec son propre script si besoin.
+- La placer dans `scenes/main.tscn`, loin des deux autres (l'océan va de -550 à 550 en X et en Z).
+- Idée : un phare, un ermite à qui parler (voir `scenes/pnj/pnj.tscn`), une énigme pour ouvrir un coffre (`scenes/items/coffre.tscn`).
 
-*EN: Particle trail on power projectiles and a burst on impact.*
+*EN: A third island to sail to, with its own scenery, a character and a treasure.*
 
 ## 4. Modèle 3D : maisons de village
 
@@ -34,17 +37,18 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 
 *EN: 2–3 colourful low-poly village houses (.glb), KayKit-like style.*
 
-## 5. Modèle 3D : la barque du joueur
+## 5. Modèle 3D : la barque du joueur et le navire des bandits
 
-- Une barque low-poly avec mât et voile, environ 3 m × 8 m, la proue vers -Z.
+- Une barque low-poly avec mât et voile, environ 3 m × 8 m, et un navire plus gros (environ 4 m × 12 m), la proue vers -Z.
 - Format **.glb**, dans `assets/bateaux/`, création perso ou **CC0**, avec la licence.
-- Elle remplacera la barque provisoire en CSG (`scenes/bateaux/barque.tscn`).
+- Ils remplaceront les bateaux provisoires en CSG (`scenes/bateaux/barque.tscn` et `navire_bandit.tscn`).
 
-*EN: The player's first boat, a small low-poly sailing boat (~3×8 m, bow towards -Z).*
+*EN: Low-poly models for the player's boat (~3×8 m) and the bandit ship (~4×12 m), bow towards -Z.*
 
-## 6. Menu pause
+## 6. Une meilleure musique
 
-- Échap met le jeu en pause (`get_tree().paused = true`) et affiche **Reprendre**, **Commandes** et **Quitter**.
-- Le menu marche pendant la pause (`process_mode = PROCESS_MODE_ALWAYS`). Nouvelle scène `scenes/ui/menu_pause.tscn`.
+- La musique actuelle est calculée par `outils/generer_sons.py` (fonction `musique()`).
+- Tu peux y écrire une nouvelle mélodie, ou composer un vrai morceau (création perso ou **CC0**) au format `.ogg` dans `assets/sons/`.
+- Idéalement : un morceau calme pour l'île, et un plus rythmé pour les combats navals.
 
-*EN: Pause menu on Escape (Resume, Controls, Quit).*
+*EN: Better music: a calm island theme and a livelier naval-battle theme (own work or CC0, .ogg).*

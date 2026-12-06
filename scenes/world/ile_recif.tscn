@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/ile_recif.gd" id="1_ile"]
+[ext_resource type="PackedScene" path="res://scenes/world/palmier.tscn" id="2_palmier"]
+[ext_resource type="PackedScene" path="res://scenes/ennemis/bandit.tscn" id="3_bandit"]
+[ext_resource type="PackedScene" path="res://scenes/items/coffre.tscn" id="4_coffre"]
+
+[sub_resource type="StandardMaterial3D" id="Matiere_sable"]
+albedo_color = Color(0.78, 0.66, 0.45, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_herbe"]
+albedo_color = Color(0.3, 0.55, 0.25, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_roche"]
+albedo_color = Color(0.42, 0.42, 0.45, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_toile"]
+albedo_color = Color(0.6, 0.2, 0.15, 1)
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Matiere_braises"]
+albedo_color = Color(1, 0.45, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.4, 0.05, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_bois"]
+albedo_color = Color(0.4, 0.27, 0.16, 1)
+
+[node name="IleRecif" type="Node3D"]
+script = ExtResource("1_ile")
+rayon = 35.0
+nom_ile = "Récif des Mouettes"
+
+[node name="Plage" type="CSGCylinder3D" parent="."]
+use_collision = true
+radius = 35.0
+height = 2.0
+sides = 48
+material = SubResource("Matiere_sable")
+
+[node name="Colline" type="CSGSphere3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -26, -8)
+use_collision = true
+radius = 30.0
+radial_segments = 48
+rings = 32
+material = SubResource("Matiere_herbe")
+
+[node name="Aiguille" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 10, -12)
+use_collision = true
+radius = 4.5
+height = 20.0
+sides = 7
+cone = false
+material = SubResource("Matiere_roche")
+
+[node name="Pointe" type="CSGCylinder3D" parent="Aiguille"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, 0)
+radius = 4.5
+height = 8.0
+sides = 7
+cone = true
+material = SubResource("Matiere_roche")
+
+[node name="PetiteAiguille" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 6, -19)
+use_collision = true
+radius = 2.5
+height = 12.0
+sides = 6
+material = SubResource("Matiere_roche")
+
+[node name="Palmier1" parent="." instance=ExtResource("2_palmier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20, 1, 10)
+
+[node name="Palmier2" parent="." instance=ExtResource("2_palmier")]
+transform = Transform3D(0.766044, 0, 0.642788, 0, 1, 0, -0.642788, 0, 0.766044, 18, 1, -14)
+
+[node name="Palmier3" parent="." instance=ExtResource("2_palmier")]
+transform = Transform3D(0.173648, 0, 0.984808, 0, 1, 0, -0.984808, 0, 0.173648, -4, 1, 24)
+
+[node name="Palmier4" parent="." instance=ExtResource("2_palmier")]
+transform = Transform3D(-0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, -0.5, 22, 1, 8)
+
+[node name="Rocher1" type="CSGSphere3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24, 1, -4)
+use_collision = true
+radius = 1.6
+radial_segments = 7
+rings = 4
+material = SubResource("Matiere_roche")
+
+[node name="Rocher2" type="CSGSphere3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 26, 1, -2)
+use_collision = true
+radius = 1.2
+radial_segments = 7
+rings = 4
+material = SubResource("Matiere_roche")
+
+[node name="Rocher3" type="CSGSphere3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12, 1, 20)
+use_collision = true
+radius = 1
+radial_segments = 7
+rings = 4
+material = SubResource("Matiere_roche")
+
+[node name="Tente" type="CSGPolygon3D" parent="."]
+transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, 12, 1, 17)
+use_collision = true
+polygon = PackedVector2Array(-2, 0, 2, 0, 0, 2.6)
+depth = 3.5
+material = SubResource("Matiere_toile")
+
+[node name="Feu" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.1, 10)
+radius = 0.8
+height = 0.2
+sides = 10
+material = SubResource("Matiere_roche")
+
+[node name="Braises" type="CSGCylinder3D" parent="Feu"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+radius = 0.5
+height = 0.6
+sides = 8
+cone = true
+material = SubResource("Matiere_braises")
+
+[node name="Lumiere" type="OmniLight3D" parent="Feu"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.0
+omni_range = 8.0
+
+[node name="Buche" type="CSGBox3D" parent="."]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 4, 1.2, 8)
+use_collision = true
+size = Vector3(2.2, 0.4, 0.45)
+material = SubResource("Matiere_bois")
+
+[node name="Coffre" parent="." instance=ExtResource("4_coffre")]
+transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, 9, 1, 21)
+recompense_or = 250
+drapeau = "coffre_recif"
+
+[node name="Bandits" type="Node3D" parent="."]
+
+[node name="Bandit1" parent="Bandits" instance=ExtResource("3_bandit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2, 1, 4)
+
+[node name="Bandit2" parent="Bandits" instance=ExtResource("3_bandit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 1, 3)
+
+[node name="Bandit3" parent="Bandits" instance=ExtResource("3_bandit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 16, 1, 14)
+
+[node name="Chef" parent="Bandits" instance=ExtResource("3_bandit")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, -0, 0, 1.3, 7, 1, 15)
+vie_max = 120
+vitesse = 4.0
+degats = 14

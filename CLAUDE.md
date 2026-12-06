@@ -1,6 +1,6 @@
 # Projet Pirates – notes pour Claude Code
 
-Jeu de pirates en monde ouvert, en 3D, avec Godot 4 (testé en 4.6.2, utilisé par Momo en 4.7.2).
+Jeu de pirates en monde ouvert, en 3D, avec **Godot 4.7.2** (la version de Momo : tester avec celle-ci).
 Univers **100 % original** : ne rien reprendre d'un manga, d'un film ou d'un autre jeu (noms, personnages, lieux, monnaie, style).
 Licence du code : GNU GPL v3. Dépôt public : https://github.com/243-ops/projet-pirates
 Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **en français**.
@@ -16,7 +16,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 
 - Île (plage, colline praticable, palmiers, ponton), océan à vagues (shader).
 - Joueur : modèle KayKit « Rogue » animé, chapeau de pirate, ZQSD/caméra souris, course, saut,
-  tenue (C), vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 4).
+  tenue (C), vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 5, la 5 = explosion).
 - `scripts/personnage_modele.gd` : composant réutilisable pour afficher un modèle KayKit,
   jouer ses animations, cacher ses accessoires, le teindre, lui ajouter un chapeau.
 - `scripts/game_state.gd` (autoload) : fruit, or, messages, quête, dialogues, touches (créées en code).
@@ -38,18 +38,33 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Pas de physique : elle reste hors d'un disque de rayon 62 et hors du ponton ; E pour débarquer
   à moins de 67 m du centre (ou au bout du ponton). Elle a sa propre caméra.
 
-## En cours : prochaines étapes demandées par Momo
+- `scripts/effets.gd` (éclats, explosion, gerbe d'eau) ; le projectile a une traînée de particules.
+- `scenes/ui/menu_pause.tscn` : Échap ou P (action « pause »), le jeu est en pause (`get_tree().paused`).
+- Sauvegarde (`GameState.sauvegarder()` / `charger()`, fichier `user://sauvegarde.json`), rechargée au
+  lancement par `main.gd`. Un nœud du groupe « sauvegarde » fournit `donnees_sauvegarde()` et
+  `charger_sauvegarde(d)` ; pour un oui/non, `GameState.drapeaux["…"]`. Signal `partie_chargee` après chargement.
+  Sauvegarde auto aux étapes importantes (mission finie, navire coulé, coffre…).
+- Sons : `outils/generer_sons.py` les synthétise (numpy + ffmpeg) dans `assets/sons/*.ogg` (CC0).
+  Autoload `Sons` : `Sons.jouer("nom", position_ou_rien)`. `scenes/world/ambiance.gd` : musique, vagues,
+  vent, mouettes (musique coupable dans le menu pause).
+- Îles = `scripts/ile.gd` (groupe « ile », `rayon`, ponton éventuel) ; `scripts/navigation.gd` : les bateaux
+  évitent les îles et trouvent où débarquer. Île du Départ au centre (rayon 60).
+- `scenes/world/ile_recif.tscn` : le Récif des Mouettes en (170, 0, -230), rayon 35, grande aiguille de
+  pierre, camp de 4 bandits (dont un chef) qui garde un coffre (`scenes/items/coffre.tscn`, 250 or).
+- Combat naval : groupe « navire » (`rayon_coque`, `subir_degats`, `velocite()`), `scripts/boulet.gd`
+  (trajectoire balistique). La barque a une coque (100), tire au clic gauche avec aide à la visée, coule
+  → retour à la plage, barque réparée au port. `scenes/bateaux/navire_bandit.tscn` : La Murène Noire
+  patrouille autour du Récif, chasse la barque, tire en anticipant ; 150 or, ne revient pas une fois coulée.
+- Le signal `GameState.joueur_reapparu` ramène la barque au port si on l'a laissée au loin.
 
-1. ~~Interface~~ (fait).
-2. ~~Mission d'entraînement~~ (fait).
-3. ~~Mini-ville~~ (fait). Un objet interactif = groupe « interactif », `distance_interaction`,
-   `texte_invite()`, `interagir(joueur)`, et `fin_dialogue()` s'il lance un dialogue.
-4. ~~Premier bateau~~ (fait).
-5. ~~Agrandir l'île~~ (fait, rayon 60). Plan : colline au nord-est, village à l'ouest,
-   terrain d'entraînement au sud-est, ponton au sud.
+## Enchaînement des quêtes
 
-Idées pour la suite (à valider avec Momo) : sauvegarde, menu pause, sons, une deuxième île
-à rejoindre en barque, premier combat naval, nouvelles règles de pouvoir (voir TACHES.md).
+Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
+(navire bandit, camp, coffre) → « à suivre ». Un objet interactif = groupe « interactif »,
+`distance_interaction`, `texte_invite()`, `interagir(joueur)`, et `fin_dialogue()` s'il lance un dialogue.
+
+Idées pour la suite (à valider avec Momo) : équipage à recruter, achat d'un plus gros bateau chez le
+capitaine, une troisième île, un deuxième fruit, d'autres règles de pouvoir (voir TACHES.md).
 
 ## Conventions
 
@@ -62,7 +77,10 @@ Idées pour la suite (à valider avec Momo) : sauvegarde, menu pause, sons, une 
 ```bash
 godot --headless --path . --import            # importer les assets
 godot --headless --path . --quit-after 200    # lancer la scène principale et voir les erreurs
-godot --headless --path . -s res://_test.gd   # script de test (extends SceneTree), à supprimer après
+godot --headless --path . -s res://_test.gd   # script de test (extends SceneTree), ignoré par git
 # capture d'écran (rendu réel) : dans le script, root.get_viewport().get_texture().get_image().save_png(…)
 xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . -s res://_test.gd
 ```
+
+Le rendu logiciel (xvfb) tourne à ~5 images/s : prévoir de longs délais. Effacer la sauvegarde avant un test :
+`rm -f "$HOME/.local/share/godot/app_userdata/Projet Pirates (prototype)/sauvegarde.json"`.

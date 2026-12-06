@@ -56,5 +56,5 @@ func jouer(nom: String, position = null, volume_db := 0.0, variation := 0.08) ->
 		lecteur_2d.play()
 		lecteur = lecteur_2d
 	# Sécurité : si le son ne finit jamais (pilote audio absent), on le supprime quand même.
-	get_tree().create_timer(son.get_length() + 1.0, false).timeout.connect(
-		func(): if is_instance_valid(lecteur): lecteur.queue_free())
+	# (Si le lecteur a déjà disparu, Godot a coupé cette connexion tout seul.)
+	get_tree().create_timer(son.get_length() + 1.0, false).timeout.connect(lecteur.queue_free)

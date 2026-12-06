@@ -202,6 +202,7 @@ func _mourir() -> void:
 	velocity = Vector3.ZERO
 	mort = false
 	soigner()
+	GameState.joueur_reapparu.emit()
 
 
 func _on_fruit_obtenu(nom: String) -> void:
@@ -221,6 +222,7 @@ func _tomber_a_l_eau() -> void:
 		GameState.afficher_message("Plouf ! Retour à la plage.")
 	global_position = point_de_reapparition
 	velocity = Vector3.ZERO
+	GameState.joueur_reapparu.emit()
 
 
 # --- Sauvegarde -------------------------------------------------------------

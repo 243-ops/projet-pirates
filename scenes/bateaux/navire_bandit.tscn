@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/bateaux/navire_bandit.gd" id="1_navire"]
+
+[sub_resource type="StandardMaterial3D" id="Matiere_coque"]
+albedo_color = Color(0.22, 0.15, 0.12, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Matiere_pont"]
+albedo_color = Color(0.45, 0.32, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Matiere_voile"]
+albedo_color = Color(0.55, 0.12, 0.12, 1)
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Matiere_fer"]
+albedo_color = Color(0.12, 0.12, 0.13, 1)
+metallic = 0.7
+
+[node name="NavireBandit" type="Node3D"]
+script = ExtResource("1_navire")
+
+[node name="Coque" type="CSGCombiner3D" parent="."]
+material_override = SubResource("Matiere_coque")
+
+[node name="Corps" type="CSGBox3D" parent="Coque"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.8)
+size = Vector3(4, 2, 9)
+
+[node name="Proue" type="CSGBox3D" parent="Coque"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 0, 0.6, -3.7)
+size = Vector3(2.83, 2, 2.83)
+
+[node name="Chateau" type="CSGBox3D" parent="Coque"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 4.2)
+size = Vector3(4, 1.2, 2.2)
+
+[node name="Creux" type="CSGBox3D" parent="Coque"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+operation = 2
+size = Vector3(3.4, 1, 6.6)
+
+[node name="Pont" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+size = Vector3(3.4, 0.1, 6.6)
+material = SubResource("Matiere_pont")
+
+[node name="MatAvant" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, -1.5)
+radius = 0.15
+height = 7.0
+material = SubResource("Matiere_pont")
+
+[node name="Voile" type="CSGBox3D" parent="MatAvant"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.2)
+size = Vector3(3.8, 3.8, 0.05)
+material = SubResource("Matiere_voile")
+
+[node name="MatArriere" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 2)
+radius = 0.13
+height = 6.0
+material = SubResource("Matiere_pont")
+
+[node name="Voile" type="CSGBox3D" parent="MatArriere"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.2)
+size = Vector3(3, 3, 0.05)
+material = SubResource("Matiere_voile")
+
+[node name="CanonGauche" type="CSGCylinder3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -2.2, 1.3, 0.5)
+radius = 0.2
+height = 1.0
+material = SubResource("Matiere_fer")
+
+[node name="CanonDroit" type="CSGCylinder3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 2.2, 1.3, 0.5)
+radius = 0.2
+height = 1.0
+material = SubResource("Matiere_fer")

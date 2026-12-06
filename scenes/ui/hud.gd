@@ -6,6 +6,8 @@ const DUREE_MESSAGE := 5.0
 
 @onready var barre_vie: ProgressBar = $Vie
 @onready var texte_vie: Label = $Vie/Texte
+@onready var barre_coque: ProgressBar = $Coque
+@onready var texte_coque: Label = $Coque/Texte
 @onready var texte_or: Label = $Or
 @onready var quete: Label = $Quete
 @onready var message: Label = $Message
@@ -21,6 +23,7 @@ var _anim_or: Tween
 func _ready() -> void:
 	GameState.vie_change.connect(_on_vie_change)
 	GameState.or_change.connect(_on_or_change)
+	GameState.coque_change.connect(_on_coque_change)
 	GameState.quete_change.connect(func(texte: String): quete.text = texte)
 	GameState.message_affiche.connect(afficher_message)
 	GameState.invite_change.connect(_on_invite_change)
@@ -49,6 +52,16 @@ func _on_vie_change(vie: int, vie_max: int) -> void:
 	var animation := create_tween()
 	animation.tween_property(barre_vie, "value", float(vie), 0.25)
 	texte_vie.text = "Vie %d / %d" % [vie, vie_max]
+
+
+func _on_coque_change(coque: int, coque_max: int, montrer: bool) -> void:
+	barre_coque.visible = montrer
+	barre_coque.max_value = coque_max
+	barre_coque.value = coque
+	texte_coque.text = "Coque %d / %d" % [coque, coque_max]
+	# La quête descend un peu pour laisser la place à la barre de la coque.
+	quete.offset_top = 88.0 if montrer else 56.0
+	quete.offset_bottom = quete.offset_top + 54.0
 
 
 func _on_or_change(montant: int) -> void:
