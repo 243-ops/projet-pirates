@@ -112,7 +112,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   matériaux partagés triplanaires `assets/materiaux/{sable,herbe,bois,roche}.tres`. Modèles importés via
   `scripts/modele_importe.gd` (`scene`, `longueur`, `fond`, `rotation_degres`, `collision`, `remplace` = nœuds CSG à cacher).
   Blender (portable, non versionné) allège un modèle : `blender -b -P outils/optimiser_modele.py -- entree.gltf sortie.glb 0.1 512`.
-  Kenney (403 aux robots) et Quaternius (Google Drive) : télécharger les packs à la main dans `assets/kenney/` ou `assets/quaternius/`.
+  Kenney (403 aux robots) et Quaternius (Google Drive) : Momo envoie les packs en ZIP complets, Claude les décompresse dans `assets/kenney/<pack>/` ou `assets/quaternius/<pack>/`.
 
 ## Enchaînement des quêtes
 

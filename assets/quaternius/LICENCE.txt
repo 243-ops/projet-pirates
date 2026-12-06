@@ -1,4 +1,0 @@
-Quaternius (https://quaternius.com) : Medieval Village MegaKit, Fantasy Props MegaKit, Stylized Nature MegaKit, licence CC0 1.0.
-https://creativecommons.org/publicdomain/zero/1.0/
-
-Incomplet : il manque les fichiers .bin et les textures .png des .gltf (dossier ignoré par Godot grâce à .gdignore en attendant).
