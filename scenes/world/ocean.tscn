@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scenes/world/ocean.gdshader" id="1_ocean"]
+
+[sub_resource type="ShaderMaterial" id="Matiere_ocean"]
+shader = ExtResource("1_ocean")
+
+[sub_resource type="PlaneMesh" id="Mesh_ocean"]
+material = SubResource("Matiere_ocean")
+size = Vector2(1200, 1200)
+subdivide_width = 240
+subdivide_depth = 240
+
+[node name="Ocean" type="MeshInstance3D"]
+mesh = SubResource("Mesh_ocean")

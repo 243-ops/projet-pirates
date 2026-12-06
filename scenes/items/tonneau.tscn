@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/items/cible.gd" id="1_cible"]
+
+[sub_resource type="CylinderShape3D" id="Forme_tonneau"]
+radius = 0.55
+height = 1.3
+
+[sub_resource type="CylinderMesh" id="Mesh_tonneau"]
+top_radius = 0.48
+bottom_radius = 0.48
+height = 1.3
+
+[sub_resource type="StandardMaterial3D" id="Matiere_bois"]
+albedo_color = Color(0.55, 0.35, 0.18, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_cercle"]
+top_radius = 0.53
+bottom_radius = 0.53
+height = 0.1
+
+[sub_resource type="StandardMaterial3D" id="Matiere_fer"]
+albedo_color = Color(0.25, 0.25, 0.27, 1)
+metallic = 0.6
+
+[node name="Tonneau" type="StaticBody3D"]
+script = ExtResource("1_cible")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+shape = SubResource("Forme_tonneau")
+
+[node name="Fut" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+mesh = SubResource("Mesh_tonneau")
+surface_material_override/0 = SubResource("Matiere_bois")
+
+[node name="CercleHaut" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+mesh = SubResource("Mesh_cercle")
+surface_material_override/0 = SubResource("Matiere_fer")
+
+[node name="CercleBas" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("Mesh_cercle")
+surface_material_override/0 = SubResource("Matiere_fer")

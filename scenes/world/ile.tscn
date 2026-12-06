@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/palmier.tscn" id="1_palmier"]
+
+[sub_resource type="StandardMaterial3D" id="Matiere_sable"]
+albedo_color = Color(0.72, 0.58, 0.36, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_herbe"]
+albedo_color = Color(0.25, 0.5, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Matiere_bois"]
+albedo_color = Color(0.5, 0.35, 0.22, 1)
+
+[node name="Ile" type="Node3D"]
+
+[node name="Plage" type="CSGCylinder3D" parent="."]
+use_collision = true
+radius = 40.0
+height = 2.0
+sides = 48
+material = SubResource("Matiere_sable")
+
+[node name="Colline" type="CSGSphere3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, -31, -8)
+use_collision = true
+radius = 40.0
+radial_segments = 64
+rings = 48
+material = SubResource("Matiere_herbe")
+
+[node name="Ponton" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 45)
+use_collision = true
+size = Vector3(3, 0.4, 14)
+material = SubResource("Matiere_bois")
+
+[node name="Palmier1" parent="." instance=ExtResource("1_palmier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 1, 12)
+
+[node name="Palmier2" parent="." instance=ExtResource("1_palmier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 1, -10)
+
+[node name="Palmier3" parent="." instance=ExtResource("1_palmier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1, 18)
+
+[node name="Palmier4" parent="." instance=ExtResource("1_palmier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, 28)

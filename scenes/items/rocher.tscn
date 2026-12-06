@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/items/cible.gd" id="1_cible"]
+
+[sub_resource type="SphereShape3D" id="Forme_rocher"]
+radius = 1.0
+
+[sub_resource type="SphereMesh" id="Mesh_rocher"]
+radius = 1.0
+height = 1.6
+radial_segments = 7
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Matiere_pierre"]
+albedo_color = Color(0.45, 0.45, 0.48, 1)
+roughness = 1.0
+
+[node name="Rocher" type="StaticBody3D"]
+script = ExtResource("1_cible")
+vie_max = 60
+couleur_debris = Color(0.45, 0.45, 0.48, 1)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("Forme_rocher")
+
+[node name="Pierre" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.1, 0, 0, 0, 0.9, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("Mesh_rocher")
+surface_material_override/0 = SubResource("Matiere_pierre")

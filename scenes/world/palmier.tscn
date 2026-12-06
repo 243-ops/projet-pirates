@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Matiere_tronc"]
+albedo_color = Color(0.45, 0.32, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Matiere_feuilles"]
+albedo_color = Color(0.18, 0.55, 0.22, 1)
+
+[node name="Palmier" type="Node3D"]
+
+[node name="Tronc" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+use_collision = true
+radius = 0.3
+height = 6.0
+material = SubResource("Matiere_tronc")
+
+[node name="Feuilles" type="CSGSphere3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.35, 0, 0, 0, 1, 0, 6.2, 0)
+radius = 2.4
+radial_segments = 10
+rings = 6
+material = SubResource("Matiere_feuilles")

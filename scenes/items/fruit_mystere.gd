@@ -1,0 +1,24 @@
+extends Area3D
+## Le fruit de la première quête. Le toucher donne son pouvoir au joueur.
+
+@export var nom_du_fruit := "Fruit de l'Écume"
+
+var temps := 0.0
+var hauteur_de_base := 0.0
+
+
+func _ready() -> void:
+	hauteur_de_base = position.y
+	body_entered.connect(_on_corps_entre)
+
+
+func _process(delta: float) -> void:
+	temps += delta
+	rotate_y(delta * 1.5)
+	position.y = hauteur_de_base + sin(temps * 2.0) * 0.2
+
+
+func _on_corps_entre(corps: Node3D) -> void:
+	if corps.is_in_group("joueur") and not GameState.has_fruit:
+		GameState.obtenir_fruit(nom_du_fruit)
+		queue_free()
