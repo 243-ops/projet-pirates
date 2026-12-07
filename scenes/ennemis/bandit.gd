@@ -17,6 +17,8 @@ const PieceOr = preload("res://scripts/piece_or.gd")
 @export var delai_attaque := 1.6
 ## Pièces d'or lâchées à sa mort.
 @export var butin := 10
+## Ce que la prime du joueur gagne quand il bat ce bandit (0 = selon sa vie).
+@export var prime_gagnee := 0
 ## Part des dégâts arrêtée par l'armure (0 = aucune, 0.5 = moitié). Une attaque perforante l'ignore.
 @export_range(0.0, 0.9, 0.05) var armure := 0.0
 
@@ -221,6 +223,7 @@ func _mourir() -> void:
 	modele.jouer_action("Death_A")
 	vaincu.emit(self)
 	GameState.gagner_xp(10 if vie_max < 100 else 30)
+	GameState.augmenter_prime(prime_gagnee if prime_gagnee > 0 else (40 if vie_max < 100 else 120))
 	GameState.gagner_competence("combat", 3 if vie_max < 100 else 8)
 	# Les bandits portent du cuir : de quoi coudre des tenues.
 	GameState.ajouter_materiau("cuir", 1 if vie_max < 100 else 3)
