@@ -40,11 +40,18 @@ signal tenue_change
 signal competence_change
 ## L'énergie de garde (défense du clic droit) a changé.
 signal garde_change(valeur: float, maximum: float)
+## La prime sur la tête du joueur a changé.
+signal prime_change(prime: int, rang: String)
 
 const FICHIER_SAUVEGARDE := "user://sauvegarde.json"
 
 var has_fruit := false
 var pieces_or := 0
+## Prime (en or) offerte par la Garde royale pour capturer le joueur.
+var prime := 0
+## Rangs selon la prime : [prime minimale, titre].
+const RANGS := [[0, "Inconnu"], [300, "Petit voyou"], [1500, "Pirate prometteur"], [5000, "Fléau des Alizés"],
+	[15000, "Terreur des mers"], [40000, "Légende vivante"]]
 var bateau_debloque := false
 var nom_fruit := ""
 var quete_actuelle := ""
@@ -256,6 +263,27 @@ func ajouter_or(montant: int) -> void:
 		Sons.jouer("pieces")
 
 
+## Augmente la prime ; annonce le nouveau rang quand on en passe un.
+func augmenter_prime(montant: int, raison := "") -> void:
+	if montant <= 0:
+		return
+	var ancien := rang_prime()
+	prime += montant
+	if raison != "":
+		afficher_message("%s : ta prime monte à %d or !" % [raison, prime])
+	if rang_prime() != ancien:
+		afficher_message("Nouvelle affiche de recherche ! On t'appelle désormais « %s »." % rang_prime())
+	prime_change.emit(prime, rang_prime())
+
+
+func rang_prime() -> String:
+	var titre: String = RANGS[0][1]
+	for r in RANGS:
+		if prime >= r[0]:
+			titre = r[1]
+	return titre
+
+
 # --- Matériaux, tenues, compétences ------------------------------------------
 
 func ajouter_materiau(id: String, quantite := 1) -> void:
@@ -380,6 +408,7 @@ func sauvegarder(discret := false) -> void:
 		"fruit": has_fruit,
 		"nom_fruit": nom_fruit,
 		"or": pieces_or,
+		"prime": prime,
 		"bateau": bateau_debloque,
 		"quete": quete_actuelle,
 		"objectif": [objectif.x, objectif.y, objectif.z] if a_un_objectif else [],
@@ -417,6 +446,8 @@ func charger() -> bool:
 	has_fruit = donnees.get("fruit", false)
 	nom_fruit = donnees.get("nom_fruit", "")
 	pieces_or = int(donnees.get("or", 0))
+	prime = int(donnees.get("prime", 0))
+	prime_change.emit(prime, rang_prime())
 	bateau_debloque = donnees.get("bateau", false)
 	drapeaux = donnees.get("drapeaux", {})
 	equipage = donnees.get("equipage", [])
@@ -465,6 +496,7 @@ func nouvelle_partie() -> void:
 	has_fruit = false
 	nom_fruit = ""
 	pieces_or = 0
+	prime = 0
 	bateau_debloque = false
 	quete_actuelle = ""
 	drapeaux = {}

@@ -7,6 +7,14 @@ extends Node3D
 func _ready() -> void:
 	_creer_archipel()
 	add_child(preload("res://scenes/ui/carte.gd").new())
+	add_child(preload("res://scripts/chasseurs.gd").new())
+	# Affiches « Avis de recherche » : au port et dans la rue commerçante (position, angle).
+	for a in [[Vector3(-3.5, 1, 52), PI], [Vector3(-14, 1, 26), 0.0]]:
+		var affiche := Node3D.new()
+		affiche.set_script(preload("res://scenes/items/affiche.gd"))
+		affiche.position = a[0]
+		affiche.rotation.y = a[1]
+		add_child(affiche)
 	_demarrer.call_deferred()
 
 

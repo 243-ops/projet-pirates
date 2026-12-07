@@ -116,6 +116,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Dent-de-Givre (glacier), Cimetière des Coques (épaves, coffre 600 or). Bandits plus forts selon le niveau.
 - Carte du monde (touche M) : `scenes/ui/carte.gd` (pause, survol = fiche, clic = objectif) ; elle note les îles
   visitées (`drapeaux["visite_<id>"]`, message + XP).
+- Primes : `GameState.prime`, `augmenter_prime(montant, raison)`, `rang_prime()` (`RANGS`), signal `prime_change`,
+  sauvegardée ; bandit `prime_gagnee`, navires coulés, coffres. HUD sous le niveau. Affiches « Avis de recherche »
+  (`scenes/items/affiche.gd`, se posent seules au sol, E pour lire) au port, rue commerçante, Escale.
+  `scripts/chasseurs.gd` : dès 1500 or de prime, des chasseurs de primes attaquent sur terre (toutes les 150 s).
 - Palais royal (`palais.tscn`, (-28, 1, -38)) : la reine Ysaline (`reine.gd`) vend un autre fruit 1500 or.
 
 - Visuels : ciel HDRI et textures PBR de Poly Haven (`assets/polyhaven/`, `outils/telecharger_polyhaven.py`),

@@ -274,6 +274,10 @@ func _pilotis() -> void:
 		var f: String = ["barrel.glb", "crate.glb", "crate-bottles.glb"][i % 3]
 		_modele(PIRATE + f, p + Vector3(0, 1.45, 0), 1.0, true, true, hasard.randf() * TAU)
 	_lumiere(Vector3(0, 12, 0), Color(1.0, 0.75, 0.45), 2.0, 40.0)
+	var affiche := Node3D.new()
+	affiche.set_script(preload("res://scenes/items/affiche.gd"))
+	affiche.position = Vector3(0, 1.45, 8.0)
+	add_child(affiche)
 	var habitants := [
 		["Capucine la changeuse", "femmes/Medieval", ["Bienvenue aux Mille Quais ! Ici, tout s'achète et tout se vend.", "Les pavillons de la tour ? Un pour chaque port qui commerce avec nous."]],
 		["Barnabé le docker", "hommes/Farmer", ["Pas d'armes sur les quais, l'ami. La règle est la même pour tout le monde.", "On dit qu'au-delà de la Mer de Cendre, il y a des forgerons qui vivent dans un volcan."]],

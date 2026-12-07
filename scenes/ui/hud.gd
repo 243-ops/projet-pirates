@@ -39,6 +39,16 @@ func _ready() -> void:
 		$Niveau.text = "Niveau %d · XP %d / %d" % [n, xp, suivant])
 	GameState.technique_change.connect(func(texte: String):
 		$Technique.text = ("Technique " + texte) if texte != "" else "")
+	# Prime sous le niveau (copie du style de l'étiquette Niveau).
+	var texte_prime: Label = $Niveau.duplicate()
+	texte_prime.name = "Prime"
+	texte_prime.position.y += 24.0
+	texte_prime.add_theme_color_override("font_color", Color(1.0, 0.75, 0.45))
+	add_child(texte_prime)
+	var montrer_prime := func(p: int, rang: String):
+		texte_prime.text = "Prime : %d or · %s" % [p, rang] if p > 0 else ""
+	GameState.prime_change.connect(montrer_prime)
+	montrer_prime.call(GameState.prime, GameState.rang_prime())
 	_on_missions_change()
 	_on_or_change(GameState.pieces_or)
 	dialogue.hide()

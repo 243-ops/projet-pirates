@@ -198,7 +198,8 @@ func _clic_zone(event: InputEvent) -> void:
 func _remplir_fiche(id: String) -> void:
 	if id == "":
 		titre.text = "Carte du monde"
-		infos.text = "%d îles connues · %d visitées" % [Iles.ILES.size(), _nombre_visitees()]
+		infos.text = "%d îles connues · %d visitées · ta prime : %d or (%s)" % [Iles.ILES.size(), _nombre_visitees(),
+			GameState.prime, GameState.rang_prime()]
 		description.text = "Les mers sont de plus en plus dangereuses à mesure qu'on s'éloigne de l'Île du Départ. Regarde le niveau conseillé avant de lever l'ancre !"
 		dangers.text = ""
 		etat.text = ""

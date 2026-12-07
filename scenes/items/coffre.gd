@@ -49,6 +49,7 @@ func interagir(_joueur: Node3D) -> void:
 	Effets.eclat(get_parent(), global_position + Vector3.UP * 0.8, Color(1.0, 0.85, 0.3), 24, 5.0)
 	GameState.drapeaux[drapeau] = true
 	GameState.ajouter_or(recompense_or)
+	GameState.augmenter_prime(recompense_or / 2)
 	GameState.afficher_message("Un trésor ! +%d pièces d'or." % recompense_or)
 	ouvert.emit()
 	GameState.sauvegarder(true)

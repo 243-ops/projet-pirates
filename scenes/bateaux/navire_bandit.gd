@@ -182,6 +182,7 @@ func _couler() -> void:
 		GameState.drapeaux[drapeau_coule] = true
 	coule.emit(self)
 	GameState.gagner_xp(25)
+	GameState.augmenter_prime(1000 if drapeau_coule != "" else 250, "Navire ennemi coulé")
 	GameState.gagner_xp_equipage(1)
 	GameState.gagner_competence("navigation", 6)
 	GameState.ajouter_or(recompense_or)
