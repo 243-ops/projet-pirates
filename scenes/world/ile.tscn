@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Dock.gltf" id="quai"]
+
 [ext_resource type="Script" path="res://scripts/decor.gd" id="dec_script"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_1.gltf" id="dec0"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_2.gltf" id="dec1"]
@@ -112,6 +114,7 @@ material = ExtResource("mat_herbe")
 [node name="Ponton" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 64)
 use_collision = true
+visible = false
 size = Vector3(3, 0.4, 14)
 material = ExtResource("mat_bois")
 
@@ -254,3 +257,21 @@ hauteur_min = 0.15
 hauteur_max = 0.35
 graine = 19
 zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector3(-28, -38, 17), Vector3(30, 24, 14), Vector3(2, 55, 14), Vector3(10, -8, 5), Vector3(0, 30, 4)])
+
+[node name="Quai1" parent="." instance=ExtResource("quai")]
+transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, -0.39, 58.40)
+
+[node name="Quai2" parent="." instance=ExtResource("quai")]
+transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, -0.39, 60.70)
+
+[node name="Quai3" parent="." instance=ExtResource("quai")]
+transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, -0.39, 63.00)
+
+[node name="Quai4" parent="." instance=ExtResource("quai")]
+transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, -0.39, 65.30)
+
+[node name="Quai5" parent="." instance=ExtResource("quai")]
+transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, -0.39, 67.60)
+
+[node name="Quai6" parent="." instance=ExtResource("quai")]
+transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, -0.39, 69.90)
