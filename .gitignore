@@ -12,3 +12,6 @@ _apercu2.gd
 _apercu2.gd.uid
 _apercu3.gd
 _apercu3.gd.uid
+/_*.gd
+/_*.gd.uid
+/*.png
