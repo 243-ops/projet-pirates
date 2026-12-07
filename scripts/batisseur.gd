@@ -40,6 +40,37 @@ static func construire(parent: Node3D, largeur: float, profondeur: float, hauteu
 	return groupe
 
 
+## Tour carrée de 4 m de côté (2 morceaux par face), `etages` × 3 m, toit pointu en tuiles.
+static func tour(parent: Node3D, centre: Vector3, etages: int, brique: bool) -> Node3D:
+	var groupe := Node3D.new()
+	groupe.set_meta("genere", true)
+	groupe.position = centre
+	parent.add_child(groupe)
+	var mur := "Wall_UnevenBrick_" if brique else "Wall_Plaster_"
+	for e in etages:
+		var y := 3.0 * e
+		for i in 2:
+			var d := -1.0 + 2.0 * i
+			var fenetre := mur + ("Window_Thin_Round" if (e + i) % 2 == 1 else "Straight")
+			_morceau(groupe, fenetre, Vector3(d, y, 2.0), 0.0)
+			_morceau(groupe, fenetre, Vector3(-d, y, -2.0), PI)
+			_morceau(groupe, fenetre, Vector3(2.0, y, -d), PI / 2.0)
+			_morceau(groupe, fenetre, Vector3(-2.0, y, d), -PI / 2.0)
+		for c in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			_morceau(groupe, "Corner_Exterior_Brick", Vector3(c.x * 2.0, y, c.y * 2.0), 0.0)
+	_morceau(groupe, "Roof_Tower_RoundTiles", Vector3(0, 3.0 * etages, 0), 0.0)
+	# Collision simple : un bloc plein.
+	var corps := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(4.2, 3.0 * etages, 4.2)
+	forme.shape = boite
+	forme.position.y = 1.5 * etages
+	corps.add_child(forme)
+	groupe.add_child(corps)
+	return groupe
+
+
 static func _morceau(parent: Node3D, nom: String, position_locale: Vector3, angle: float) -> void:
 	var scene := load(KIT + nom + ".gltf") as PackedScene
 	if scene == null:

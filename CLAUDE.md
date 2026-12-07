@@ -19,7 +19,9 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 ## État actuel (ce qui marche)
 
 - Île (plage, colline praticable, palmiers, ponton), océan à vagues (shader).
-- Joueur : modèle KayKit « Rogue » animé, chapeau de pirate, ZQSD/caméra souris, course, saut,
+- Joueur : personnage Quaternius modulaire (`hommes-modulaires/Adventurer.gltf`) : `personnage_modele.gd` traduit
+  les animations KayKit (`ALIAS`), `porter(partie, scene)` change Body/Legs/Feet/Head, `tenir()` met une arme en main ;
+  `player.gd` `TENUES_QUATERNIUS` (niveau 0-5 → tenue) et `ARMES_QUATERNIUS`. Chapeau de pirate, ZQSD/caméra souris, course, saut,
   vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 6).
 - `scripts/personnage_modele.gd` : composant réutilisable pour afficher un modèle KayKit,
   jouer ses animations, cacher ses accessoires, le teindre, lui ajouter un chapeau.
@@ -119,7 +121,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Bâtiments : `scripts/batisseur.gd` habille `maison.gd` et `boutique.gd` (export `modulaire`) avec le Medieval
   Village MegaKit (murs 2 m, porte au milieu de +Z, toit `Roof_RoundTiles_LxP`, pignons) ; les CSG cachés gardent les collisions.
   Bateaux : `barque.gd` `NIVEAUX[n]["habillage"]` = [modèle, longueur, rotation, fond] (barque Quaternius Ship_Small,
-  sloop/brick/frégate Kenney ship-pirate-*) ; navire bandit = Quaternius Ship_Large. Éclairage : SSAO, glow, brume légère.
+  sloop/brick/frégate Kenney ship-pirate-*) ; navire bandit = Quaternius Ship_Large. Éclairage : SSAO, glow, brume légère. Palais : `tours = true` (`Batisseur.tour`). Accessoires : nœud `Decor` de main.tscn.
   Plages = `CSGPolygon3D` en rotation (pente douce sous l’eau) ; pavés `assets/materiaux/paves.tres` (rue, places).
   Kenney (403 aux robots) et Quaternius (Google Drive) : Momo envoie les packs en ZIP complets, Claude les décompresse dans `assets/kenney/<pack>/` ou `assets/quaternius/<pack>/`.
 

@@ -43,6 +43,12 @@ const BOIS := Color(0.42, 0.28, 0.16)
 		modulaire = valeur
 		_reconstruire()
 
+## Quatre tours aux coins (palais).
+@export var tours := false:
+	set(valeur):
+		tours = valeur
+		_reconstruire()
+
 const Batisseur := preload("res://scripts/batisseur.gd")
 
 
@@ -119,6 +125,9 @@ func _reconstruire() -> void:
 		murs.visible = false
 		toit.visible = false
 		Batisseur.construire(self, largeur, profondeur, hauteur_murs, couleur_murs.get_luminance() < 0.8)
+		if tours:
+			for c in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+				Batisseur.tour(self, Vector3(c.x * (largeur / 2.0 + 1.0), 0, c.y * (profondeur / 2.0 + 1.0)), 3, true)
 
 
 func _creux(parent: Node, taille: Vector3, position_locale: Vector3) -> void:

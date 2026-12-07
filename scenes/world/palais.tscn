@@ -22,6 +22,7 @@ enseigne = "Palais royal"
 largeur = 14.0
 profondeur = 11.0
 hauteur_murs = 5.0
+tours = true
 couleur_murs = Color(0.95, 0.93, 0.88, 1)
 couleur_toit = Color(0.25, 0.35, 0.65, 1)
 
