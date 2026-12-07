@@ -116,6 +116,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   d'une île, hors `zones_libres` (x, z, rayon), tirage fixe (`graine`) ; `palmier.tscn` = palmiers Quaternius
   (`modele_importe.gd` : `par_hauteur`, `variantes`). Packs : `assets/kenney/{pirate,nature,furniture}-kit`,
   `assets/quaternius/{pirate-kit,nature-megakit,hommes-modulaires,femmes-modulaires}` (Nature MegaKit incomplet : 36/115).
+  Bâtiments : `scripts/batisseur.gd` habille `maison.gd` et `boutique.gd` (export `modulaire`) avec le Medieval
+  Village MegaKit (murs 2 m, porte au milieu de +Z, toit `Roof_RoundTiles_LxP`, pignons) ; les CSG cachés gardent les collisions.
+  Bateaux : `barque.gd` `NIVEAUX[n]["habillage"]` = [modèle, longueur, rotation, fond] (barque Quaternius Ship_Small,
+  sloop/brick/frégate Kenney ship-pirate-*) ; navire bandit = Quaternius Ship_Large. Éclairage : SSAO, glow, brume légère.
   Kenney (403 aux robots) et Quaternius (Google Drive) : Momo envoie les packs en ZIP complets, Claude les décompresse dans `assets/kenney/<pack>/` ou `assets/quaternius/<pack>/`.
 
 ## Enchaînement des quêtes

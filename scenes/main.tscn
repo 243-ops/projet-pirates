@@ -41,9 +41,23 @@ ambient_light_source = 3
 ambient_light_energy = 0.8
 reflected_light_source = 2
 tonemap_mode = 3
-fog_enabled = false
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.5
+glow_enabled = true
+glow_intensity = 0.4
+glow_bloom = 0.05
+adjustment_enabled = true
+adjustment_saturation = 1.1
+adjustment_contrast = 1.05
+fog_enabled = true
+fog_mode = 1
+fog_sky_affect = 0.0
 fog_light_color = Color(0.7, 0.82, 0.92, 1)
-fog_density = 0.002
+fog_density = 0.0012
+fog_depth_begin = 120.0
+fog_depth_end = 600.0
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -53,8 +67,11 @@ environment = SubResource("Environnement")
 
 [node name="Soleil" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 30, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.1
 shadow_enabled = true
-light_energy = 0.8
+shadow_blur = 1.5
+directional_shadow_max_distance = 160.0
 
 [node name="Ocean" parent="." instance=ExtResource("2_ocean")]
 

@@ -24,6 +24,45 @@
 [ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_4_Group.gltf" id="dec20"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_3_Single.gltf" id="dec21"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_4_Single.gltf" id="dec22"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Rock_Medium_1.gltf" id="dec23"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Rock_Medium_2.gltf" id="dec24"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Rock_Medium_3.gltf" id="dec25"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_1.gltf" id="dec26"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_2.gltf" id="dec27"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_3.gltf" id="dec28"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_4.gltf" id="dec29"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_5.gltf" id="dec30"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_1.gltf" id="dec31"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_2.gltf" id="dec32"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_3.gltf" id="dec33"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_4.gltf" id="dec34"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_5.gltf" id="dec35"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_6.gltf" id="dec36"]
+
+[ext_resource type="Script" path="res://scripts/decor.gd" id="dec_script"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_1.gltf" id="dec0"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_2.gltf" id="dec1"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_3.gltf" id="dec2"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_1.gltf" id="dec3"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_2.gltf" id="dec4"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_3.gltf" id="dec5"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_4.gltf" id="dec6"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_5.gltf" id="dec7"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Bush_Common.gltf" id="dec8"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Bush_Common_Flowers.gltf" id="dec9"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Fern_1.gltf" id="dec10"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Mushroom_Common.gltf" id="dec11"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Mushroom_Laetiporus.gltf" id="dec12"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Short.gltf" id="dec13"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Tall.gltf" id="dec14"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Wispy_Short.gltf" id="dec15"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Wispy_Tall.gltf" id="dec16"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Clover_1.gltf" id="dec17"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Clover_2.gltf" id="dec18"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_3_Group.gltf" id="dec19"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_4_Group.gltf" id="dec20"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_3_Single.gltf" id="dec21"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_4_Single.gltf" id="dec22"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_1.gltf" id="dec23"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_2.gltf" id="dec24"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_3.gltf" id="dec25"]
@@ -195,7 +234,7 @@ zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector
 
 [node name="DecorRochers" type="Node3D" parent="."]
 script = ExtResource("dec_script")
-modeles = Array[PackedScene]([ExtResource("dec23"), ExtResource("dec24"), ExtResource("dec25"), ExtResource("dec26"), ExtResource("dec27")])
+modeles = Array[PackedScene]([ExtResource("dec23"), ExtResource("dec24"), ExtResource("dec25")])
 nombre = 10
 rayon_min = 30
 rayon_max = 57
@@ -207,7 +246,7 @@ zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector
 
 [node name="DecorCailloux" type="Node3D" parent="."]
 script = ExtResource("dec_script")
-modeles = Array[PackedScene]([ExtResource("dec28"), ExtResource("dec29"), ExtResource("dec30"), ExtResource("dec31"), ExtResource("dec32"), ExtResource("dec33"), ExtResource("dec34"), ExtResource("dec35"), ExtResource("dec36"), ExtResource("dec37"), ExtResource("dec38")])
+modeles = Array[PackedScene]([ExtResource("dec26"), ExtResource("dec27"), ExtResource("dec28"), ExtResource("dec29"), ExtResource("dec30"), ExtResource("dec31"), ExtResource("dec32"), ExtResource("dec33"), ExtResource("dec34"), ExtResource("dec35"), ExtResource("dec36")])
 nombre = 40
 rayon_min = 10
 rayon_max = 57

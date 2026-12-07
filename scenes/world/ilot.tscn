@@ -10,6 +10,16 @@
 [ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_3.gltf" id="dec6"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_4.gltf" id="dec7"]
 
+[ext_resource type="Script" path="res://scripts/decor.gd" id="dec_script"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Short.gltf" id="dec0"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Tall.gltf" id="dec1"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Wispy_Short.gltf" id="dec2"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Wispy_Tall.gltf" id="dec3"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_1.gltf" id="dec4"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_2.gltf" id="dec5"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_3.gltf" id="dec6"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_4.gltf" id="dec7"]
+
 [ext_resource type="Script" path="res://scripts/recolte.gd" id="rec"]
 [ext_resource type="Material" path="res://assets/materiaux/sable.tres" id="mat_sable"]
 [ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]

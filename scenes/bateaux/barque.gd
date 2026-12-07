@@ -13,30 +13,35 @@ const Equipage = preload("res://scripts/equipage.gd")
 const PersonnageModele = preload("res://scripts/personnage_modele.gd")
 const Equipement = preload("res://scripts/equipement.gd")
 const Effets = preload("res://scripts/effets.gd")
+const ModeleImporte = preload("res://scripts/modele_importe.gd")
 
 ## Ce qui change d'un bateau à l'autre.
 const NIVEAUX := {
 	1: {
 		"nom": "barque", "article": "la barque", "possessif": "Ta barque",
 		"modele": "res://scenes/bateaux/modeles/barque.tscn",
+		"habillage": ["res://assets/quaternius/pirate-kit/Ship_Small.gltf", 6.0, -90.0, -0.45],
 		"coque": 100, "vitesse": 12.0, "canons": 1, "delai": 1.5,
 		"rayon": 3.0, "marge": 2.0,
 	},
 	2: {
 		"nom": "sloop", "article": "le sloop", "possessif": "Ton sloop",
 		"modele": "res://scenes/bateaux/modeles/sloop.tscn",
+		"habillage": ["res://assets/kenney/pirate-kit/ship-pirate-small.glb", 10.0, 180.0, -0.9],
 		"coque": 200, "vitesse": 14.0, "canons": 2, "delai": 1.2,
 		"rayon": 4.0, "marge": 3.0,
 	},
 	3: {
 		"nom": "brick", "article": "le brick", "possessif": "Ton brick", "prix": 900,
 		"modele": "res://scenes/bateaux/modeles/brick.tscn",
+		"habillage": ["res://assets/kenney/pirate-kit/ship-pirate-medium.glb", 13.0, 180.0, -1.0],
 		"coque": 320, "vitesse": 13.5, "canons": 3, "delai": 1.3,
 		"rayon": 5.0, "marge": 3.0, "decalage_port": 1.0,
 	},
 	4: {
 		"nom": "frégate", "article": "la frégate", "possessif": "Ta frégate", "prix": 1800,
 		"modele": "res://scenes/bateaux/modeles/fregate.tscn",
+		"habillage": ["res://assets/kenney/pirate-kit/ship-pirate-large.glb", 17.0, 180.0, -1.1],
 		"coque": 500, "vitesse": 13.0, "canons": 4, "delai": 1.2,
 		"rayon": 6.5, "marge": 3.0, "decalage_port": 3.5,
 	},
@@ -123,6 +128,7 @@ func _appliquer_niveau() -> void:
 	modele = load(infos["modele"]).instantiate()
 	modele.name = "Modele"
 	add_child(modele)
+	_habiller(modele, infos)
 	pont = modele.get_node("Pont")
 	rayon_coque = infos["rayon"]
 	# Les grands bateaux sont amarrés un peu plus loin, pour ne pas toucher la plage.
@@ -431,3 +437,21 @@ func _mettre_a_jour_invite() -> void:
 	if texte != invite_actuelle:
 		invite_actuelle = texte
 		GameState.invite_change.emit(texte)
+
+
+## Remplace les formes simples du modèle par un vrai modèle 3D (Kenney, Quaternius) :
+## « habillage » = [chemin, longueur (m), rotation (degrés, proue vers -Z), hauteur du fond].
+## Les nœuds Pont et Place… restent : ils placent le joueur et l'équipage.
+func _habiller(m: Node3D, infos: Dictionary) -> void:
+	if not infos.has("habillage"):
+		return
+	var h: Array = infos["habillage"]
+	for n in m.find_children("*", "GeometryInstance3D", true, false):
+		n.visible = false
+	var habit: Node3D = ModeleImporte.new()
+	habit.name = "Habillage"
+	habit.longueur = h[1]
+	habit.rotation_degres = h[2]
+	habit.fond = h[3]
+	habit.scene = load(h[0])
+	m.add_child(habit)

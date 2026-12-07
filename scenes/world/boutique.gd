@@ -37,6 +37,15 @@ const EPAISSEUR := 0.3
 const BOIS := Color(0.42, 0.28, 0.16)
 
 
+## Habiller le bâtiment avec le Medieval Village MegaKit (sinon formes CSG colorées).
+@export var modulaire := true:
+	set(valeur):
+		modulaire = valeur
+		_reconstruire()
+
+const Batisseur := preload("res://scripts/batisseur.gd")
+
+
 func _ready() -> void:
 	_reconstruire()
 
@@ -87,14 +96,14 @@ func _reconstruire() -> void:
 	_boite(Vector3(largeur - 0.1, 0.1, profondeur - 0.1), Vector3(0, hauteur_murs - 0.05, 0), BOIS).use_collision = true
 
 	# Enseigne au-dessus de la porte.
-	_boite(Vector3(3.6, 0.7, 0.1), Vector3(0, hauteur_murs + 0.45, profondeur / 2.0 + 0.62), BOIS.darkened(0.2))
+	_boite(Vector3(3.6, 0.7, 0.1), Vector3(0, hauteur_murs + 0.45, profondeur / 2.0 + 0.95), BOIS.darkened(0.2))
 	var texte := Label3D.new()
 	texte.text = enseigne
 	texte.font_size = 64
 	texte.pixel_size = 0.0045
 	texte.outline_size = 8
 	texte.modulate = Color(1.0, 0.85, 0.45)
-	texte.position = Vector3(0, hauteur_murs + 0.45, profondeur / 2.0 + 0.68)
+	texte.position = Vector3(0, hauteur_murs + 0.45, profondeur / 2.0 + 1.01)
 	_ajouter(texte)
 
 	# Lumière chaude à l'intérieur.
@@ -104,6 +113,12 @@ func _reconstruire() -> void:
 	lumiere.omni_range = maxf(largeur, profondeur) * 0.9
 	lumiere.position = Vector3(0, hauteur_murs - 0.6, 0)
 	_ajouter(lumiere)
+
+	# Habillage en morceaux du Medieval Village MegaKit ; les formes CSG gardent les collisions.
+	if modulaire:
+		murs.visible = false
+		toit.visible = false
+		Batisseur.construire(self, largeur, profondeur, hauteur_murs, couleur_murs.get_luminance() < 0.8)
 
 
 func _creux(parent: Node, taille: Vector3, position_locale: Vector3) -> void:
