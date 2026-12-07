@@ -1,5 +1,26 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/decor.gd" id="dec_script"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/DeadTree_1.gltf" id="dec0"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/DeadTree_2.gltf" id="dec1"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/DeadTree_3.gltf" id="dec2"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/DeadTree_4.gltf" id="dec3"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/DeadTree_5.gltf" id="dec4"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Short.gltf" id="dec5"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Tall.gltf" id="dec6"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Wispy_Short.gltf" id="dec7"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Wispy_Tall.gltf" id="dec8"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Clover_1.gltf" id="dec9"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Clover_2.gltf" id="dec10"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Bush_Common.gltf" id="dec11"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Bush_Common_Flowers.gltf" id="dec12"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Fern_1.gltf" id="dec13"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_1.gltf" id="dec14"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_2.gltf" id="dec15"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_3.gltf" id="dec16"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_4.gltf" id="dec17"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_5.gltf" id="dec18"]
+
 [ext_resource type="Script" path="res://scripts/recolte.gd" id="rec"]
 [ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/rochers_cote.glb" id="mi_rochers"]
@@ -255,3 +276,35 @@ nombre = 12
 rayon_min = 6.0
 rayon_max = 32.0
 graine = 3
+
+[node name="DecorArbresMorts" type="Node3D" parent="."]
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec0"), ExtResource("dec1"), ExtResource("dec2"), ExtResource("dec3"), ExtResource("dec4")])
+nombre = 8
+rayon_min = 8
+rayon_max = 32
+hauteur_min = 4
+hauteur_max = 7
+graine = 23
+rayon_collision = 0.35
+
+[node name="DecorHerbes" type="Node3D" parent="."]
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec5"), ExtResource("dec6"), ExtResource("dec7"), ExtResource("dec8"), ExtResource("dec9"), ExtResource("dec10"), ExtResource("dec11"), ExtResource("dec12"), ExtResource("dec13")])
+nombre = 60
+rayon_min = 4
+rayon_max = 33
+hauteur_min = 0.3
+hauteur_max = 0.9
+graine = 29
+
+[node name="DecorRochers" type="Node3D" parent="."]
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec14"), ExtResource("dec15"), ExtResource("dec16"), ExtResource("dec17"), ExtResource("dec18")])
+nombre = 8
+rayon_min = 20
+rayon_max = 34
+hauteur_min = 1
+hauteur_max = 2.5
+graine = 31
+rayon_collision = 0.8

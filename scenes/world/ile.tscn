@@ -1,5 +1,46 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/decor.gd" id="dec_script"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_1.gltf" id="dec0"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_2.gltf" id="dec1"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_3.gltf" id="dec2"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_1.gltf" id="dec3"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_2.gltf" id="dec4"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_3.gltf" id="dec5"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_4.gltf" id="dec6"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/CommonTree_5.gltf" id="dec7"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Bush_Common.gltf" id="dec8"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Bush_Common_Flowers.gltf" id="dec9"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Fern_1.gltf" id="dec10"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Mushroom_Common.gltf" id="dec11"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Mushroom_Laetiporus.gltf" id="dec12"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Short.gltf" id="dec13"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Tall.gltf" id="dec14"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Wispy_Short.gltf" id="dec15"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Wispy_Tall.gltf" id="dec16"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Clover_1.gltf" id="dec17"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Clover_2.gltf" id="dec18"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_3_Group.gltf" id="dec19"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_4_Group.gltf" id="dec20"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_3_Single.gltf" id="dec21"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Flower_4_Single.gltf" id="dec22"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_1.gltf" id="dec23"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_2.gltf" id="dec24"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_3.gltf" id="dec25"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_4.gltf" id="dec26"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Rock_5.gltf" id="dec27"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_1.gltf" id="dec28"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_2.gltf" id="dec29"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_3.gltf" id="dec30"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_4.gltf" id="dec31"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Round_5.gltf" id="dec32"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_1.gltf" id="dec33"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_2.gltf" id="dec34"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_3.gltf" id="dec35"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_4.gltf" id="dec36"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_5.gltf" id="dec37"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Pebble_Square_6.gltf" id="dec38"]
+
 [ext_resource type="Script" path="res://scripts/recolte.gd" id="rec"]
 [ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/rochers_cote.glb" id="mi_rochers"]
@@ -103,3 +144,74 @@ nombre = 16
 rayon_min = 12.0
 rayon_max = 56.0
 graine = 7
+
+[node name="DecorPalmiers" type="Node3D" parent="."]
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec0"), ExtResource("dec1"), ExtResource("dec2")])
+nombre = 14
+rayon_min = 40
+rayon_max = 56
+hauteur_min = 7
+hauteur_max = 10
+graine = 3
+rayon_collision = 0.35
+zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector3(-28, -38, 17), Vector3(30, 24, 14), Vector3(2, 55, 14), Vector3(10, -8, 5), Vector3(0, 30, 4)])
+
+[node name="DecorArbres" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -8)
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec3"), ExtResource("dec4"), ExtResource("dec5"), ExtResource("dec6"), ExtResource("dec7")])
+nombre = 16
+rayon_min = 7
+rayon_max = 30
+hauteur_min = 6
+hauteur_max = 9
+graine = 5
+rayon_collision = 0.4
+sols = PackedStringArray("Colline")
+zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector3(-28, -38, 17), Vector3(30, 24, 14), Vector3(2, 55, 14), Vector3(10, -8, 5), Vector3(0, 30, 4)])
+
+[node name="DecorBuissons" type="Node3D" parent="."]
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec8"), ExtResource("dec9"), ExtResource("dec10"), ExtResource("dec11"), ExtResource("dec12")])
+nombre = 35
+rayon_min = 5
+rayon_max = 55
+hauteur_min = 0.6
+hauteur_max = 1.5
+graine = 11
+zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector3(-28, -38, 17), Vector3(30, 24, 14), Vector3(2, 55, 14), Vector3(10, -8, 5), Vector3(0, 30, 4)])
+
+[node name="DecorHerbes" type="Node3D" parent="."]
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec13"), ExtResource("dec14"), ExtResource("dec15"), ExtResource("dec16"), ExtResource("dec17"), ExtResource("dec18"), ExtResource("dec19"), ExtResource("dec20"), ExtResource("dec21"), ExtResource("dec22")])
+nombre = 260
+rayon_min = 3
+rayon_max = 55
+hauteur_min = 0.4
+hauteur_max = 0.9
+graine = 13
+zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector3(-28, -38, 17), Vector3(30, 24, 14), Vector3(2, 55, 14), Vector3(10, -8, 5), Vector3(0, 30, 4)])
+
+[node name="DecorRochers" type="Node3D" parent="."]
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec23"), ExtResource("dec24"), ExtResource("dec25"), ExtResource("dec26"), ExtResource("dec27")])
+nombre = 10
+rayon_min = 30
+rayon_max = 57
+hauteur_min = 0.8
+hauteur_max = 2.2
+graine = 17
+rayon_collision = 0.7
+zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector3(-28, -38, 17), Vector3(30, 24, 14), Vector3(2, 55, 14), Vector3(10, -8, 5), Vector3(0, 30, 4)])
+
+[node name="DecorCailloux" type="Node3D" parent="."]
+script = ExtResource("dec_script")
+modeles = Array[PackedScene]([ExtResource("dec28"), ExtResource("dec29"), ExtResource("dec30"), ExtResource("dec31"), ExtResource("dec32"), ExtResource("dec33"), ExtResource("dec34"), ExtResource("dec35"), ExtResource("dec36"), ExtResource("dec37"), ExtResource("dec38")])
+nombre = 40
+rayon_min = 10
+rayon_max = 57
+hauteur_min = 0.15
+hauteur_max = 0.35
+graine = 19
+zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector3(-28, -38, 17), Vector3(30, 24, 14), Vector3(2, 55, 14), Vector3(10, -8, 5), Vector3(0, 30, 4)])

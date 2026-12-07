@@ -112,6 +112,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   matériaux partagés triplanaires `assets/materiaux/{sable,herbe,bois,roche}.tres`. Modèles importés via
   `scripts/modele_importe.gd` (`scene`, `longueur`, `fond`, `rotation_degres`, `collision`, `remplace` = nœuds CSG à cacher).
   Blender (portable, non versionné) allège un modèle : `blender -b -P outils/optimiser_modele.py -- entree.gltf sortie.glb 0.1 512`.
+  Décor : `scripts/decor.gd` sème des modèles (palmiers, arbres, buissons, herbes, rochers) sur le sol `sols`
+  d'une île, hors `zones_libres` (x, z, rayon), tirage fixe (`graine`) ; `palmier.tscn` = palmiers Quaternius
+  (`modele_importe.gd` : `par_hauteur`, `variantes`). Packs : `assets/kenney/{pirate,nature,furniture}-kit`,
+  `assets/quaternius/{pirate-kit,nature-megakit,hommes-modulaires,femmes-modulaires}` (Nature MegaKit incomplet : 36/115).
   Kenney (403 aux robots) et Quaternius (Google Drive) : Momo envoie les packs en ZIP complets, Claude les décompresse dans `assets/kenney/<pack>/` ou `assets/quaternius/<pack>/`.
 
 ## Enchaînement des quêtes
