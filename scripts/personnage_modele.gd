@@ -31,6 +31,23 @@ const PARTIES := ["Body", "Legs", "Feet", "Head"]
 ## Parties du personnage à cacher (ex. « Mage_Hat »).
 @export var parties_cachees: PackedStringArray = []
 @export var teinte := Color.WHITE
+## Tenue Quaternius « pack/Base[,Jambes,Pieds,Tête] » (ex. « hommes/Beach,Adventurer »).
+## Remplace automatiquement les anciens modèles KayKit (voir KAYKIT_VERS_TENUES).
+@export var tenue := ""
+
+const DOSSIER_QUATERNIUS := "res://assets/quaternius/"
+const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
+## Ancien modèle KayKit → tenues possibles (choisie selon le chemin du nœud).
+const KAYKIT_VERS_TENUES := {
+	"Knight": ["hommes/Adventurer", "hommes/Farmer,Adventurer", "hommes/Casual_2,Farmer,Farmer"],
+	"Mage": ["femmes/Medieval", "femmes/Casual", "femmes/Adventurer", "femmes/Formal,Medieval,Medieval"],
+	"Rogue": ["hommes/Beach,Farmer,Farmer", "femmes/Adventurer", "hommes/Casual_2,Adventurer,Adventurer"],
+	"Barbarian": ["hommes/Beach,Adventurer,Adventurer", "hommes/Farmer,Adventurer,Adventurer,Adventurer",
+		"hommes/Adventurer,Beach,Farmer", "hommes/Beach,Farmer,Farmer,Adventurer"],
+}
+## Accessoire KayKit tenu en main → arme du pack pirate.
+const ARMES_KAYKIT := {"1H_Axe": "Weapon_Axe", "2H_Axe": "Weapon_DoubleAxe", "1H_Sword": "Weapon_Cutlass",
+	"2H_Sword": "Weapon_Sword_2", "Dagger": "Weapon_Dagger", "1H_Crossbow": "Weapon_Pistol"}
 
 var modele: Node3D
 var animations: AnimationPlayer
@@ -47,6 +64,21 @@ func _ready() -> void:
 
 
 func charger(scene: PackedScene) -> void:
+	var parties_tenue: PackedStringArray = []
+	var arme := ""
+	if tenue != "" or scene.resource_path.begins_with("res://assets/personnages/"):
+		var t := tenue
+		if t == "":
+			var possibles: Array = KAYKIT_VERS_TENUES.get(scene.resource_path.get_file().get_basename(), ["hommes/Farmer"])
+			var h: int = str(get_path()).hash() if is_inside_tree() else randi()
+			t = possibles[absi(h) % possibles.size()]
+		var dossier := DOSSIER_QUATERNIUS + t.get_slice("/", 0) + "-modulaires/"
+		parties_tenue = t.get_slice("/", 1).split(",")
+		for i in parties_tenue.size():
+			parties_tenue[i] = dossier + parties_tenue[i].strip_edges() + ".gltf"
+		scene = load(parties_tenue[0])
+		for a in accessoires_visibles:
+			arme = ARMES_KAYKIT.get(a, arme)
 	scene_modele = scene
 	modele = scene.instantiate()
 	modele.scale = Vector3.ONE * echelle
@@ -64,6 +96,11 @@ func charger(scene: PackedScene) -> void:
 				animations.get_animation(nom).loop_mode = Animation.LOOP_LINEAR
 		animations.animation_finished.connect(func(nom): animation_terminee.emit(String(nom)))
 	_trier_accessoires()
+	for i in range(1, parties_tenue.size()):
+		if parties_tenue[i].get_file() != ".gltf":
+			porter(["Body", "Legs", "Feet", "Head"][i], load(parties_tenue[i]))
+	if arme != "":
+		tenir(load(DOSSIER_ARMES + arme + ".gltf"), 1.0 if arme == "Weapon_DoubleAxe" else 0.8)
 	if teinte != Color.WHITE:
 		teindre(teinte)
 	jouer("Idle")
@@ -248,11 +285,21 @@ func tenir(scene: PackedScene, longueur := 0.8) -> void:
 		ancien.queue_free()
 	if scene == null:
 		return
+	tenir_objet(scene.instantiate(), longueur)
+
+
+## Comme tenir(), avec un objet déjà construit (ex. bâton fait en code).
+func tenir_objet(objet: Node3D, longueur := 0.8) -> void:
+	if not modulaire:
+		return
+	if squelette.has_node("MainDroite"):
+		var ancien := squelette.get_node("MainDroite")
+		squelette.remove_child(ancien)
+		ancien.queue_free()
 	var attache := BoneAttachment3D.new()
 	attache.name = "MainDroite"
 	attache.bone_name = "Wrist.R"
 	squelette.add_child(attache)
-	var objet: Node3D = scene.instantiate()
 	attache.add_child(objet)
 	var boite := AABB()
 	var premier := true

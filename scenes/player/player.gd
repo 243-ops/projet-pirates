@@ -95,31 +95,14 @@ func soigner_de(montant: int) -> void:
 	GameState.vie_change.emit(vie, vie_max())
 
 
-## Personnage Quaternius : chaque emplacement change vraiment la partie du corps.
+## Personnage Quaternius : chaque objet équipé se voit (voir scripts/habillage.gd).
 func _appliquer_tenue_modulaire(e: Dictionary) -> void:
-	for emplacement in ["torse", "jambes", "pieds"]:
-		var infos := Objets.infos(e.get(emplacement, ""))
-		var niveau: int = clampi(infos.get("niveau", 0), 0, 5)
-		var partie: String = {"torse": "Body", "jambes": "Legs", "pieds": "Feet"}[emplacement]
-		modele.porter(partie, load(DOSSIER_TENUES + TENUES_QUATERNIUS[niveau] + ".gltf"))
-	modele.teindre(Objets.infos(e.get("torse", "")).get("couleur", Color(0.85, 0.75, 0.65)))
-	var arme := Objets.infos(e.get("arme", ""))
-	var niveau_arme: int = clampi(arme.get("niveau", -1), -1, 5)
-	var nom_arme: String = ARMES_QUATERNIUS[niveau_arme] if niveau_arme >= 0 else ""
-	modele.tenir(null if nom_arme == "" else load("res://assets/quaternius/pirate-kit/" + nom_arme + ".gltf"), 0.9)
+	Habillage.appliquer(modele, e, Objets)
 	modele._trier_accessoires()
-	var tete := Objets.infos(e.get("tete", ""))
-	if tete.is_empty():
-		modele.retirer_chapeau()
-	else:
-		modele.ajouter_chapeau((tete["couleur"] as Color).darkened(0.55))
 	GameState.vie_change.emit(vie, vie_max())
 
 
-## Tenues Quaternius portées selon le niveau de l'objet (0 à 5) de chaque emplacement.
-const TENUES_QUATERNIUS := ["Beach", "Farmer", "Farmer", "Adventurer", "Adventurer", "King"]
-const DOSSIER_TENUES := "res://assets/quaternius/hommes-modulaires/"
-const ARMES_QUATERNIUS := ["", "Weapon_Dagger", "Weapon_Cutlass", "Weapon_Cutlass", "Weapon_Sword_1", "Weapon_Sword_2"]
+const Habillage := preload("res://scripts/habillage.gd")
 
 
 ## La tenue se voit : couleur du haut, chapeau, cape, arme à la main.

@@ -60,6 +60,7 @@ material = ExtResource("mat_bois")
 transform = Transform3D(0.921061, 0, 0.389418, 0, 1, 0, -0.389418, 0, 0.921061, 1, 1, 0)
 script = ExtResource("4_recrue")
 nom = "Yvon le naufragé"
+tenue = "hommes/Beach"
 id_membre = "timonier"
 prix = 0
 animation_repos = "Sit_Floor_Idle"

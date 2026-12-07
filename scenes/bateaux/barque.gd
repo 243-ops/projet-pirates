@@ -183,6 +183,7 @@ func _placer_equipage() -> void:
 		marin.echelle = 0.75
 		marin.parties_cachees = PackedStringArray(infos["parties_cachees"])
 		marin.teinte = infos["teinte"]
+		marin.tenue = infos.get("tenue", "")
 		marin.scene_modele = load(Equipage.chemin_modele(GameState.equipage[i]))
 		# Les marins regardent vers l'avant du bateau.
 		marin.rotation.y = PI

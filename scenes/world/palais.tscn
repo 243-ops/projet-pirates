@@ -78,6 +78,7 @@ material = SubResource("Matiere_pierre")
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.4, -3.7)
 script = ExtResource("3_reine")
 nom = "La reine Ysaline"
+tenue = "femmes/Formal"
 hauteur_nom = 2.6
 modele_3d = ExtResource("4_mage")
 teinte = Color(0.95, 0.85, 1, 1)
@@ -87,11 +88,13 @@ chapeau_de_pirate = false
 [node name="Garde1" parent="." instance=ExtResource("2_pnj")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.2, 0.06, 3.8)
 nom = "Garde royal"
+tenue = "hommes/King,Adventurer,Adventurer,Adventurer"
 lignes = PackedStringArray("Silence dans la salle du trône !", "La reine collectionne les fruits rares. Ils coûtent une fortune.")
 teinte = Color(0.8, 0.85, 1, 1)
 
 [node name="Garde2" parent="." instance=ExtResource("2_pnj")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.2, 0.06, 3.8)
 nom = "Garde royal"
+tenue = "hommes/King,Adventurer,Adventurer,Adventurer"
 lignes = PackedStringArray("Silence dans la salle du trône !", "La reine collectionne les fruits rares. Ils coûtent une fortune.")
 teinte = Color(0.8, 0.85, 1, 1)

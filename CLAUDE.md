@@ -21,7 +21,8 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Île (plage, colline praticable, palmiers, ponton), océan à vagues (shader).
 - Joueur : personnage Quaternius modulaire (`hommes-modulaires/Adventurer.gltf`) : `personnage_modele.gd` traduit
   les animations KayKit (`ALIAS`), `porter(partie, scene)` change Body/Legs/Feet/Head, `tenir()` met une arme en main ;
-  `player.gd` `TENUES_QUATERNIUS` (niveau 0-5 → tenue) et `ARMES_QUATERNIUS`. Chapeau de pirate, ZQSD/caméra souris, course, saut,
+  `scripts/habillage.gd` rend visible chaque objet équipé (parties Quaternius par niveau pour torse/jambes/pieds,
+  chapeaux, gants, capes, bijoux, bâton/gourdin faits en code, armes du pack pirate ; couleurs par niveau sauf objet teint). Chapeau de pirate, ZQSD/caméra souris, course, saut,
   vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 6).
 - `scripts/personnage_modele.gd` : composant réutilisable pour afficher un modèle KayKit,
   jouer ses animations, cacher ses accessoires, le teindre, lui ajouter un chapeau.
@@ -31,8 +32,9 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - `scenes/ui/hud.tscn` : interface (vie, or, quête, messages, invite « E : … », boîte de dialogue),
   branchée uniquement sur les signaux de GameState.
 - `scenes/pnj/pnj.tscn` : habitant générique (groupe « interactif »), modèle/parties cachées/teinte
-  réglables dans l'inspecteur ; signaux `va_parler` (remplir `lignes` juste avant) et `dialogue_termine`.
-- `scenes/ennemis/bandit.tscn` : Barbarian teinté à la hache, repère et poursuit le joueur, barre de vie.
+  réglables dans l'inspecteur ; `tenue` Quaternius « hommes/Beach,Adventurer » (base, jambes, pieds, tête) ;
+  les anciens modèles KayKit sont convertis tout seuls (`personnage_modele.gd` `KAYKIT_VERS_TENUES`, `ARMES_KAYKIT`) ; signaux `va_parler` (remplir `lignes` juste avant) et `dialogue_termine`.
+- `scenes/ennemis/bandit.tscn` : bandit Quaternius (tenue tirée au hasard) à la hache, repère et poursuit le joueur, barre de vie.
 - `scenes/missions/entrainement.tscn` (terrain au sud-est, autour de (30, 1, 24)) : Maître Gaspard,
   cibles puis bandits apparaissent sur des `Marker3D`, récompense 100 or + `GameState.debloquer_bateau()`.
 - Île agrandie : plage de rayon 60, ponton à z = 64.

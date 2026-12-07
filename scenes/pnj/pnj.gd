@@ -22,6 +22,8 @@ signal dialogue_termine(pnj: Node3D)
 ## Accessoires tenus en main à montrer (ex. « 1H_Axe »).
 @export var accessoires_visibles: PackedStringArray = []
 @export var teinte := Color.WHITE
+## Tenue Quaternius « hommes/Farmer » ou « femmes/Medieval,Adventurer » (vide = automatique).
+@export var tenue := ""
 @export var chapeau_de_pirate := false
 
 var interlocuteur: Node3D = null
@@ -37,6 +39,7 @@ func _ready() -> void:
 	modele.parties_cachees = parties_cachees
 	modele.accessoires_visibles = accessoires_visibles
 	modele.teinte = teinte
+	modele.tenue = tenue
 	modele.charger(modele_3d)
 	if chapeau_de_pirate:
 		modele.ajouter_chapeau()

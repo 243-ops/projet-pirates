@@ -229,6 +229,7 @@ condition = "recif_bandits_vaincus"
 lignes_condition = PackedStringArray("Chut ! Les bandits m'ont attaché à ce poteau…", "Débarrasse-nous d'eux d'abord, et je te revaudrai ça !")
 presentation = PackedStringArray("Merci, merci ! Je suis Pépin, charpentier de marine.", "Les bandits m'avaient capturé pour réparer leur navire.")
 nom = "Pépin le charpentier"
+tenue = "hommes/Farmer,Beach,Beach"
 animation_repos = "Sit_Floor_Idle"
 hauteur_nom = 1.8
 modele_3d = ExtResource("7_barbare")

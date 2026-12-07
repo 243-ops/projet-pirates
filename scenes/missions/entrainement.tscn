@@ -50,6 +50,7 @@ outline_size = 6
 [node name="Instructeur" parent="." instance=ExtResource("2_pnj")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6, 0, 6)
 nom = "Maître Gaspard"
+tenue = "hommes/Adventurer,King,King"
 lignes = PackedStringArray()
 distance_interaction = 3.5
 modele_3d = ExtResource("3_barbarian")
