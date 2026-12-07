@@ -33,11 +33,13 @@ script = ExtResource("1_ile")
 rayon = 11.0
 nom_ile = "Îlot du Naufragé"
 
-[node name="Plage" type="CSGCylinder3D" parent="."]
+[node name="Plage" type="CSGPolygon3D" parent="."]
 use_collision = true
-radius = 11.0
-height = 2.0
-sides = 24
+polygon = PackedVector2Array(0, -3, 16, -3, 16, -0.9, 11, 0.0, 8, 1.0, 0, 1.0)
+mode = 1
+spin_degrees = 360.0
+spin_sides = 32
+smooth_faces = true
 material = ExtResource("mat_sable")
 
 [node name="Palmier" parent="." instance=ExtResource("2_palmier")]

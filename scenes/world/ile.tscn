@@ -96,11 +96,13 @@ script = ExtResource("2_ile")
 nom_ile = "Île du Départ"
 a_un_ponton = true
 
-[node name="Plage" type="CSGCylinder3D" parent="."]
+[node name="Plage" type="CSGPolygon3D" parent="."]
 use_collision = true
-radius = 60.0
-height = 2.0
-sides = 72
+polygon = PackedVector2Array(0, -3, 65, -3, 65, -0.9, 60, 0.0, 54, 1.0, 0, 1.0)
+mode = 1
+spin_degrees = 360.0
+spin_sides = 96
+smooth_faces = true
 material = ExtResource("mat_sable")
 
 [node name="Colline" type="CSGSphere3D" parent="."]
