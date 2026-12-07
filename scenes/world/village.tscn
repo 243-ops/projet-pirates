@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Material" path="res://assets/materiaux/paves.tres" id="mat_paves"]
+
 [ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]
 [ext_resource type="Material" path="res://assets/materiaux/roche.tres" id="mat_roche"]
 [ext_resource type="PackedScene" path="res://scenes/world/maison.tscn" id="1_maison"]
@@ -23,7 +25,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
 radius = 7.0
 height = 0.04
 sides = 32
-material = SubResource("Matiere_place")
+material = ExtResource("mat_paves")
 
 [node name="Puits" type="CSGCylinder3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)

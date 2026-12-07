@@ -120,6 +120,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Village MegaKit (murs 2 m, porte au milieu de +Z, toit `Roof_RoundTiles_LxP`, pignons) ; les CSG cachés gardent les collisions.
   Bateaux : `barque.gd` `NIVEAUX[n]["habillage"]` = [modèle, longueur, rotation, fond] (barque Quaternius Ship_Small,
   sloop/brick/frégate Kenney ship-pirate-*) ; navire bandit = Quaternius Ship_Large. Éclairage : SSAO, glow, brume légère.
+  Plages = `CSGPolygon3D` en rotation (pente douce sous l’eau) ; pavés `assets/materiaux/paves.tres` (rue, places).
   Kenney (403 aux robots) et Quaternius (Google Drive) : Momo envoie les packs en ZIP complets, Claude les décompresse dans `assets/kenney/<pack>/` ou `assets/quaternius/<pack>/`.
 
 ## Enchaînement des quêtes
