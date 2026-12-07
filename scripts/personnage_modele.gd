@@ -1,5 +1,8 @@
 extends Node3D
-## Affiche un personnage KayKit (fichier .glb) et joue ses animations.
+## Affiche un personnage KayKit (fichier .glb) ou Quaternius modulaire (.gltf) et joue ses animations.
+## Les noms d'animations KayKit sont traduits pour les modèles Quaternius (voir ALIAS).
+## Quaternius : toutes les tenues partagent le même squelette, on peut donc changer
+## le buste, les jambes, les pieds ou la tête séparément (voir porter()).
 ## Sert au joueur, aux ennemis et aux habitants.
 
 signal animation_terminee(nom: String)
@@ -7,8 +10,19 @@ signal animation_terminee(nom: String)
 const EN_BOUCLE := [
 	"Idle", "Unarmed_Idle", "2H_Melee_Idle", "Walking_A", "Walking_B", "Walking_C",
 	"Running_A", "Running_B", "Jump_Idle", "Sit_Floor_Idle", "Sit_Chair_Idle",
-	"Blocking", "Spellcasting", "Lie_Idle",
+	"Blocking", "Spellcasting", "Lie_Idle", "Run", "Walk", "Idle_Sword", "Idle_Neutral",
 ]
+## Animation KayKit → animation Quaternius (Ultimate Modular Men/Women).
+const ALIAS := {
+	"Running_A": "Run", "Running_B": "Run", "Walking_A": "Walk", "Walking_B": "Walk", "Walking_C": "Walk",
+	"Jump_Idle": "Idle", "Unarmed_Idle": "Idle", "2H_Melee_Idle": "Idle_Sword", "Blocking": "Idle_Sword",
+	"Spellcast_Shoot": "Punch_Right", "Spellcasting": "Idle_Neutral", "Hit_A": "HitRecieve", "Hit_B": "HitRecieve_2",
+	"Death_A": "Death", "Death_B": "Death", "Cheer": "Wave", "Dodge_Forward": "Roll", "Interact": "Interact",
+	"Unarmed_Melee_Attack_Punch_A": "Punch_Left", "Unarmed_Melee_Attack_Punch_B": "Punch_Right",
+	"Sit_Floor_Idle": "Idle", "Sit_Chair_Idle": "Idle", "Lie_Idle": "Death",
+}
+## Parties échangeables d'un modèle Quaternius (« Legs » s'appelle parfois « Pants »).
+const PARTIES := ["Body", "Legs", "Feet", "Head"]
 
 @export var scene_modele: PackedScene
 @export var echelle := 0.85
@@ -22,6 +36,9 @@ var modele: Node3D
 var animations: AnimationPlayer
 var squelette: Skeleton3D
 var animation_actuelle := ""
+## Vrai pour un modèle Quaternius modulaire (os « Hips »), faux pour KayKit.
+var modulaire := false
+static var _cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -37,6 +54,10 @@ func charger(scene: PackedScene) -> void:
 	add_child(modele)
 	animations = modele.find_child("AnimationPlayer", true, false)
 	squelette = modele.find_child("Skeleton3D", true, false)
+	modulaire = squelette != null and squelette.find_bone("Hips") >= 0
+	if modulaire:
+		# Les modèles Quaternius sont déjà à taille humaine (1,85 m).
+		modele.scale = Vector3.ONE * echelle / 0.85
 	if animations:
 		for nom in EN_BOUCLE:
 			if animations.has_animation(nom):
@@ -48,7 +69,17 @@ func charger(scene: PackedScene) -> void:
 	jouer("Idle")
 
 
+func _traduire(nom: String) -> String:
+	if animations and not animations.has_animation(nom):
+		if ALIAS.has(nom):
+			return ALIAS[nom]
+		if nom.contains("Melee_Attack") or nom.contains("Slice") or nom.contains("Chop") or nom.contains("Stab"):
+			return "Sword_Slash"
+	return nom
+
+
 func jouer(nom: String, vitesse := 1.0, fondu := 0.2) -> void:
+	nom = _traduire(nom)
 	if animations == null or not animations.has_animation(nom):
 		return
 	if nom == animation_actuelle and animations.is_playing():
@@ -61,6 +92,7 @@ func jouer(nom: String, vitesse := 1.0, fondu := 0.2) -> void:
 
 ## Joue une animation une seule fois, même si c'est déjà celle en cours.
 func jouer_action(nom: String, vitesse := 1.0) -> void:
+	nom = _traduire(nom)
 	if animations == null or not animations.has_animation(nom):
 		return
 	animations.play(nom, 0.1)
@@ -71,6 +103,9 @@ func jouer_action(nom: String, vitesse := 1.0) -> void:
 
 func teindre(couleur: Color) -> void:
 	teinte = couleur
+	if modulaire:
+		_teindre_buste(couleur)
+		return
 	for maillage in _parties_du_corps():
 		var matiere: Material = maillage.mesh.surface_get_material(0)
 		if matiere is StandardMaterial3D:
@@ -83,9 +118,11 @@ func teindre(couleur: Color) -> void:
 func ajouter_chapeau(couleur := Color(0.1, 0.07, 0.05)) -> void:
 	if squelette == null:
 		return
-	var os_tete := squelette.find_bone("head")
+	var nom_os := "Head" if modulaire else "head"
+	var os_tete := squelette.find_bone(nom_os)
 	if os_tete < 0:
 		return
+	var k := 0.36 if modulaire else 1.0
 	var haut_tete := 2.15
 	for maillage in _parties_du_corps():
 		if maillage.name.ends_with("_Head"):
@@ -94,7 +131,7 @@ func ajouter_chapeau(couleur := Color(0.1, 0.07, 0.05)) -> void:
 	retirer_chapeau()
 	var attache := BoneAttachment3D.new()
 	attache.name = "Chapeau"
-	attache.bone_name = "head"
+	attache.bone_name = nom_os
 	squelette.add_child(attache)
 	var matiere := StandardMaterial3D.new()
 	matiere.albedo_color = couleur
@@ -105,7 +142,8 @@ func ajouter_chapeau(couleur := Color(0.1, 0.07, 0.05)) -> void:
 	maillage_bord.height = 0.06
 	bord.mesh = maillage_bord
 	bord.material_override = matiere
-	bord.position.y = haut_tete - squelette.get_bone_global_rest(os_tete).origin.y - 0.2
+	bord.position.y = haut_tete - squelette.get_bone_global_rest(os_tete).origin.y - 0.2 * k
+	bord.scale = Vector3.ONE * k
 	attache.add_child(bord)
 	var calotte := MeshInstance3D.new()
 	var maillage_calotte := CylinderMesh.new()
@@ -126,6 +164,14 @@ func retirer_chapeau() -> void:
 
 
 func _trier_accessoires() -> void:
+	if modulaire:
+		for maillage in modele.find_children("*", "MeshInstance3D", true, false):
+			var nom := String(maillage.name)
+			if _partie_de(nom) != "":
+				maillage.visible = not parties_cachees.has(nom)
+			elif maillage.get_parent() == squelette:
+				maillage.visible = accessoires_visibles.has(nom)
+		return
 	var prefixe := String(modele.name) + "_"
 	for maillage in modele.find_children("*", "MeshInstance3D", true, false):
 		var nom := String(maillage.name)
@@ -136,9 +182,85 @@ func _trier_accessoires() -> void:
 
 
 func _parties_du_corps() -> Array:
+	if modulaire:
+		return squelette.get_children().filter(func(n): return n is MeshInstance3D and _partie_de(String(n.name)) != "")
 	var resultat := []
 	var prefixe := String(modele.name) + "_"
 	for maillage in modele.find_children("*", "MeshInstance3D", true, false):
 		if String(maillage.name).begins_with(prefixe):
 			resultat.append(maillage)
 	return resultat
+
+
+## « Farmer_Pants » → « Legs », « King_Body » → « Body », sinon "".
+static func _partie_de(nom: String) -> String:
+	var fin := nom.get_slice("_", nom.get_slice_count("_") - 1)
+	if fin == "Pants":
+		return "Legs"
+	return fin if fin in PARTIES else ""
+
+
+## Quaternius : remplace une partie (« Body », « Legs », « Feet », « Head ») par celle
+## d'une autre tenue du même pack (même squelette).
+func porter(partie: String, scene: PackedScene) -> void:
+	if not modulaire or scene == null:
+		return
+	for ancien in squelette.get_children():
+		if ancien is MeshInstance3D and _partie_de(String(ancien.name)) == partie:
+			if ancien.scene_file_path == "" and ancien.has_meta("source") and ancien.get_meta("source") == scene.resource_path:
+				return
+			squelette.remove_child(ancien)
+			ancien.queue_free()
+	var source: Node = scene.instantiate()
+	for m in source.find_children("*", "MeshInstance3D", true, false):
+		if _partie_de(String(m.name)) == partie:
+			m.get_parent().remove_child(m)
+			m.owner = null
+			m.set_meta("source", scene.resource_path)
+			squelette.add_child(m)
+			m.skeleton = NodePath("..")
+	source.free()
+	if teinte != Color.WHITE and partie == "Body":
+		_teindre_buste(teinte)
+
+
+## Teinte les vêtements du buste (pas la peau) : la couleur multiplie celle du tissu.
+func _teindre_buste(couleur: Color) -> void:
+	for maillage in _parties_du_corps():
+		if _partie_de(String(maillage.name)) != "Body":
+			continue
+		for i in maillage.mesh.get_surface_count():
+			var matiere := maillage.mesh.surface_get_material(i) as StandardMaterial3D
+			if matiere == null or matiere.resource_name.to_lower().contains("skin"):
+				continue
+			var copie: StandardMaterial3D = matiere.duplicate()
+			copie.albedo_color = matiere.albedo_color * couleur.lightened(0.25)
+			maillage.set_surface_override_material(i, copie)
+
+
+## Quaternius : met un objet (arme) dans la main droite ; null pour l'enlever.
+func tenir(scene: PackedScene, longueur := 0.8) -> void:
+	if not modulaire:
+		return
+	if squelette.has_node("MainDroite"):
+		var ancien := squelette.get_node("MainDroite")
+		squelette.remove_child(ancien)
+		ancien.queue_free()
+	if scene == null:
+		return
+	var attache := BoneAttachment3D.new()
+	attache.name = "MainDroite"
+	attache.bone_name = "Wrist.R"
+	squelette.add_child(attache)
+	var objet: Node3D = scene.instantiate()
+	attache.add_child(objet)
+	var boite := AABB()
+	var premier := true
+	for mi in objet.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = mi.transform * mi.mesh.get_aabb()
+		boite = b if premier else boite.merge(b)
+		premier = false
+	var taille: float = max(boite.size.x, max(boite.size.y, boite.size.z))
+	if taille > 0.0:
+		objet.scale = Vector3.ONE * (longueur / taille) / modele.scale.x
+	objet.position = Vector3(0, 0.08, 0) / modele.scale.x
