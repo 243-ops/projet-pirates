@@ -110,6 +110,12 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Équipage : 9 membres avec niveaux (`xp_equipage`), `Equipage.total(competence)` ; recrues à la taverne,
   Kaël près de la fontaine, Yvon sur l'Îlot du Naufragé (`ilot.tscn`, (-240, 0, 170)). Conditions :
   `GameState.condition_remplie("drapeau,mission:id")`. Porteurs de fruit = tirs automatiques en mer.
+- Archipel : `scripts/iles.gd` (`MERS`, `ILES` : nom, position, rayon, niveau, mer, thème, description, dangers,
+  matériaux, bandits). Les îles à thème sont construites en code par `scripts/ile_thematique.gd` (créées par `main.gd`) :
+  Mycélia (champignons), Escale des Mille Quais (pilotis, PNJ), Marais des Lanternes, Braisebec (volcan),
+  Dent-de-Givre (glacier), Cimetière des Coques (épaves, coffre 600 or). Bandits plus forts selon le niveau.
+- Carte du monde (touche M) : `scenes/ui/carte.gd` (pause, survol = fiche, clic = objectif) ; elle note les îles
+  visitées (`drapeaux["visite_<id>"]`, message + XP).
 - Palais royal (`palais.tscn`, (-28, 1, -38)) : la reine Ysaline (`reine.gd`) vend un autre fruit 1500 or.
 
 - Visuels : ciel HDRI et textures PBR de Poly Haven (`assets/polyhaven/`, `outils/telecharger_polyhaven.py`),

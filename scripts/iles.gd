@@ -1,0 +1,57 @@
+extends RefCounted
+## Toutes les îles du monde : pour la carte (touche M) et pour construire les îles à thème
+## (scripts/ile_thematique.gd). Positions en mètres dans le monde (nord = -Z).
+
+const MERS := [
+	{"nom": "Mer des Alizés", "centre": Vector2(0, 60), "couleur": Color(0.55, 0.8, 0.95)},
+	{"nom": "Mer des Brumes", "centre": Vector2(-400, -60), "couleur": Color(0.6, 0.7, 0.7)},
+	{"nom": "Mer de Cendre", "centre": Vector2(380, -330), "couleur": Color(0.9, 0.55, 0.4)},
+	{"nom": "Mer de Givre", "centre": Vector2(-120, -420), "couleur": Color(0.85, 0.95, 1.0)},
+	{"nom": "Mer des Naufrages", "centre": Vector2(-360, 330), "couleur": Color(0.55, 0.6, 0.75)},
+]
+
+## theme vide = île déjà construite à la main dans une scène.
+const ILES := {
+	"depart": {"nom": "Île du Départ", "position": Vector2(0, 0), "rayon": 60.0, "niveau": 1,
+		"mer": "Mer des Alizés", "theme": "", "couleur": Color(0.45, 0.75, 0.35),
+		"description": "Ton île natale. Un village de pêcheurs, une rue commerçante, le palais de la reine Ysaline et le port du capitaine Mérou.",
+		"dangers": "Aucun, à part les cibles de Maître Gaspard."},
+	"recif": {"nom": "Récif des Mouettes", "position": Vector2(170, -230), "rayon": 35.0, "niveau": 2,
+		"mer": "Mer des Alizés", "theme": "", "couleur": Color(0.7, 0.7, 0.6),
+		"description": "Un rocher hérissé d'une aiguille de pierre. Des bandits y ont installé leur camp et gardent un coffre.",
+		"dangers": "Camp de bandits, la Murène Noire en patrouille."},
+	"ilot": {"nom": "Îlot du Naufragé", "position": Vector2(-240, 170), "rayon": 11.0, "niveau": 1,
+		"mer": "Mer des Alizés", "theme": "", "couleur": Color(0.9, 0.85, 0.6),
+		"description": "Un minuscule banc de sable avec un palmier. On dit qu'un marin y attend des secours depuis des semaines.",
+		"dangers": "Aucun."},
+	"mycelia": {"nom": "Mycélia", "position": Vector2(380, 60), "rayon": 42.0, "niveau": 2,
+		"mer": "Mer des Alizés", "theme": "champignons", "couleur": Color(0.65, 0.45, 0.8),
+		"description": "Une forêt de champignons géants qui luisent la nuit. Au centre, le Grand Chapeau, plus haut qu'un mât, répand des spores dorées.",
+		"dangers": "Bandits égarés dans les sous-bois.",
+		"materiaux": ["lin", "coton", "plume", "lin"], "bandits": 2},
+	"escale": {"nom": "Escale des Mille Quais", "position": Vector2(60, 410), "rayon": 40.0, "niveau": 2,
+		"mer": "Mer des Alizés", "theme": "pilotis", "couleur": Color(0.85, 0.6, 0.35),
+		"description": "Une cité marchande bâtie sur pilotis. Les quais s'emmêlent autour d'une tour de guet où flottent les pavillons de tous les ports.",
+		"dangers": "Aucun : les armes restent au fourreau sur les quais.",
+		"materiaux": ["soie", "nacre", "coton"], "bandits": 0},
+	"marais": {"nom": "Marais des Lanternes", "position": Vector2(-420, -110), "rayon": 40.0, "niveau": 3,
+		"mer": "Mer des Brumes", "theme": "marais", "couleur": Color(0.35, 0.45, 0.3),
+		"description": "Une île noyée de brume où des lanternes s'allument toutes seules entre les arbres morts. Personne ne sait qui les entretient.",
+		"dangers": "Contrebandiers armés, terrain glissant.",
+		"materiaux": ["ecaille", "cuir", "lin", "perle"], "bandits": 3},
+	"braisebec": {"nom": "Braisebec", "position": Vector2(430, -390), "rayon": 45.0, "niveau": 4,
+		"mer": "Mer de Cendre", "theme": "volcan", "couleur": Color(0.45, 0.25, 0.2),
+		"description": "Un volcan qui fume jour et nuit. Sa roche noire regorge de fer, et sa lave éclaire la mer à des lieues.",
+		"dangers": "Forgerons-pirates très bien armés.",
+		"materiaux": ["fer", "fer", "fer", "perle"], "bandits": 4},
+	"givre": {"nom": "Dent-de-Givre", "position": Vector2(-150, -480), "rayon": 40.0, "niveau": 4,
+		"mer": "Mer de Givre", "theme": "glacier", "couleur": Color(0.85, 0.92, 1.0),
+		"description": "Un glacier perdu dans une mer froide. Des pics de glace bleue y poussent comme des crocs, entre des pins couverts de neige.",
+		"dangers": "Chasseurs de primes réfugiés dans le froid.",
+		"materiaux": ["plume", "nacre", "perle", "soie"], "bandits": 4},
+	"coques": {"nom": "Cimetière des Coques", "position": Vector2(-420, 400), "rayon": 36.0, "niveau": 5,
+		"mer": "Mer des Naufrages", "theme": "epaves", "couleur": Color(0.5, 0.48, 0.45),
+		"description": "Le courant y pousse tous les navires perdus. Des dizaines d'épaves s'entassent sur le sable gris, et leurs cales cachent encore des trésors.",
+		"dangers": "Pilleurs d'épaves redoutables.",
+		"materiaux": ["fer", "soie", "perle", "fil_or"], "bandits": 5},
+}

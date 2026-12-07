@@ -5,7 +5,23 @@ extends Node3D
 
 
 func _ready() -> void:
+	_creer_archipel()
+	add_child(preload("res://scenes/ui/carte.gd").new())
 	_demarrer.call_deferred()
+
+
+## Les îles à thème (scripts/iles.gd) sont construites en code par scripts/ile_thematique.gd.
+func _creer_archipel() -> void:
+	var fiches: Dictionary = preload("res://scripts/iles.gd").ILES
+	for id in fiches:
+		if fiches[id]["theme"] == "":
+			continue
+		var ile := Node3D.new()
+		ile.set_script(preload("res://scripts/ile_thematique.gd"))
+		ile.name = "Ile_" + id
+		ile.set("id", id)
+		ile.position = Vector3(fiches[id]["position"].x, 0.0, fiches[id]["position"].y)
+		add_child(ile)
 
 
 func _demarrer() -> void:
