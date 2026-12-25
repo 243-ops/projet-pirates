@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/plage.gd" id="plage_script"]
+[ext_resource type="Script" path="res://scripts/herbe.gd" id="herbe_script"]
+[ext_resource type="Material" path="res://assets/materiaux/sable_vert.tres" id="mat_vert"]
+
 [ext_resource type="Script" path="res://scripts/decor.gd" id="dec_script"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Short.gltf" id="dec0"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/nature-megakit/Grass_Common_Tall.gltf" id="dec1"]
@@ -33,14 +37,14 @@ script = ExtResource("1_ile")
 rayon = 11.0
 nom_ile = "Îlot du Naufragé"
 
-[node name="Plage" type="CSGPolygon3D" parent="."]
-use_collision = true
-polygon = PackedVector2Array(0, -3, 16, -3, 16, -0.9, 11, 0.0, 8, 1.0, 0, 1.0)
-mode = 1
-spin_degrees = 360.0
-spin_sides = 32
-smooth_faces = true
-material = ExtResource("mat_sable")
+[node name="Plage" type="StaticBody3D" parent="."]
+script = ExtResource("plage_script")
+rayon = 11.0
+criques = 1.6
+largeur_plage = 3.0
+graine = 2
+cotes_droites = Array[Vector2]([])
+matiere = ExtResource("mat_sable")
 
 [node name="Palmier" parent="." instance=ExtResource("2_palmier")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1, -2)

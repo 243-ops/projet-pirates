@@ -1,15 +1,17 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://scenes/world/ocean.gdshader" id="1_ocean"]
+[ext_resource type="Texture2D" path="res://assets/textures/vagues_normale.png" id="3_rides"]
+[ext_resource type="Texture2D" path="res://assets/textures/ecume.png" id="4_ecume"]
+[ext_resource type="Script" path="res://scenes/world/ocean.gd" id="2_script"]
 
 [sub_resource type="ShaderMaterial" id="Matiere_ocean"]
+render_priority = -1
 shader = ExtResource("1_ocean")
-
-[sub_resource type="PlaneMesh" id="Mesh_ocean"]
-material = SubResource("Matiere_ocean")
-size = Vector2(1200, 1200)
-subdivide_width = 240
-subdivide_depth = 240
+shader_parameter/rides = ExtResource("3_rides")
+shader_parameter/bruit = ExtResource("4_ecume")
 
 [node name="Ocean" type="MeshInstance3D"]
-mesh = SubResource("Mesh_ocean")
+material_override = SubResource("Matiere_ocean")
+cast_shadow = 0
+script = ExtResource("2_script")

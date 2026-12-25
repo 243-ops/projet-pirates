@@ -8,6 +8,8 @@ signal coule(navire: Node3D)
 
 const Navigation = preload("res://scripts/navigation.gd")
 const Boulet = preload("res://scripts/boulet.gd")
+const Mer = preload("res://scripts/mer.gd")
+const Embruns = preload("res://scripts/embruns.gd")
 const BarreDeVie3D = preload("res://scripts/barre_de_vie_3d.gd")
 
 enum Etat { PATROUILLE, CHASSE, NAUFRAGE }
@@ -40,6 +42,7 @@ var centre_patrouille := Vector3.ZERO
 var angle_patrouille := 0.0
 var cote_de_rotation := 1.0
 var barre: Node3D
+var embruns: Node3D
 
 
 func _ready() -> void:
@@ -47,9 +50,11 @@ func _ready() -> void:
 	add_to_group("navire")
 	centre_patrouille = global_position
 	global_position = centre_patrouille + Vector3(rayon_patrouille, 0, 0)
+	embruns = Embruns.new()
+	add_child(embruns)
 	barre = BarreDeVie3D.new()
 	barre.largeur = 3.0
-	barre.position.y = 9.0
+	barre.position.y = 13.0
 	add_child(barre)
 	var etiquette := Label3D.new()
 	etiquette.text = nom_navire
@@ -57,7 +62,7 @@ func _ready() -> void:
 	etiquette.outline_size = 12
 	etiquette.modulate = Color(1.0, 0.6, 0.5)
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiquette.position.y = 9.8
+	etiquette.position.y = 13.8
 	add_child(etiquette)
 	if drapeau_coule != "":
 		if GameState.drapeaux.get(drapeau_coule, false):
@@ -85,8 +90,8 @@ func _physics_process(delta: float) -> void:
 	temps += delta
 	if etat == Etat.NAUFRAGE:
 		return
-	position.y = sin(temps * 1.1) * 0.12
-	rotation.z = sin(temps * 0.8) * 0.04
+	Mer.flotter(self, 13.0, 5.0, delta)
+	embruns.regler(vitesse / 8.0, 14.0)
 	recharge = maxf(recharge - delta, 0.0)
 
 	var cible := _chercher_barque()

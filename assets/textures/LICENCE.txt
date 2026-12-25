@@ -1,0 +1,1 @@
+Textures fabriquées par outils/generer_textures.py. Domaine public (CC0).

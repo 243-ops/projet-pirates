@@ -13,6 +13,8 @@ const Equipage = preload("res://scripts/equipage.gd")
 const PersonnageModele = preload("res://scripts/personnage_modele.gd")
 const Equipement = preload("res://scripts/equipement.gd")
 const Effets = preload("res://scripts/effets.gd")
+const Mer = preload("res://scripts/mer.gd")
+const Embruns = preload("res://scripts/embruns.gd")
 const ModeleImporte = preload("res://scripts/modele_importe.gd")
 
 ## Ce qui change d'un bateau à l'autre.
@@ -77,6 +79,7 @@ var pont: Node3D
 var port_de_base: Transform3D
 var recharge_fruits := 0.0
 var soin_accumule := 0.0
+var embruns: Node3D
 
 @onready var pivot_camera: Node3D = $PivotCamera
 @onready var camera: Camera3D = $PivotCamera/SpringArm3D/Camera3D
@@ -86,6 +89,8 @@ func _ready() -> void:
 	add_to_group("navire")
 	add_to_group("barque_joueur")
 	add_to_group("sauvegarde")
+	embruns = Embruns.new()
+	add_child(embruns)
 	port_de_base = global_transform
 	transform_au_port = global_transform
 	_appliquer_niveau()
@@ -245,8 +250,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	# La barque se balance doucement sur les vagues.
 	temps += delta
-	position.y = sin(temps * 1.3) * 0.08
-	rotation.z = sin(temps * 0.9) * 0.03
+	var longueur: float = _infos()["habillage"][1]
+	Mer.flotter(self, longueur, longueur * 0.4, delta)
+	embruns.regler(absf(vitesse) / 12.0 if pilote else 0.0, longueur)
 	recharge_canon = maxf(recharge_canon - delta, 0.0)
 	if pilote == null:
 		return
@@ -257,6 +263,10 @@ func _physics_process(delta: float) -> void:
 	var saisie := Input.get_vector(&"gauche", &"droite", &"avancer", &"reculer")
 	var vitesse_voulue := -saisie.y * (_vitesse_max() if saisie.y < 0.0 else VITESSE_RECUL)
 	vitesse = move_toward(vitesse, vitesse_voulue, ACCELERATION * delta)
+	if vitesse > 1.5:
+		Mer.laisser_trace(global_position - _avant() * float(_infos()["habillage"][1]) * 0.35, clampf(vitesse / 9.0, 0.0, 1.0))
+	# La caméra recule et s'ouvre avec la vitesse.
+	camera.fov = lerpf(camera.fov, 68.0 + 12.0 * clampf(vitesse / 14.0, 0.0, 1.0), 2.0 * delta)
 	# On tourne mieux quand on avance, mais on peut pivoter sur place doucement.
 	var agilite := clampf(absf(vitesse) / 4.0, 0.35, 1.0)
 	rotation.y -= saisie.x * VITESSE_ROTATION * agilite * delta

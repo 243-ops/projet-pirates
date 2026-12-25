@@ -35,38 +35,57 @@
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/navire_hollandais.glb" id="mi_navire"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/tonneau.glb" id="mi_tonneau"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/canon.glb" id="mi_canon"]
-[ext_resource type="Texture2D" path="res://assets/polyhaven/ciels/kloofendal_48d_partly_cloudy_puresky_2k.hdr" id="23_ciel"]
+[ext_resource type="Shader" path="res://scenes/world/ciel.gdshader" id="23_ciel"]
+[ext_resource type="Script" path="res://scripts/cycle_jour.gd" id="24_cycle"]
 
-[sub_resource type="PanoramaSkyMaterial" id="Ciel_materiau"]
-panorama = ExtResource("23_ciel")
+[sub_resource type="FastNoiseLite" id="Bruit_nuages"]
+noise_type = 0
+frequency = 0.008
+fractal_octaves = 5
+
+[sub_resource type="NoiseTexture2D" id="Texture_nuages"]
+width = 1024
+height = 1024
+seamless = true
+noise = SubResource("Bruit_nuages")
+
+[sub_resource type="ShaderMaterial" id="Ciel_materiau"]
+shader = ExtResource("23_ciel")
+shader_parameter/bruit = SubResource("Texture_nuages")
 
 [sub_resource type="Sky" id="Ciel"]
 sky_material = SubResource("Ciel_materiau")
+process_mode = 3
+radiance_size = 3
 
 [sub_resource type="Environment" id="Environnement"]
 background_mode = 2
 sky = SubResource("Ciel")
 ambient_light_source = 3
-ambient_light_energy = 0.8
+ambient_light_sky_contribution = 0.75
+ambient_light_energy = 0.75
 reflected_light_source = 2
 tonemap_mode = 3
+tonemap_exposure = 1.0
 tonemap_white = 6.0
 ssao_enabled = true
-ssao_radius = 1.5
-ssao_intensity = 1.5
+ssao_radius = 1.6
+ssao_intensity = 2.0
 glow_enabled = true
-glow_intensity = 0.4
-glow_bloom = 0.05
+glow_intensity = 0.5
+glow_bloom = 0.04
+glow_hdr_threshold = 1.1
 adjustment_enabled = true
-adjustment_saturation = 1.1
-adjustment_contrast = 1.05
+adjustment_saturation = 1.12
+adjustment_contrast = 1.04
 fog_enabled = true
 fog_mode = 1
 fog_sky_affect = 0.0
 fog_light_color = Color(0.7, 0.82, 0.92, 1)
-fog_density = 0.0012
-fog_depth_begin = 120.0
-fog_depth_end = 600.0
+fog_density = 0.85
+fog_depth_curve = 1.4
+fog_depth_begin = 110.0
+fog_depth_end = 900.0
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -81,6 +100,9 @@ light_energy = 1.1
 shadow_enabled = true
 shadow_blur = 1.5
 directional_shadow_max_distance = 160.0
+
+[node name="CycleJour" type="Node" parent="."]
+script = ExtResource("24_cycle")
 
 [node name="Ocean" parent="." instance=ExtResource("2_ocean")]
 

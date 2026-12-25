@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/modele_importe.gd" id="hab_script"]
-[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Ship_Large.gltf" id="hab_navire"]
+[ext_resource type="PackedScene" path="res://assets/kenney/pirate-kit/ship-pirate-large.glb" id="hab_navire"]
 
 [ext_resource type="Script" path="res://scenes/bateaux/navire_bandit.gd" id="1_navire"]
 
@@ -85,7 +85,7 @@ material = SubResource("Matiere_fer")
 [node name="Habillage" type="Node3D" parent="."]
 script = ExtResource("hab_script")
 scene = ExtResource("hab_navire")
-longueur = 14.0
-fond = -1.2
-rotation_degres = -90.0
+longueur = 15.5
+fond = -1.1
+rotation_degres = 180.0
 remplace = Array[NodePath]([NodePath("../Coque"), NodePath("../Pont"), NodePath("../MatAvant"), NodePath("../MatArriere"), NodePath("../CanonGauche"), NodePath("../CanonDroit")])

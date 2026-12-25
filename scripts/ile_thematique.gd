@@ -21,6 +21,10 @@ var hasard := RandomNumberGenerator.new()
 var sols_decor := PackedStringArray(["Plage", "Colline"])
 
 
+const Plage = preload("res://scripts/plage.gd")
+const Herbe = preload("res://scripts/herbe.gd")
+
+
 func _ready() -> void:
 	fiche = Iles.ILES[id]
 	rayon = fiche["rayon"]
@@ -41,8 +45,14 @@ func _ready() -> void:
 # --- Briques communes ---------------------------------------------------------
 
 func _matiere(chemin: String, teinte: Color) -> Material:
-	var m: StandardMaterial3D = load(chemin).duplicate()
-	m.albedo_color = teinte
+	var m: Material = load(chemin).duplicate()
+	if m is ShaderMaterial:
+		# Le sol des îles (scenes/world/sol.gdshader).
+		if chemin.ends_with("herbe.tres"):
+			teinte = Color(teinte.r * 0.62, teinte.g * 0.74, teinte.b * 0.46)
+		m.set_shader_parameter("teinte", teinte)
+	else:
+		m.albedo_color = teinte
 	return m
 
 
@@ -61,17 +71,13 @@ func _unie(couleur: Color, lumiere := 0.0, alpha := 1.0) -> StandardMaterial3D:
 
 ## Plage en pente douce sous l'eau (comme les autres îles).
 func _plage(matiere: Material) -> void:
-	var plage := CSGPolygon3D.new()
+	var plage: StaticBody3D = Plage.new()
 	plage.name = "Plage"
-	plage.use_collision = true
-	var r := rayon
-	plage.polygon = PackedVector2Array([Vector2(0, -3), Vector2(r + 5, -3), Vector2(r + 5, -0.9),
-		Vector2(r, 0.0), Vector2(r - 5, 1.0), Vector2(0, 1.0)])
-	plage.mode = CSGPolygon3D.MODE_SPIN
-	plage.spin_degrees = 360.0
-	plage.spin_sides = 64
-	plage.smooth_faces = true
-	plage.material = matiere
+	plage.rayon = rayon
+	plage.criques = rayon * 0.16
+	plage.largeur_plage = 6.0
+	plage.graine = hasard.randi() % 50
+	plage.matiere = matiere
 	add_child(plage)
 
 
@@ -87,6 +93,17 @@ func _colline(nom: String, centre: Vector3, rayon_sphere: float, matiere: Materi
 	add_child(colline)
 	if not sols_decor.has(nom):
 		sols_decor.append(nom)
+
+
+## Brins d'herbe sur une colline (mêmes centre et rayon que _colline).
+func _tapis(centre: Vector3, rayon_sphere: float, pied: Color, pointe: Color, densite := 6.0) -> void:
+	var tapis := Herbe.new()
+	tapis.centre_colline = centre
+	tapis.rayon_colline = rayon_sphere
+	tapis.pied = pied
+	tapis.pointe = pointe
+	tapis.densite = densite
+	add_child(tapis)
 
 
 func _modele(chemin: String, position_locale: Vector3, taille: float, par_hauteur := true,
@@ -189,6 +206,7 @@ func _point_au_hasard(r_min: float, r_max: float) -> Vector3:
 func _champignons() -> void:
 	_plage(_matiere("res://assets/materiaux/sable.tres", Color(1.0, 0.95, 0.95)))
 	_colline("Colline", Vector3(0, -24, 0), 32.0, _matiere("res://assets/materiaux/herbe.tres", Color(0.85, 0.75, 1.0)))
+	_tapis(Vector3(0, -24, 0), 32.0, Color(0.16, 0.12, 0.26), Color(0.55, 0.5, 0.78))
 	# Le Grand Chapeau : un champignon plus haut qu'un mât.
 	var pied := CSGCylinder3D.new()
 	pied.radius = 2.4
@@ -293,6 +311,7 @@ func _pilotis() -> void:
 func _marais() -> void:
 	_plage(_matiere("res://assets/materiaux/sable.tres", Color(0.5, 0.48, 0.35)))
 	_colline("Colline", Vector3(-6, -26, 4), 30.0, _matiere("res://assets/materiaux/herbe.tres", Color(0.5, 0.55, 0.38)))
+	_tapis(Vector3(-6, -26, 4), 30.0, Color(0.12, 0.15, 0.06), Color(0.42, 0.44, 0.2))
 	# Mares d'eau sombre.
 	for i in 5:
 		var p := _point_au_hasard(10.0, 30.0)

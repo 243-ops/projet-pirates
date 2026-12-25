@@ -1,0 +1,128 @@
+extends Node3D
+## Tapis de vrais brins d'herbe (MultiMesh) sur les collines et les plaques vertes d'une île.
+## Placé au centre de l'île. Découpé en carrés, cachés au loin, pour rester rapide.
+
+const CARRE := 12.0
+
+## Rayon du plateau où poussent les plaques (0 = seulement sur la colline).
+@export var rayon_vert := 0.0
+## Altitude du plateau.
+@export var plateau := 1.0
+## La colline (sphère) : centre local et rayon ; rayon 0 = pas de colline.
+@export var centre_colline := Vector3.ZERO
+@export var rayon_colline := 0.0
+## Touffes par mètre carré.
+@export var densite := 9.0
+@export var pied := Color(0.13, 0.24, 0.07)
+@export var pointe := Color(0.52, 0.68, 0.24)
+## À laisser libre, en coordonnées globales : (x, z, rayon). Vide : on reprend celles du décor.
+@export var zones_libres: Array[Vector3] = []
+
+var matiere: ShaderMaterial
+
+
+## Même formule que dans scenes/world/sol.gdshader.
+static func verdure(x: float, z: float) -> float:
+	return (sin(x * 0.11 + 1.3 * sin(z * 0.07)) + sin(z * 0.13 + 1.7 * sin(x * 0.09)) + 0.5 * sin(x * 0.31 + z * 0.27)) / 2.5
+
+
+func _ready() -> void:
+	matiere = ShaderMaterial.new()
+	matiere.shader = preload("res://scenes/world/herbe.gdshader")
+	matiere.set_shader_parameter("pied", pied)
+	matiere.set_shader_parameter("pointe", pointe)
+	_semer()
+
+
+func _process(_delta: float) -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur:
+		matiere.set_shader_parameter("joueur", joueur.global_position)
+
+
+func _semer() -> void:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 77
+	var pas := 1.0 / sqrt(densite)
+	var portee := rayon_vert
+	if rayon_colline > 0.0:
+		portee = maxf(portee, Vector2(centre_colline.x, centre_colline.z).length() + rayon_colline)
+	portee = minf(portee, get_parent().get("rayon") - 5.0) if get_parent().get("rayon") != null else portee
+	var carres := {}
+	var n := int(portee / pas)
+	for i in range(-n, n + 1):
+		for j in range(-n, n + 1):
+			var x := (i + hasard.randf_range(-0.6, 0.6)) * pas
+			var z := (j + hasard.randf_range(-0.6, 0.6)) * pas
+			if x * x + z * z > portee * portee:
+				continue
+			var y := plateau
+			var sur_colline := false
+			if rayon_colline > 0.0:
+				var dx := x - centre_colline.x
+				var dz := z - centre_colline.z
+				var reste := rayon_colline * rayon_colline - dx * dx - dz * dz
+				if reste > 0.0 and centre_colline.y + sqrt(reste) > plateau:
+					y = centre_colline.y + sqrt(reste)
+					sur_colline = true
+			var gx := global_position.x + x
+			var gz := global_position.z + z
+			if not sur_colline:
+				var v := verdure(gx, gz) - smoothstep(rayon_vert * 0.72, rayon_vert, sqrt(x * x + z * z)) * 1.6
+				if v < 0.12 or hasard.randf() > v * 3.0:
+					continue
+			if _libre(gx, gz):
+				continue
+			var cle := Vector2i(floori(x / CARRE), floori(z / CARRE))
+			if not carres.has(cle):
+				carres[cle] = []
+			var taille := hasard.randf_range(0.65, 1.25)
+			carres[cle].append(Transform3D(Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3(1.0, taille, 1.0)), Vector3(x, y - 0.03, z)))
+	var touffe := _touffe()
+	for cle in carres:
+		var liste: Array = carres[cle]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = touffe
+		mm.instance_count = liste.size()
+		var milieu := Vector3((cle.x + 0.5) * CARRE, liste[0].origin.y, (cle.y + 0.5) * CARRE)
+		for k in liste.size():
+			var t: Transform3D = liste[k]
+			t.origin -= milieu
+			mm.set_instance_transform(k, t)
+		var m := MultiMeshInstance3D.new()
+		m.multimesh = mm
+		m.material_override = matiere
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.position = milieu
+		m.visibility_range_end = 85.0
+		m.visibility_range_end_margin = 12.0
+		add_child(m)
+
+
+func _libre(x: float, z: float) -> bool:
+	for zone in zones_libres:
+		if (x - zone.x) * (x - zone.x) + (z - zone.y) * (z - zone.y) < zone.z * zone.z:
+			return true
+	return false
+
+
+## Une touffe : six brins courbés de tailles différentes.
+func _touffe() -> ArrayMesh:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in 6:
+		var angle := TAU * b / 6.0 + 0.4 * b
+		var dehors := Vector3(cos(angle), 0, sin(angle))
+		var cote := Vector3(-dehors.z, 0, dehors.x) * 0.034
+		var base := dehors * (0.04 + 0.05 * (b % 3))
+		var h := 0.26 + 0.075 * ((b * 2) % 5)
+		var milieu := base + dehors * 0.05 + Vector3.UP * h * 0.6
+		var bout := base + dehors * 0.19 + Vector3.UP * h
+		var points := [base - cote, base + cote, milieu + cote * 0.7, milieu - cote * 0.7, bout]
+		var hauts := [0.0, 0.0, 0.6, 0.6, 1.0]
+		for k in [0, 1, 2, 0, 2, 3, 3, 2, 4]:
+			outil.set_normal(dehors)
+			outil.set_uv(Vector2(0.5, hauts[k]))
+			outil.add_vertex(points[k])
+	return outil.commit()
