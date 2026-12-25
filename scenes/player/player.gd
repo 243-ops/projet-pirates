@@ -73,6 +73,12 @@ var verrou: Node3D
 ## Petite tolérance pour sauter juste après avoir quitté le bord ou juste avant de toucher le sol.
 var temps_sol := 0.0
 var temps_saut := 0.0
+## Atterrissage et petits gestes d'attente (s'étirer, guetter l'horizon).
+var _temps_pose := 0.0
+## Chez le barbier, on enlève son chapeau.
+var tete_nue := false
+var _attente := 0.0
+var _tour: Tween
 var _en_l_air := false
 var _pas := 0.0
 ## Vrai quand on nage (l'eau dépasse la taille).
@@ -153,7 +159,12 @@ func soigner_de(montant: int) -> void:
 
 ## Personnage Quaternius : chaque objet équipé se voit (voir scripts/habillage.gd).
 func _appliquer_tenue_modulaire(e: Dictionary) -> void:
+	if tete_nue:
+		e = e.duplicate()
+		e.erase("tete")
 	Apparence.appliquer(modele, GameState.apparence, e, Objets)
+	if modele.vivant:
+		modele.vivant.mobile = true
 	modele._trier_accessoires()
 	GameState.vie_change.emit(vie, vie_max())
 
@@ -310,7 +321,10 @@ func _physics_process(delta: float) -> void:
 			Vector2(direction.x, direction.z) * vitesse, (ACCELERATION if is_on_floor() else ACCELERATION_AIR) * delta)
 		velocity.x = a_plat.x
 		velocity.z = a_plat.y
-		corps.rotation.y = lerp_angle(corps.rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
+		var face := direction
+		if is_instance_valid(verrou) and vitesse <= VITESSE_MARCHE * bonus_vitesse:
+			face = verrou.global_position - global_position
+		corps.rotation.y = lerp_angle(corps.rotation.y, atan2(-face.x, -face.z), 10.0 * delta)
 	else:
 		var frein := (ACCELERATION if is_on_floor() else ACCELERATION_AIR * 0.5) * delta
 		var reste := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, frein)
@@ -336,6 +350,7 @@ func _nager(delta: float) -> bool:
 	if mort or (not nage and fond < TIRANT + 0.12) or (nage and (fond < TIRANT - 0.45 or (is_on_floor() and fond < TIRANT - 0.1))):
 		if nage:
 			nage = false
+			_montrer_arme(true)
 			corps.rotation.x = 0.0
 			corps.position.y = 0.0
 		return false
@@ -381,7 +396,8 @@ func _nager(delta: float) -> bool:
 	corps.position.y = lerpf(corps.position.y, 0.95 * allonge, 5.0 * delta)
 	if direction != Vector3.ZERO:
 		corps.rotation.y = lerp_angle(corps.rotation.y, atan2(-direction.x, -direction.z), 6.0 * delta)
-	modele.jouer("Running_A" if allonge > 0.3 else "Walking_A", 0.95 if vite else 0.55)
+	modele.jouer("Nage_Crawl" if allonge > 0.3 else "Nage_Surplace", 1.35 if vite else 0.9, 0.3)
+	_montrer_arme(false)
 	_pas -= delta * (0.4 + allonge)
 	if _pas <= 0.0:
 		_pas = 0.45
@@ -465,12 +481,22 @@ func _laisser_empreinte() -> void:
 	t.tween_property(e, "albedo_mix", 0.0, 4.0)
 
 
+## L'arme disparaît pendant la nage (passée dans le dos).
+func _montrer_arme(oui: bool) -> void:
+	var main: Node3D = modele.squelette.get_node_or_null("MainDroite") if modele.squelette else null
+	if main:
+		main.visible = oui
+
+
 func _atterrissage() -> void:
 	if is_on_floor() and _en_l_air:
 		Effets.poussiere(get_parent(), global_position, 7, 0.45)
 		var a := create_tween()
 		a.tween_property(corps, "scale", Vector3(1.1, 0.86, 1.1), 0.06)
 		a.tween_property(corps, "scale", Vector3.ONE, 0.14)
+		if temps_action <= 0.0 and not mort:
+			modele.jouer_action("Atterrir", 1.1, 0.05)
+			_temps_pose = 0.3
 	_en_l_air = not is_on_floor() and velocity.y < -3.0
 
 
@@ -528,11 +554,51 @@ func _animer(direction: Vector3, vitesse: float) -> void:
 	if en_garde:
 		modele.jouer("Blocking")
 	elif not is_on_floor():
-		modele.jouer("Jump_Idle")
+		_attente = 0.0
+		if velocity.y > -1.0:
+			modele.jouer("Saut_Monte", 1.0, 0.08)
+		else:
+			modele.jouer("Saut_Chute", 1.0, 0.25)
 	elif direction != Vector3.ZERO:
-		modele.jouer("Running_A", 1.15 if vitesse > VITESSE_MARCHE else 0.8)
+		_attente = 0.0
+		_temps_pose = 0.0
+		var v := Vector2(velocity.x, velocity.z).length()
+		var allure := _allure(direction, vitesse)
+		if v < 2.6 and allure == "Run":
+			modele.jouer("Walk", clampf(v / 1.7, 0.6, 1.6))
+		else:
+			modele.jouer(allure, clampf(0.28 + v * 0.087, 0.5, 1.35))
 	else:
-		modele.jouer("Idle")
+		_au_repos()
+
+
+## Course de face, ou de côté et à reculons quand on suit un ennemi des yeux.
+func _allure(direction: Vector3, vitesse: float) -> String:
+	if verrou == null or vitesse > VITESSE_MARCHE * 1.3:
+		return "Run"
+	var local: Vector3 = corps.global_basis.inverse() * direction
+	if absf(local.x) > absf(local.z):
+		return "Run_Right" if local.x > 0.0 else "Run_Left"
+	return "Run" if local.z < 0.0 else "Run_Back"
+
+
+func _au_repos() -> void:
+	var delta := get_physics_process_delta_time()
+	if _temps_pose > 0.0:
+		_temps_pose -= delta
+		return
+	if _ennemi_proche(11.0):
+		_attente = 0.0
+		modele.jouer("Idle_Sword" if GameState.equipes.has("arme") else "Idle", 1.0, 0.3)
+		return
+	_attente = 0.0 if GameState.en_dialogue else _attente + delta
+	if _attente > 9.0:
+		_attente = -4.0
+		var geste: String = ["Guette", "Etire"].pick_random()
+		modele.jouer_action(geste, 1.0, 0.3)
+		_temps_pose = modele.animations.get_animation(geste).length if modele.animations.has_animation(geste) else 0.0
+		return
+	modele.jouer("Idle", 1.0, 0.3)
 
 
 func _chercher_interaction() -> void:
@@ -575,14 +641,27 @@ func _tirer_pouvoir(retenu := -1.0) -> void:
 	if point_vise.distance_to(depart) > 2.0:
 		direction = (point_vise - depart).normalized()
 	var a_plat := Vector3(direction.x, 0.0, direction.z)
+	var en_courant := false
 	if a_plat.length() > 0.01:
-		corps.rotation.y = atan2(-a_plat.x, -a_plat.z)
-	modele.jouer_action("Spellcast_Shoot", 1.6)
+		# En courant, seul le buste se tourne : les jambes gardent leur direction.
+		var cap := atan2(-a_plat.x, -a_plat.z)
+		var ecart := angle_difference(corps.rotation.y, cap)
+		if modele.vivant and is_on_floor() and Vector2(velocity.x, velocity.z).length() > 2.0 and absf(ecart) < 1.35:
+			modele.vivant.torsion = ecart
+			en_courant = true
+		else:
+			corps.rotation.y = cap
+	if en_courant:
+		modele.vivant.jouer_haut("Lance_Pouvoir", 1.3)
+	else:
+		if modele.vivant:
+			modele.vivant.lacher_haut()
+		modele.jouer_action("Lance_Pouvoir", 1.3, 0.05)
 	Effets.eclair(get_parent(), depart + direction, pouvoir.couleur, 3.0, 7.0, 0.18)
 	Effets.bouffee(get_parent(), depart + direction * 0.9, Color(pouvoir.couleur * 1.4, 0.9), 8, 0.45, 0.25, 4.0, Vector3.ZERO, true, direction, 40.0)
 	Sensations.secouer(0.16 + 0.4 * maxf(retenu, 0.0))
 	Sons.jouer("tir", global_position, -6.0)
-	temps_action = 0.4
+	temps_action = 0.0 if en_courant else 0.4
 	var multiplicateur := (1.0 + GameState.stat("degats_pouvoir")) * GameState.bonus_combat()
 	if technique_active >= 0:
 		multiplicateur *= Pouvoir.BONUS_TECHNIQUE + 0.05 * niveau_maitrise(technique_active)
@@ -621,10 +700,15 @@ func _point_au_sol(point: Vector3, portee: float) -> Vector3:
 func _gerer_charge(delta: float) -> void:
 	_boule_charge.visible = charge >= 0.0
 	if charge < 0.0:
+		if modele.vivant:
+			modele.vivant.lacher_haut()
 		return
 	if mort or GameState.en_dialogue or pouvoir == null:
 		charge = -1.0
 		return
+	if modele.vivant:
+		modele.vivant.torsion = 0.0
+		modele.vivant.tenir_haut("Charge")
 	var avant := charge
 	charge = minf(charge + delta / DUREE_CHARGE, 1.0)
 	_boule_charge.position = Vector3(0, 1.3, 0) - corps.basis.z * 0.9
@@ -673,8 +757,8 @@ func declencher_deferlante() -> void:
 		return
 	deferlante = 0.0
 	deferlante_active = DUREE_DEFERLANTE
-	modele.jouer_action("Cheer", 1.4)
-	temps_action = 0.5
+	modele.jouer_action("Deferlante", 1.6)
+	temps_action = 0.55
 	recharge_pouvoir = 0.0
 	Effets.explosion(get_parent(), global_position + Vector3.UP, pouvoir.couleur, 5.0)
 	Effets.onde(get_parent(), global_position + Vector3.UP * 0.3, pouvoir.couleur, 9.0, 0.6)
@@ -920,6 +1004,7 @@ func charger_sauvegarde(donnees: Dictionary) -> void:
 
 func embarquer(pont: Node3D) -> void:
 	nage = false
+	_montrer_arme(true)
 	corps.position.y = 0.0
 	en_bateau = true
 	velocity = Vector3.ZERO
@@ -1150,7 +1235,15 @@ func attaquer_arme() -> void:
 	if arme.is_empty():
 		modele.jouer_action(["Punch_Right", "Punch_Left", "Kick_Right"][numero], [1.9, 1.9, 1.5][numero])
 	else:
-		modele.jouer_action("Sword_Slash", [2.0, 2.2, 1.5][numero])
+		modele.jouer_action("Sabre_%d" % (numero + 1), 1.0, 0.03)
+		if numero == 2:
+			# Le troisième coup est circulaire : tout le corps fait un tour.
+			if _tour:
+				_tour.kill()
+			modele.rotation.y = 0.0
+			_tour = create_tween()
+			_tour.tween_property(modele, "rotation:y", TAU, 0.4).set_delay(0.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_tour.tween_callback(func(): modele.rotation.y = 0.0)
 	Sons.jouer("hache", global_position, -6.0)
 	# Juste après une garde ou une esquive : contre-attaque.
 	var riposte := contre > 0.0

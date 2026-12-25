@@ -184,6 +184,13 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Lanternois, Cendreux, Givrins, Mycéliens, Corallins, Aigrettes) avec avantage (`stats`), `HABITANTS` (nom → peuple), `BANDITS` (par thème).
   Silhouette féminine : `Habillage.PARTIES_FEMMES`.
 
+- Animations : `scripts/animations_pirate.gd` = 27 mouvements écrits en code (poses en degrés, jambes posées au sol par calcul du genou),
+  ajoutés à chaque modèle Quaternius modulaire : `modele.jouer("Nage_Crawl")`. En ajouter un = une entrée dans `_clips()` (+ `BOUCLES`).
+  `scripts/vivant.gd` (`modele.vivant`, null pour KayKit et Pirate Kit) : respiration, penché en course, `regarder(noeud)`, gestes du haut du
+  corps en marchant (`jouer_haut`, `tenir_haut`, `torsion`), cape (`cape.gdshader`). Ennemis : `Sabre_Arme`/`Hache_Arme` annoncent le coup.
+- Barbier « Au Fil du Rasoir » (quartier, à la place de MaisonJaune) : `scenes/pnj/barbier.gd` → `main.gd` `ouvrir_barbier()` → écran de
+  création en mode fauteuil (tête, signe, cheveux et `Apparence.TEINTURES`, 40 or). Décor `scenes/world/decor_barbier.gd`.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
@@ -201,7 +208,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd` et `test_apparence.gd` (28, 11, 30, 22, 19 et 21 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd` et `test_animations.gd` (28, 11, 30, 22, 19, 21 et 26 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

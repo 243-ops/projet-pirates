@@ -15,11 +15,11 @@ const EN_BOUCLE := [
 ## Animation KayKit → animation Quaternius (Ultimate Modular Men/Women).
 const ALIAS := {
 	"Running_A": "Run", "Running_B": "Run", "Walking_A": "Walk", "Walking_B": "Walk", "Walking_C": "Walk",
-	"Jump_Idle": "Idle", "Unarmed_Idle": "Idle", "2H_Melee_Idle": "Idle_Sword", "Blocking": "Idle_Sword",
-	"Spellcast_Shoot": "Punch_Right", "Spellcasting": "Idle_Neutral", "Hit_A": "HitRecieve", "Hit_B": "HitRecieve_2",
-	"Death_A": "Death", "Death_B": "Death", "Cheer": "Wave", "Dodge_Forward": "Roll", "Interact": "Interact",
+	"Jump_Idle": "Saut_Chute", "Unarmed_Idle": "Idle", "2H_Melee_Idle": "Idle_Sword", "Blocking": "Garde_Haute",
+	"Spellcast_Shoot": "Lance_Pouvoir", "Spellcasting": "Charge", "Hit_A": "HitRecieve", "Hit_B": "HitRecieve_2",
+	"Death_A": "Death", "Death_B": "Death", "Cheer": "Victoire", "Dodge_Forward": "Roll", "Interact": "Interact",
 	"Unarmed_Melee_Attack_Punch_A": "Punch_Left", "Unarmed_Melee_Attack_Punch_B": "Punch_Right",
-	"Sit_Floor_Idle": "Idle", "Sit_Chair_Idle": "Idle", "Lie_Idle": "Death",
+	"Sit_Floor_Idle": "Assis_Sol", "Sit_Chair_Idle": "Assis", "Lie_Idle": "Death",
 }
 ## Parties échangeables d'un modèle Quaternius (« Legs » s'appelle parfois « Pants »).
 const PARTIES := ["Body", "Legs", "Feet", "Head"]
@@ -49,7 +49,8 @@ const KAYKIT_VERS_TENUES := {
 ## Les personnages du Pirate Kit (squelettes, hommes-requins…) ont d'autres noms d'animations.
 const ALIAS_PIRATE := {"Sword_Slash": "Sword", "HitRecieve": "HitReact", "HitRecieve_2": "HitReact", "Idle_Sword": "Idle",
 	"Idle_Neutral": "Idle", "Idle_Gun_Pointing": "Idle", "Gun_Shoot": "Punch", "Punch_Right": "Punch", "Punch_Left": "Punch",
-	"Kick_Right": "Punch", "Kick_Left": "Punch", "Roll": "Duck"}
+	"Kick_Right": "Punch", "Kick_Left": "Punch", "Roll": "Duck",
+	"Hache_Haute": "Sword", "Sabre_1": "Sword", "Sabre_2": "Sword", "Sabre_3": "Sword", "Victoire": "Wave", "Lance_Pouvoir": "Punch"}
 const ARMES_KAYKIT := {"1H_Axe": "Weapon_Axe", "2H_Axe": "Weapon_DoubleAxe", "1H_Sword": "Weapon_Cutlass",
 	"2H_Sword": "Weapon_Sword_2", "Dagger": "Weapon_Dagger", "1H_Crossbow": "Weapon_Pistol"}
 
@@ -57,6 +58,8 @@ var modele: Node3D
 var animations: AnimationPlayer
 var squelette: Skeleton3D
 var animation_actuelle := ""
+## Respiration, regard, gestes du haut du corps (scripts/vivant.gd) ; null pour les autres modèles.
+var vivant: SkeletonModifier3D
 ## Vrai pour un modèle Quaternius modulaire (os « Hips »), faux pour KayKit.
 var modulaire := false
 ## Vrai pour un personnage du Pirate Kit Quaternius.
@@ -100,6 +103,14 @@ func charger(scene: PackedScene) -> void:
 	if modulaire:
 		# Les modèles Quaternius sont déjà à taille humaine (1,85 m).
 		modele.scale = Vector3.ONE * echelle / 0.85
+	if animations and modulaire and not kit_pirate:
+		preload("res://scripts/animations_pirate.gd").ajouter(animations, squelette)
+		vivant = preload("res://scripts/vivant.gd").new()
+		vivant.name = "Vivant"
+		vivant.animations = animations
+		squelette.add_child(vivant)
+	else:
+		vivant = null
 	if animations:
 		for nom in EN_BOUCLE:
 			if animations.has_animation(nom):
@@ -120,7 +131,8 @@ func _traduire(nom: String) -> String:
 	if animations and not animations.has_animation(nom):
 		nom = ALIAS.get(nom, nom)
 		if kit_pirate:
-			nom = ALIAS_PIRATE.get(nom, nom)
+			# Un mouvement inconnu du Pirate Kit (pose tenue, assis…) devient l'attente.
+			nom = ALIAS_PIRATE.get(nom, nom if animations.has_animation(nom) else "Idle")
 		if animations.has_animation(nom):
 			return nom
 		if nom.contains("Melee_Attack") or nom.contains("Slice") or nom.contains("Chop") or nom.contains("Stab"):
@@ -141,11 +153,11 @@ func jouer(nom: String, vitesse := 1.0, fondu := 0.2) -> void:
 
 
 ## Joue une animation une seule fois, même si c'est déjà celle en cours.
-func jouer_action(nom: String, vitesse := 1.0) -> void:
+func jouer_action(nom: String, vitesse := 1.0, fondu := 0.1) -> void:
 	nom = _traduire(nom)
 	if animations == null or not animations.has_animation(nom):
 		return
-	animations.play(nom, 0.1)
+	animations.play(nom, fondu)
 	animations.speed_scale = vitesse
 	animations.seek(0.0, true)
 	animation_actuelle = nom

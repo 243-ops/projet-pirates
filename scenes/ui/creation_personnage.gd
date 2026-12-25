@@ -11,6 +11,15 @@ const ONGLETS := ["Peuple", "Visage", "Allure"]
 const DORE := Color(1.0, 0.86, 0.55)
 
 var joueur: Node3D
+## Mode « barbier » : le fauteuil où s'asseoir et le prix. Sans fauteuil, c'est la création du pirate.
+var fauteuil: Node3D
+var prix := 0
+var _avant_coupe: Dictionary = {}
+var _place := Vector3.ZERO
+var _bouton_payer: Button
+## Direction de la caméra vue du pirate, et angle qui le met face à elle.
+var _vers_camera := Vector3(0, 0, -1)
+var _de_face := 0.0
 var apparence: Dictionary = {}
 var camera := Camera3D.new()
 var fond := Control.new()
@@ -29,7 +38,8 @@ var parti := false
 
 func _ready() -> void:
 	layer = 61
-	apparence = Apparence.completer(GameState.apparence) if not GameState.apparence.is_empty() else Apparence.au_hasard()
+	apparence = Apparence.completer(GameState.apparence) if fauteuil or not GameState.apparence.is_empty() else Apparence.au_hasard()
+	_avant_coupe = apparence.duplicate()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	add_child(camera)
 	camera.fov = 38.0
@@ -39,15 +49,29 @@ func _ready() -> void:
 	fond.gui_input.connect(_sur_le_fond)
 	add_child(fond)
 	_construire()
-	_choisir_onglet(0)
+	_choisir_onglet(1 if fauteuil else 0)
 	_montrer()
-	boutons_onglets[0].grab_focus()
+	if fauteuil:
+		zoom = 1.0
+		_focalisables()[0].grab_focus()
+	else:
+		boutons_onglets[0].grab_focus()
 	fond.modulate.a = 0.0
 	create_tween().tween_property(fond, "modulate:a", 1.0, 0.5)
 
 
 ## Le jeu est figé : on pose le pirate au sol à la main et on garde ses animations vivantes.
 func _installer_pirate() -> void:
+	if fauteuil:
+		_place = joueur.global_position
+		joueur.tete_nue = true
+		joueur.global_position = fauteuil.global_position
+		joueur.modele.process_mode = Node.PROCESS_MODE_ALWAYS
+		joueur.modele.jouer("Assis")
+		joueur._montrer_arme(false)
+		_vers_camera = fauteuil.global_basis.z.normalized()
+		_de_face = atan2(-_vers_camera.x, -_vers_camera.z)
+		return
 	var espace := joueur.get_world_3d().direct_space_state
 	var rayon := PhysicsRayQueryParameters3D.create(joueur.global_position + Vector3.UP * 0.5, joueur.global_position + Vector3.DOWN * 8.0)
 	rayon.exclude = [joueur.get_rid()]
@@ -76,13 +100,17 @@ func _process(delta: float) -> void:
 	zoom = lerpf(zoom, zoom_voulu, 1.0 - exp(-6.0 * delta))
 	if joueur == null:
 		return
-	joueur.corps.rotation.y = angle
+	joueur.corps.rotation.y = _de_face + (0.0 if fauteuil else angle)
 	# La caméra est au nord du pirate et regarde la mer ; il est décalé vers la droite de l'écran.
 	var taille: float = joueur.modele.scale.y
 	var pied: Vector3 = joueur.global_position
-	var h := lerpf(1.0, 1.66, zoom) * taille
+	var h := (lerpf(1.0, 1.22, zoom) if fauteuil else lerpf(1.0, 1.66, zoom)) * taille
 	var recul := lerpf(3.9, 1.5, zoom)
-	camera.global_position = pied + Vector3(0, h + lerpf(0.25, 0.04, zoom), -recul)
+	if fauteuil:
+		recul = lerpf(2.6, 1.35, zoom)
+	# Dans le fauteuil, c'est la caméra qui tourne autour du client.
+	var vers := _vers_camera.rotated(Vector3.UP, clampf(angle, -1.1, 1.1) if fauteuil else 0.0)
+	camera.global_position = pied + vers * recul + Vector3.UP * (h + lerpf(0.25, 0.04, zoom))
 	camera.look_at(pied + Vector3(0, h, 0))
 	# À droite de l'image : le panneau couvre le tiers gauche, la fiche le bord droit.
 	camera.h_offset = -recul * 0.045
@@ -92,12 +120,13 @@ func _process(delta: float) -> void:
 
 func _construire() -> void:
 	var colonne := _panneau(Control.PRESET_LEFT_WIDE, 28, 28 + 430)
-	var titre := _texte("Qui es-tu ?", 46, DORE)
+	var titre := _texte("Au Fil du Rasoir" if fauteuil else "Qui es-tu ?", 38 if fauteuil else 46, DORE)
 	titre.add_theme_font_override("font", preload("res://assets/polices/titre.ttf"))
 	colonne.add_child(titre)
 	var barre := HBoxContainer.new()
 	barre.add_theme_constant_override("separation", 8)
 	colonne.add_child(barre)
+	barre.visible = fauteuil == null
 	for i in ONGLETS.size():
 		var b := Button.new()
 		b.text = ONGLETS[i]
@@ -124,16 +153,18 @@ func _construire() -> void:
 		champ_nom.text = apparence["nom"])
 	ligne_nom.add_child(autre)
 	colonne.add_child(ligne_nom)
+	ligne_nom.visible = fauteuil == null
 	var bas := HBoxContainer.new()
 	bas.add_theme_constant_override("separation", 8)
 	colonne.add_child(bas)
-	for b in [["Au hasard", _hasard], ["Prendre la mer", _valider]]:
+	for b in [["Garder ma tête", _renoncer], ["Payer", _payer]] if fauteuil else [["Au hasard", _hasard], ["Prendre la mer", _valider]]:
 		var bouton := Button.new()
 		bouton.text = b[0]
 		bouton.custom_minimum_size.y = 46
 		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bouton.pressed.connect(b[1])
 		bas.add_child(bouton)
+		_bouton_payer = bouton
 	# Fiche du peuple, en bas à droite.
 	var cadre := PanelContainer.new()
 	cadre.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -143,6 +174,7 @@ func _construire() -> void:
 	cadre.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fond.add_child(cadre)
+	cadre.visible = fauteuil == null
 	cadre.add_child(_marges(fiche, 18))
 	fiche.add_theme_constant_override("separation", 6)
 	var aide := _texte("Glisser : tourner   ·   Molette : approcher", 15, Color(1, 1, 1, 0.75))
@@ -218,9 +250,13 @@ func _remplir() -> void:
 			var tetes: Array = Apparence.TETES[apparence["corps"]]
 			_defileur("Tête", "tete", tetes.map(func(t): return t["nom"]))
 			_defileur("Signe", "marque", Apparence.MARQUES)
-			_couleurs("Peau", "peau", p["peaux"])
-			_couleurs("Cheveux", "cheveux", p["cheveux"])
-			_couleurs("Yeux", "yeux", Apparence.YEUX)
+			if fauteuil:
+				_couleurs("Couleur naturelle", "cheveux", p["cheveux"])
+				_couleurs("Teinture", "cheveux", Apparence.TEINTURES, 6)
+			else:
+				_couleurs("Peau", "peau", p["peaux"])
+				_couleurs("Cheveux", "cheveux", p["cheveux"])
+				_couleurs("Yeux", "yeux", Apparence.YEUX)
 		2:
 			var ligne := HBoxContainer.new()
 			ligne.add_theme_constant_override("separation", 8)
@@ -268,7 +304,7 @@ func _defileur(nom: String, cle: String, valeurs: Array) -> void:
 	contenu.add_child(ligne)
 
 
-func _couleurs(nom: String, cle: String, couleurs: Array) -> void:
+func _couleurs(nom: String, cle: String, couleurs: Array, premier := 0) -> void:
 	contenu.add_child(_texte(nom, 17, DORE))
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 6)
@@ -276,7 +312,7 @@ func _couleurs(nom: String, cle: String, couleurs: Array) -> void:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(42, 38)
 		b.tooltip_text = "%s %d" % [nom, i + 1]
-		var choisi: bool = apparence[cle] == i
+		var choisi: bool = apparence[cle] == i + premier
 		for etat in ["normal", "hover", "pressed", "focus"]:
 			var s := StyleBoxFlat.new()
 			s.bg_color = couleurs[i]
@@ -287,7 +323,7 @@ func _couleurs(nom: String, cle: String, couleurs: Array) -> void:
 			if etat == "focus":
 				s.set_expand_margin_all(3)
 			b.add_theme_stylebox_override(etat, s)
-		b.pressed.connect(_changer.bind(cle, i))
+		b.pressed.connect(_changer.bind(cle, i + premier))
 		ligne.add_child(b)
 	contenu.add_child(ligne)
 
@@ -325,6 +361,14 @@ func _hasard() -> void:
 func _montrer() -> void:
 	GameState.apparence = apparence.duplicate()
 	GameState.apparence_change.emit()
+	if fauteuil:
+		joueur.modele.jouer("Assis")
+		joueur._montrer_arme(false)
+		var change := apparence != _avant_coupe
+		_bouton_payer.text = "Payer %d or" % prix if change else "Rien de changé"
+		_bouton_payer.disabled = not change or GameState.pieces_or < prix
+		if change and GameState.pieces_or < prix:
+			_bouton_payer.text = "Il te faut %d or" % prix
 	if not champ_nom.has_focus():
 		champ_nom.text = apparence["nom"]
 	for e in fiche.get_children():
@@ -354,6 +398,21 @@ func _sur_le_fond(e: InputEvent) -> void:
 		angle += e.relative.x * 0.01
 
 
+func _payer() -> void:
+	if parti or GameState.pieces_or < prix:
+		return
+	GameState.ajouter_or(-prix)
+	Sons.jouer("pieces")
+	GameState.afficher_message("Zacharie souffle sur ses ciseaux : « Voilà une tête qui mérite sa prime. »")
+	_valider()
+	GameState.sauvegarder.call_deferred(true)
+
+
+func _renoncer() -> void:
+	apparence = _avant_coupe
+	_valider()
+
+
 func _valider() -> void:
 	if parti:
 		return
@@ -364,6 +423,11 @@ func _valider() -> void:
 	GameState.apparence_change.emit()
 	joueur.modele.process_mode = Node.PROCESS_MODE_INHERIT
 	joueur.corps.rotation.y = 0.0
+	if fauteuil:
+		joueur.tete_nue = false
+		joueur.global_position = _place
+		GameState.apparence_change.emit()
+		joueur._montrer_arme(true)
 	var a := create_tween()
 	a.tween_property(fond, "modulate:a", 0.0, 0.35)
 	a.tween_callback(func():

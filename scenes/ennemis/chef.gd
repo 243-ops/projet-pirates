@@ -188,10 +188,11 @@ func _lanternes(joueur: Node3D, numero: int) -> void:
 
 ## Henrik : il frappe le sol et des braises retombent tout autour du joueur.
 func _braises(joueur: Node3D, numero: int) -> void:
-	modele.jouer_action("Sword_Slash", 0.8)
+	modele.jouer("Hache_Arme", 1.0, 0.2)
 	_armer(0.6, 0.45)
 	if not await _attendre(0.55, numero) or not is_instance_valid(joueur):
 		return
+	modele.jouer_action("Hache_Haute", 1.4, 0.05)
 	Effets.explosion(get_parent(), global_position - corps.global_basis.z.normalized() * 1.6 + Vector3.UP * 0.3, couleur, 2.5)
 	Sensations.secouer_depuis(self, global_position, 0.6)
 	for i in 13 if phase == 2 else 8:
@@ -230,13 +231,14 @@ func _chute(lieu: Vector3, duree: float) -> void:
 
 ## Mordgel : des crocs de glace jaillissent en ligne vers le joueur.
 func _crocs(joueur: Node3D, numero: int) -> void:
-	modele.jouer_action("Sword_Slash", 0.8)
+	modele.jouer("Hache_Arme", 1.0, 0.2)
 	_armer(0.6, 0.45)
 	if not await _attendre(0.55, numero) or not is_instance_valid(joueur):
 		return
 	var vers := joueur.global_position - global_position
 	vers.y = 0.0
 	vers = vers.normalized()
+	modele.jouer_action("Hache_Haute", 1.2, 0.05)
 	for i in range(1, 8):
 		for angle in [-0.45, 0.0, 0.45] if phase == 2 else [0.0]:
 			var lieu := _sol(global_position + vers.rotated(Vector3.UP, angle) * (1.0 + 1.9 * i))
@@ -327,11 +329,11 @@ func _fente(joueur: Node3D, numero: int) -> void:
 	vers = vers.normalized()
 	_tourner_vers(vers, 1.0)
 	Sensations.zone(get_parent(), global_position, 1.2, duree, atan2(-vers.x, -vers.z), 10.5)
-	modele.jouer("Idle_Sword")
+	modele.jouer("Sabre_Arme", 1.0, 0.25)
 	_armer(duree)
 	if not await _attendre(duree, numero):
 		return
-	modele.jouer_action("Sword_Slash", 1.3)
+	modele.jouer_action("Sabre_1", 0.8, 0.05)
 	Sons.jouer("vent", global_position)
 	Effets.poussiere(get_parent(), global_position, 10, 0.7)
 	velocity = vers * 22.0
@@ -354,11 +356,11 @@ func _onde(joueur: Node3D, numero: int) -> void:
 	temps_action = duree + 0.5
 	var centre := global_position
 	Sensations.zone(get_parent(), centre, rayon, duree)
-	modele.jouer("Idle_Sword")
+	modele.jouer("Hache_Arme", 1.0, 0.25)
 	_bondir(duree, 2.4)
 	if not await _attendre(duree, numero):
 		return
-	modele.jouer_action("Sword_Slash", 1.6)
+	modele.jouer_action("Hache_Haute", 1.6, 0.05)
 	Effets.onde(get_parent(), centre + Vector3.UP * 0.3, couleur, rayon, 0.35)
 	Effets.poussiere(get_parent(), centre, 24, 1.0)
 	Effets.eclair(get_parent(), centre, couleur, 4.0, 12.0, 0.3)
@@ -384,7 +386,7 @@ func _salve(joueur: Node3D, numero: int) -> void:
 		var vers: Vector3 = (joueur.global_position + Vector3.UP - depart).normalized()
 		vers = vers.rotated(Vector3.UP, (i - (nombre - 1) * 0.5) * 0.17)
 		Balle.tirer(get_parent(), depart + vers * 1.3, vers, 14.0, self, int(degats * 0.8), couleur)
-		modele.jouer_action("Sword_Slash", 2.4)
+		modele.jouer_action("Sabre_%d" % (i % 2 + 1), 1.8, 0.05)
 		Sons.jouer("tir", global_position, -8.0)
 		if not await _attendre(0.12, numero):
 			return

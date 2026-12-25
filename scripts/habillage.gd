@@ -110,6 +110,8 @@ static func _poser(sq: Skeleton3D, os: String, maillage: Mesh, matiere: Material
 	mi.mesh = maillage
 	mi.material_override = matiere
 	mi.transform = sq.get_bone_global_rest(i).affine_inverse() * t
+	if matiere is ShaderMaterial:
+		mi.set_meta("cape", true)
 	attache.add_child(mi)
 
 
@@ -223,16 +225,23 @@ static func _gants(sq: Skeleton3D, n: int, c: Color) -> void:
 static func _cape(sq: Skeleton3D, n: int, c: Color) -> void:
 	var longueur: float = [0.0, 0.38, 0.75, 0.85, 1.0, 1.1][n]
 	var ouverture: float = [0.0, 1.5, 1.15, 1.25, 1.1, 1.2][n]
-	var tissu := _matiere(c)
-	tissu.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tissu := _etoffe(c)
 	_poser(sq, "Chest", _toile(longueur, ouverture, 0.0), tissu, Transform3D(Basis(), Vector3(0, 1.48, 0.04)))
 	if n >= 3:
-		_poser(sq, "Chest", _anneau(0.09, 0.13), tissu, Transform3D(Basis.from_euler(Vector3(deg_to_rad(-15), 0, 0)), Vector3(0, 1.5, 0.06)))
+		_poser(sq, "Chest", _anneau(0.09, 0.13), _matiere(c), Transform3D(Basis.from_euler(Vector3(deg_to_rad(-15), 0, 0)), Vector3(0, 1.5, 0.06)))
 	if n == 5:
-		var bordure := _matiere(OR, 0.8, 0.35)
-		bordure.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var bordure := _etoffe(OR, 0.8)
 		_poser(sq, "Chest", _toile(longueur + 0.04, ouverture + 0.06, -0.01), bordure, Transform3D(Basis(), Vector3(0, 1.48, 0.04)))
 		_poser(sq, "Chest", _sphere(0.03), _matiere(OR, 0.9, 0.25), Transform3D(Basis(), Vector3(0, 1.44, 0.19)))
+
+
+static func _etoffe(c: Color, metal := 0.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/world/cape.gdshader")
+	m.set_shader_parameter("couleur", c)
+	m.set_shader_parameter("metal", metal)
+	m.set_shader_parameter("tissu", preload("res://scripts/matieres.gd").TISSU)
+	return m
 
 
 ## Toile de cape : arc autour des épaules qui s'évase et part vers l'arrière en descendant.

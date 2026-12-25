@@ -62,6 +62,7 @@ static func infos(id: String) -> Dictionary:
 
 ## Peuple des habitants et des marins, d'après leur nom (ceux qui n'y sont pas sont Alizéens).
 const HABITANTS := {
+	"Zacharie Rase-Mottes": "aigrette",
 	"Ondine la vigie": "aigrette", "Brutus le forgeron": "cendreux", "Mélisse l'herboriste": "mycelien",
 	"Hector le pêcheur": "corallin", "Capucine": "lanternois", "Barnabé le porteur": "givrin",
 	"Nérée de l'Orage": "lanternois", "Kaël de la Braise": "cendreux", "Sacha la tireuse d'élite": "corallin",

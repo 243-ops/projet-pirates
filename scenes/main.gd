@@ -76,6 +76,15 @@ func _demarrer() -> void:
 			GameState.sauvegarder(true)
 
 
+## Le barbier (scenes/pnj/barbier.gd) : le pirate s'assoit et change de tête.
+func ouvrir_barbier(fauteuil: Node3D, prix: int) -> void:
+	var creation := preload("res://scenes/ui/creation_personnage.gd").new()
+	creation.joueur = get_tree().get_first_node_in_group("joueur")
+	creation.fauteuil = fauteuil
+	creation.prix = prix
+	await _ecran_titre(creation)
+
+
 ## Le jeu attend derrière l'écran titre ou la création du personnage : pirate immobile, interface et menu pause cachés.
 func _ecran_titre(titre: CanvasLayer) -> void:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D

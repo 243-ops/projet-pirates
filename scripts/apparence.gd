@@ -26,6 +26,8 @@ const TETES := {
 const SILHOUETTES := {"hommes": "Masculine", "femmes": "Féminine"}
 const MARQUES := ["Aucun", "Cicatrice", "Bandeau sur l'œil", "Peinture de guerre", "Taches de rousseur", "Anneaux d'oreille"]
 const YEUX := [Color("2b1a10"), Color("5b3a1a"), Color("2d5a7a"), Color("2f6b3f"), Color("7d7f86"), Color("b0701c"), Color("7a2f6e"), Color("9c1f1f")]
+## Teintures du barbier, en plus des couleurs naturelles de chaque peuple (index 6 à 11).
+const TEINTURES := [Color("e8e6e0"), Color("d23a6e"), Color("2f74c9"), Color("34a06a"), Color("7a3fb0"), Color("f0b020")]
 const TISSUS := [Color("b8ad99"), Color("e9e2d0"), Color("9c3b30"), Color("3d5f8c"), Color("4f7a4a"), Color("c99a3a"), Color("5b4670"), Color("3a3a40")]
 const PRENOMS := ["Alma", "Brisco", "Corvin", "Doria", "Ébène", "Falk", "Galia", "Hector", "Isma", "Jorah", "Kali", "Lazare",
 	"Maro", "Nérine", "Oswin", "Pernelle", "Quill", "Roxane", "Sarto", "Tamsin", "Ulric", "Vesper", "Wanda", "Yaël", "Zéphyr"]
@@ -52,7 +54,7 @@ static func completer(a: Dictionary) -> Dictionary:
 		r["corps"] = "hommes"
 	r["tete"] = clampi(r["tete"], 0, TETES[r["corps"]].size() - 1)
 	r["peau"] = clampi(r["peau"], 0, 5)
-	r["cheveux"] = clampi(r["cheveux"], 0, 5)
+	r["cheveux"] = clampi(r["cheveux"], 0, 5 + TEINTURES.size())
 	r["yeux"] = clampi(r["yeux"], 0, YEUX.size() - 1)
 	r["marque"] = clampi(r["marque"], 0, MARQUES.size() - 1)
 	for t in ["haut", "bas"]:
@@ -99,8 +101,9 @@ static func appliquer(perso: Node3D, a: Dictionary, e: Dictionary, objets) -> vo
 		_teindre_uni(perso, "Legs", TISSUS[a["bas"]])
 	var p := Peuples.infos(a["peuple"])
 	var couvert: bool = objets.infos(e.get("tete", "")).get("niveau", 0) >= 2 or tete["nom"] == "Capuche"
-	colorer(perso, p["peaux"][a["peau"]], p["cheveux"][a["cheveux"]], YEUX[a["yeux"]], tete.get("cache", []))
-	_traits(perso.squelette, a["peuple"], p["peaux"][a["peau"]], p["cheveux"][a["cheveux"]], couvert)
+	var cheveux: Color = (p["cheveux"] + TEINTURES)[a["cheveux"]]
+	colorer(perso, p["peaux"][a["peau"]], cheveux, YEUX[a["yeux"]], tete.get("cache", []))
+	_traits(perso.squelette, a["peuple"], p["peaux"][a["peau"]], cheveux, couvert)
 	_marque(perso.squelette, a["marque"])
 	_regard(perso.squelette)
 	perso.scale = Vector3(lerpf(0.9, 1.12, a["carrure"]), lerpf(0.92, 1.08, a["taille"]), lerpf(0.9, 1.12, a["carrure"]))

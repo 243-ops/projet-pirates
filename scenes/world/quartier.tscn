@@ -2,6 +2,8 @@
 
 [ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]
 [ext_resource type="Script" path="res://scripts/mobilier.gd" id="mobilier"]
+[ext_resource type="Script" path="res://scenes/world/decor_barbier.gd" id="decor_barbier"]
+[ext_resource type="Script" path="res://scenes/pnj/barbier.gd" id="pnj_barbier"]
 [ext_resource type="Material" path="res://assets/materiaux/paves.tres" id="mat_paves"]
 
 [ext_resource type="Script" path="res://scenes/world/boutique.gd" id="1_boutique"]
@@ -192,7 +194,7 @@ parties_cachees = PackedStringArray("Rogue_Cape")
 teinte = Color(0.95, 0.8, 0.7, 1)
 
 [node name="Client1" parent="Taverne" instance=ExtResource("3_pnj")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4.2, 0.5, 1.2)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4.2, 0.03, 1.2)
 nom = "Hector le pêcheur"
 tenue = "hommes/Beach,Farmer"
 lignes = PackedStringArray("Tu as vu la grande aiguille du Récif ? Les mouettes y font leurs nids.", "On dit qu'une herboriste de la rue paie bien pour certaines plantes de là-bas.")
@@ -202,7 +204,7 @@ parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
 teinte = Color(0.8, 0.9, 0.8, 1)
 
 [node name="Client2" parent="Taverne" instance=ExtResource("3_pnj")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.8, 0.5, 1.2)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.8, 0.03, 1.2)
 nom = "Rosalie"
 tenue = "femmes/Casual"
 lignes = PackedStringArray("Un jour, j'aurai mon propre navire. En attendant, je bois du jus de coco !", "Le forgeron d'à côté renforce les coques. Ça vaut chaque pièce d'or, crois-moi.")
@@ -381,10 +383,23 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -9)
 couleur_murs = Color(0.95, 0.75, 0.75, 1)
 couleur_toit = Color(0.6, 0.25, 0.3, 1)
 
-[node name="MaisonJaune" parent="." instance=ExtResource("2_maison")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -9)
-couleur_murs = Color(0.95, 0.9, 0.6, 1)
-couleur_toit = Color(0.7, 0.45, 0.2, 1)
+[node name="Barbier" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -9)
+script = ExtResource("1_boutique")
+enseigne = "Au Fil du Rasoir"
+largeur = 7.0
+profondeur = 7.0
+couleur_murs = Color(0.95, 0.9, 0.7, 1)
+couleur_toit = Color(0.28, 0.36, 0.5, 1)
+
+[node name="Decor" type="Node3D" parent="Barbier"]
+script = ExtResource("decor_barbier")
+
+[node name="Zacharie" parent="Barbier" instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.3, 0.06, 0.2)
+script = ExtResource("pnj_barbier")
+nom = "Zacharie Rase-Mottes"
+tenue = "hommes/Farmer,Adventurer,Adventurer,Suit"
 
 [node name="MaisonBleue" parent="." instance=ExtResource("2_maison")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -9)
@@ -518,7 +533,7 @@ teinte = Color(1, 0.85, 0.85, 1)
 parties_cachees = PackedStringArray("Mage_Hat", "Mage_Cape")
 
 [node name="Tireuse" parent="Taverne" instance=ExtResource("3_pnj")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.2, 0.5, 1.8)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.2, 0.03, 1.8)
 script = ExtResource("10_recrue")
 nom = "Sacha la tireuse d'élite"
 tenue = "femmes/Adventurer"

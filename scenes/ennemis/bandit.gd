@@ -72,6 +72,8 @@ func _ready() -> void:
 	elif peuple != "":
 		preload("res://scripts/apparence.gd").peupler(modele, peuple, str(get_path()).hash())
 	_appliquer_role()
+	if modele.vivant:
+		modele.vivant.mobile = true
 	vie = vie_max
 	point_de_depart = global_position
 	_creer_barre_de_vie()
@@ -155,6 +157,8 @@ func _chercher_joueur():
 	var distance := global_position.distance_to(joueur.global_position)
 	if distance < distance_detection:
 		en_chasse = true
+		if modele.vivant:
+			modele.vivant.regarder(joueur)
 	elif distance > distance_abandon:
 		en_chasse = false
 	return joueur if en_chasse else null
@@ -170,7 +174,7 @@ func _animer(direction: Vector3) -> void:
 	if direction != Vector3.ZERO:
 		modele.jouer("Running_A", 0.9)
 	else:
-		modele.jouer("Idle")
+		modele.jouer("Idle_Sword" if en_chasse else "Idle", 1.0, 0.3)
 
 
 func _attaquer(joueur: Node3D) -> void:
@@ -186,10 +190,10 @@ func _attaquer(joueur: Node3D) -> void:
 	var centre := global_position if role == "brute" else global_position - corps.global_basis.z.normalized() * 1.1
 	var rayon := portee if role == "brute" else 1.5
 	_zone = Sensations.zone(get_parent(), centre, rayon, preparation)
-	modele.jouer("Idle_Sword")
+	modele.jouer("Hache_Arme" if role == "brute" else "Sabre_Arme", 1.0, 0.25)
 	if not await _attendre(maxf(preparation - 0.22, 0.05), numero):
 		return
-	modele.jouer_action("Sword_Slash", 1.5)
+	modele.jouer_action("Hache_Haute" if role == "brute" else "Sabre_1", 0.65 if role == "brute" else 0.6, 0.08)
 	Sons.jouer("hache", global_position, -4.0)
 	if not await _attendre(0.22, numero):
 		return
@@ -379,7 +383,7 @@ func subir_degats(degats_recus: int, origine: Vector3) -> void:
 		_mourir()
 	elif not stable:
 		_interrompre()
-		modele.jouer_action("Hit_A", 1.4)
+		modele.jouer_action(["Hit_A", "Hit_B"].pick_random(), 1.4)
 		temps_action = 0.4
 
 

@@ -62,7 +62,25 @@ func _ready() -> void:
 	etiquette.visibility_range_end_margin = 4.0
 	etiquette.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(etiquette)
+	# Une attitude à chacun, au lieu de la même pour tous.
+	if animation_repos == "Idle":
+		animation_repos = ["Idle", "Mains_Hanches", "Bras_Croises", "Idle_Neutral"][absi(nom.hash()) % 4]
 	modele.jouer(animation_repos)
+	if modele.vivant:
+		_regarder_les_passants()
+
+
+## La tête suit le joueur quand il passe tout près.
+func _regarder_les_passants() -> void:
+	var minuterie := Timer.new()
+	minuterie.wait_time = 0.4 + randf() * 0.2
+	minuterie.autostart = true
+	add_child(minuterie)
+	minuterie.timeout.connect(func():
+		var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+		var pres := joueur != null and joueur.global_position.distance_to(global_position) < 5.0
+		if modele.vivant:
+			modele.vivant.regarder(joueur if pres else null))
 
 
 func _process(delta: float) -> void:
@@ -84,7 +102,7 @@ func interagir(joueur: Node3D) -> void:
 		return
 	interlocuteur = joueur
 	if not animation_repos.begins_with("Sit"):
-		modele.jouer_action("Interact")
+		modele.jouer(["Parle_1", "Parle_2"][absi(nom.hash()) % 2])
 	GameState.demarrer_dialogue(self, nom, lignes, choix)
 
 
