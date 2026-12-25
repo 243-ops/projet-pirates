@@ -19,7 +19,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 ## État actuel (ce qui marche)
 
 - Île (plage, colline praticable, palmiers, ponton), océan à vagues (shader).
-- Joueur : modèle KayKit « Rogue » animé, chapeau de pirate, ZQSD/caméra souris, course, saut,
+- Joueur : personnage Quaternius modulaire (`hommes-modulaires/Adventurer.gltf`) : `personnage_modele.gd` traduit
+  les animations KayKit (`ALIAS`), `porter(partie, scene)` change Body/Legs/Feet/Head, `tenir()` met une arme en main ;
+  `scripts/habillage.gd` rend visible chaque objet équipé (parties Quaternius par niveau pour torse/jambes/pieds,
+  chapeaux, gants, capes, bijoux, bâton/gourdin faits en code, armes du pack pirate ; couleurs par niveau sauf objet teint). Chapeau de pirate, ZQSD/caméra souris, course, saut,
   vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 6).
 - `scripts/personnage_modele.gd` : composant réutilisable pour afficher un modèle KayKit,
   jouer ses animations, cacher ses accessoires, le teindre, lui ajouter un chapeau.
@@ -29,8 +32,9 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - `scenes/ui/hud.tscn` : interface (vie, or, quête, messages, invite « E : … », boîte de dialogue),
   branchée uniquement sur les signaux de GameState.
 - `scenes/pnj/pnj.tscn` : habitant générique (groupe « interactif »), modèle/parties cachées/teinte
-  réglables dans l'inspecteur ; signaux `va_parler` (remplir `lignes` juste avant) et `dialogue_termine`.
-- `scenes/ennemis/bandit.tscn` : Barbarian teinté à la hache, repère et poursuit le joueur, barre de vie.
+  réglables dans l'inspecteur ; `tenue` Quaternius « hommes/Beach,Adventurer » (base, jambes, pieds, tête) ;
+  les anciens modèles KayKit sont convertis tout seuls (`personnage_modele.gd` `KAYKIT_VERS_TENUES`, `ARMES_KAYKIT`) ; signaux `va_parler` (remplir `lignes` juste avant) et `dialogue_termine`.
+- `scenes/ennemis/bandit.tscn` : bandit Quaternius (tenue tirée au hasard) à la hache, repère et poursuit le joueur, barre de vie.
 - `scenes/missions/entrainement.tscn` (terrain au sud-est, autour de (30, 1, 24)) : Maître Gaspard,
   cibles puis bandits apparaissent sur des `Marker3D`, récompense 100 or + `GameState.debloquer_bateau()`.
 - Île agrandie : plage de rayon 60, ponton à z = 64.
@@ -106,17 +110,29 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Équipage : 9 membres avec niveaux (`xp_equipage`), `Equipage.total(competence)` ; recrues à la taverne,
   Kaël près de la fontaine, Yvon sur l'Îlot du Naufragé (`ilot.tscn`, (-240, 0, 170)). Conditions :
   `GameState.condition_remplie("drapeau,mission:id")`. Porteurs de fruit = tirs automatiques en mer.
+- Archipel : `scripts/iles.gd` (`MERS`, `ILES` : nom, position, rayon, niveau, mer, thème, description, dangers,
+  matériaux, bandits). Les îles à thème sont construites en code par `scripts/ile_thematique.gd` (créées par `main.gd`) :
+  Mycélia (champignons), Escale des Mille Quais (pilotis, PNJ), Marais des Lanternes, Braisebec (volcan),
+  Dent-de-Givre (glacier), Cimetière des Coques (épaves, coffre 600 or). Bandits plus forts selon le niveau.
+- Carte du monde (touche M) : `scenes/ui/carte.gd` (pause, survol = fiche, clic = objectif) ; elle note les îles
+  visitées (`drapeaux["visite_<id>"]`, message + XP).
 - Palais royal (`palais.tscn`, (-28, 1, -38)) : la reine Ysaline (`reine.gd`) vend un autre fruit 1500 or.
 
 - Visuels : ciel HDRI et textures PBR de Poly Haven (`assets/polyhaven/`, `outils/telecharger_polyhaven.py`),
   matériaux partagés triplanaires `assets/materiaux/{sable,herbe,bois,roche}.tres`. Modèles importés via
   `scripts/modele_importe.gd` (`scene`, `longueur`, `fond`, `rotation_degres`, `collision`, `remplace` = nœuds CSG à cacher).
   Blender (portable, non versionné) allège un modèle : `blender -b -P outils/optimiser_modele.py -- entree.gltf sortie.glb 0.1 512`.
-  Kenney (403 aux robots) et Quaternius (Google Drive) : télécharger les packs à la main dans `assets/kenney/` ou `assets/quaternius/`.
+  Décor : `scripts/decor.gd` sème des modèles (palmiers, arbres, buissons, herbes, rochers) sur le sol `sols`
+  d'une île, hors `zones_libres` (x, z, rayon), tirage fixe (`graine`) ; `palmier.tscn` = palmiers Quaternius
+  (`modele_importe.gd` : `par_hauteur`, `variantes`). Packs : `assets/kenney/{pirate,nature,furniture}-kit`,
+  `assets/quaternius/{pirate-kit,nature-megakit,hommes-modulaires,femmes-modulaires}` (Nature MegaKit incomplet : 36/115).
+  Bâtiments : `scripts/batisseur.gd` habille `maison.gd` et `boutique.gd` (export `modulaire`) avec le Medieval
+  Village MegaKit (murs 2 m, porte au milieu de +Z, toit `Roof_RoundTiles_LxP`, pignons) ; les CSG cachés gardent les collisions.
+  Bateaux : `barque.gd` `NIVEAUX[n]["habillage"]` = [modèle, longueur, rotation, fond] (barque Quaternius Ship_Small,
+  sloop/brick/frégate Kenney ship-pirate-*) ; navire bandit = Quaternius Ship_Large. Éclairage : SSAO, glow, brume légère. Palais : `tours = true` (`Batisseur.tour`). Accessoires : nœud `Decor` de main.tscn.
+  Plages = `CSGPolygon3D` en rotation (pente douce sous l’eau) ; pavés `assets/materiaux/paves.tres` (rue, places).
+  Kenney (403 aux robots) et Quaternius (Google Drive) : Momo envoie les packs en ZIP complets, Claude les décompresse dans `assets/kenney/<pack>/` ou `assets/quaternius/<pack>/`.
 
-- Décors Kenney : `scripts/decor.gd` (nœud « Decor » enfant direct de chaque île, liste `decors` de { modele, nombre,
-  hauteur, collision }) ne pose que sur les sols CSG de l'île ; teinte `TEINTE` pour les verts turquoise de Kenney.
-  `palmier.tscn` = palmier Kenney + tronc solide. Épave de l'îlot = `ship-wreck.glb`.
 - Roulade pour tous (Ctrl ou V, 20 de garde, intouchable 0,35 s) : `player.gd` `roulade()`.
 
 ## Enchaînement des quêtes

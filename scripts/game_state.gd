@@ -563,6 +563,7 @@ func _creer_touches() -> void:
 	_touche(&"regle_eventail", [KEY_6])
 	_touche(&"attaque_arme", [KEY_F])
 	_touche(&"roulade", [KEY_CTRL, KEY_V])
+	_touche(&"carte", [KEY_M])
 	if not InputMap.has_action(&"defendre"):
 		InputMap.add_action(&"defendre")
 		var clic_droit := InputEventMouseButton.new()

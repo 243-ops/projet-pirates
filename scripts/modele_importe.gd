@@ -23,6 +23,10 @@ extends Node3D
 		_construire()
 ## Collision simple (boîte) autour du modèle, pour les décors sur lesquels on bute.
 @export var collision := false
+## Si vrai, `longueur` est la hauteur du modèle (arbres) au lieu de sa longueur au sol.
+@export var par_hauteur := false
+## Modèles possibles : l'un d'eux est choisi selon la position (variété sans hasard).
+@export var variantes: Array[PackedScene] = []
 ## Nœuds à cacher (et sans collision) une fois le modèle affiché.
 @export var remplace: Array[NodePath] = []
 
@@ -30,6 +34,10 @@ var _modele: Node3D
 
 
 func _ready() -> void:
+	if not variantes.is_empty() and not Engine.is_editor_hint():
+		var p := global_position
+		scene = variantes[absi(int(p.x * 7.0 + p.z * 13.0)) % variantes.size()]
+		rotation.y += float(absi(int(p.x * 3.0 - p.z * 5.0)) % 360) * PI / 180.0
 	_construire()
 	if Engine.is_editor_hint():
 		return
@@ -55,7 +63,7 @@ func _construire() -> void:
 	add_child(_modele)
 	_modele.rotation.y = deg_to_rad(rotation_degres)
 	var boite := _boite(_modele, Transform3D(Basis(Vector3.UP, _modele.rotation.y), Vector3.ZERO))
-	var cote: float = max(boite.size.x, boite.size.z)
+	var cote: float = boite.size.y if par_hauteur else max(boite.size.x, boite.size.z)
 	if cote <= 0.0:
 		return
 	var k := longueur / cote

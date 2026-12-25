@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_joueur"]
 [ext_resource type="Script" path="res://scripts/personnage_modele.gd" id="2_modele"]
-[ext_resource type="PackedScene" path="res://assets/personnages/Rogue.glb" id="3_rogue"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/hommes-modulaires/Adventurer.gltf" id="3_rogue"]
 
 [sub_resource type="CapsuleShape3D" id="Forme_corps"]
 radius = 0.45

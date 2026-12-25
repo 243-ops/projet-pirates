@@ -95,11 +95,24 @@ func soigner_de(montant: int) -> void:
 	GameState.vie_change.emit(vie, vie_max())
 
 
+## Personnage Quaternius : chaque objet équipé se voit (voir scripts/habillage.gd).
+func _appliquer_tenue_modulaire(e: Dictionary) -> void:
+	Habillage.appliquer(modele, e, Objets)
+	modele._trier_accessoires()
+	GameState.vie_change.emit(vie, vie_max())
+
+
+const Habillage := preload("res://scripts/habillage.gd")
+
+
 ## La tenue se voit : couleur du haut, chapeau, cape, arme à la main.
 func _appliquer_tenue() -> void:
 	if modele.modele == null:
 		return
 	var e: Dictionary = GameState.equipes
+	if modele.modulaire:
+		_appliquer_tenue_modulaire(e)
+		return
 	var haut := Objets.infos(e.get("torse", ""))
 	modele.teindre(haut.get("couleur", Color(0.85, 0.75, 0.65)))
 	modele.parties_cachees = PackedStringArray() if e.has("cape") else PackedStringArray(["Rogue_Cape"])

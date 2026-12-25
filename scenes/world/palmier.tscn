@@ -1,16 +1,22 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/world/palmier.gd" id="1_script"]
-
-[sub_resource type="CylinderShape3D" id="Forme_tronc"]
-radius = 0.35
-height = 6.0
+[ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_1.gltf" id="p1"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_2.gltf" id="p2"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_3.gltf" id="p3"]
 
 [node name="Palmier" type="Node3D"]
-script = ExtResource("1_script")
 
-[node name="Tronc" type="StaticBody3D" parent="."]
+[node name="Modele" type="Node3D" parent="."]
+script = ExtResource("mi")
+scene = ExtResource("p1")
+longueur = 8.0
+par_hauteur = true
+variantes = Array[PackedScene]([ExtResource("p1"), ExtResource("p2"), ExtResource("p3")])
 
-[node name="Forme" type="CollisionShape3D" parent="Tronc"]
+[node name="Tronc" type="CSGCylinder3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-shape = SubResource("Forme_tronc")
+visible = false
+use_collision = true
+radius = 0.3
+height = 6.0

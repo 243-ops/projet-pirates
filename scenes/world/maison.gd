@@ -1,6 +1,8 @@
 @tool
 extends Node3D
-## Une maison simple en CSG (murs, toit, porte, fenêtres), construite en code.
+## Une maison construite en code. Par défaut habillée avec les morceaux du Medieval Village MegaKit
+## (Quaternius, voir scripts/batisseur.gd) ; sinon en formes CSG simples.
+## Les murs CSG restent (invisibles) pour les collisions.
 ## Les couleurs et la taille se règlent dans l'inspecteur ; la porte est du côté +Z.
 
 @export var largeur := 6.0:
@@ -23,6 +25,15 @@ extends Node3D
 	set(valeur):
 		couleur_toit = valeur
 		_reconstruire()
+
+
+## Utiliser les modèles du Medieval Village MegaKit (sinon formes CSG colorées).
+@export var modulaire := true:
+	set(valeur):
+		modulaire = valeur
+		_reconstruire()
+
+const Batisseur := preload("res://scripts/batisseur.gd")
 
 
 func _ready() -> void:
@@ -55,6 +66,11 @@ func _reconstruire() -> void:
 	for cote in [-1.0, 1.0]:
 		_boite(Vector3(0.9, 0.8, 0.1), Vector3(cote * largeur * 0.3, 1.9, profondeur / 2.0 + 0.03), vitre)
 		_boite(Vector3(0.1, 0.8, 0.9), Vector3(cote * (largeur / 2.0 + 0.03), 1.9, 0), vitre)
+	if modulaire:
+		for enfant in get_children():
+			if enfant.has_meta("genere") and enfant is CSGShape3D:
+				enfant.visible = false
+		Batisseur.construire(self, largeur, profondeur, hauteur_murs, couleur_murs.get_luminance() < 0.82)
 
 
 func _boite(taille: Vector3, position_locale: Vector3, couleur: Color) -> CSGBox3D:
