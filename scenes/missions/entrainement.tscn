@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://scenes/world/sol.gdshader" id="sol_shader"]
+[ext_resource type="Shader" path="res://scenes/world/terre_battue.gdshader" id="sol_shader"]
+[ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]
+[ext_resource type="Texture2D" path="res://assets/textures/ecume.png" id="bruit"]
+[ext_resource type="Script" path="res://scenes/missions/decor_arene.gd" id="decor"]
 [ext_resource type="Texture2D" path="res://assets/polyhaven/textures/sable_couleur.jpg" id="sol_c"]
 [ext_resource type="Texture2D" path="res://assets/polyhaven/textures/sable_normale.jpg" id="sol_n"]
 [ext_resource type="Texture2D" path="res://assets/polyhaven/textures/sable_couleur.jpg" id="terre_tex"]
@@ -12,35 +15,38 @@
 
 [sub_resource type="ShaderMaterial" id="Matiere_terre"]
 shader = ExtResource("sol_shader")
-shader_parameter/teinte = Color(0.86, 0.72, 0.56, 1)
+render_priority = -1
+shader_parameter/teinte = Color(0.92, 0.72, 0.52, 1)
 shader_parameter/couleur = ExtResource("sol_c")
-shader_parameter/relief = ExtResource("sol_n")
-shader_parameter/echelle = 0.3
-shader_parameter/eclat = 1.35
+shader_parameter/bruit = ExtResource("bruit")
+shader_parameter/rayon = 12.0
 
-[sub_resource type="StandardMaterial3D" id="Matiere_bois"]
-albedo_color = Color(0.45, 0.3, 0.18, 1)
+[sub_resource type="PlaneMesh" id="Rond"]
+size = Vector2(26, 26)
 
 [node name="Entrainement" type="Node3D"]
 script = ExtResource("1_mission")
 
-[node name="Sol" type="CSGCylinder3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.01, 0)
-radius = 10.0
-height = 0.04
-sides = 40
-material = SubResource("Matiere_terre")
+[node name="Sol" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.03, 0)
+cast_shadow = 0
+mesh = SubResource("Rond")
+surface_material_override/0 = SubResource("Matiere_terre")
+
+[node name="DecorArene" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
+script = ExtResource("decor")
 
 [node name="Panneau" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1.1, 9)
 use_collision = true
 size = Vector3(0.2, 2.2, 0.2)
-material = SubResource("Matiere_bois")
+material = ExtResource("mat_bois")
 
 [node name="Planche" type="CSGBox3D" parent="Panneau"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0.12)
 size = Vector3(2.6, 0.7, 0.08)
-material = SubResource("Matiere_bois")
+material = ExtResource("mat_bois")
 
 [node name="Texte" type="Label3D" parent="Panneau/Planche"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)

@@ -165,6 +165,18 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 
 - Roulade pour tous (Ctrl ou V, 20 de garde, intouchable 0,35 s) : `player.gd` `roulade()`.
 
+- Matières : `scripts/matieres.gd` embellit les modèles importés (personnages : peau, tissu, métal ; végétation : `feuillage.gdshader`,
+  vent ; rochers unis : vraie roche). Textures 3D : toujours importer avec `mipmaps/generate=true` (sinon ça grésille de loin).
+- Palmiers dessinés en code (`scripts/palmier.gd`) ; `decor.gd` remplace tout modèle « PalmTree » par eux. `scripts/laisse_de_mer.gd` : coquillages,
+  algues, bois flotté. `scripts/auvent.gd` : toile rayée. `scenes/missions/decor_arene.gd` : terrain d'entraînement.
+- `scripts/mobilier.gd` (sur Quartier et Village) remplace les formes CSG d'après leur nom (Table, Tabouret, Tonneau, Bouteille, Pot,
+  Lampadaire, Etagere, Puits, Fontaine…), collisions gardées. `scripts/tourneur.gd` : objets tournés à partir d'un profil.
+  Tonneau de bois : `assets/fabrique/fut.scn` (fait par `outils/fabriquer_fut.gd`).
+- Nage (`player.gd` `_nager`) : tout le monde nage, la barre de garde sert de souffle ; à zéro, retour à la plage. NE PAS remettre
+  « les porteurs de fruit coulent » (idée d'un manga). Pas et empreintes : `_marcher`, `_sol_sous_les_pieds`.
+- Réglages du joueur : `scripts/reglages.gd` (sensibilité, volumes, plein écran, secousses…) + `scenes/ui/panneau_reglages.gd`
+  (écran titre et pause). Manette : `GameState._creer_manette()`.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
@@ -182,7 +194,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd` et `test_iles.gd` (28, 11, 30 et 22 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd` et `test_nage.gd` (28, 11, 30, 22 et 19 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

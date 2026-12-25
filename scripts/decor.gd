@@ -12,6 +12,9 @@ extends Node3D
 @export var hauteur_min := 1.0
 @export var hauteur_max := 2.0
 @export var graine := 1
+const Matieres = preload("res://scripts/matieres.gd")
+const Palmier = preload("res://scripts/palmier.gd")
+
 ## Noms des nœuds de sol acceptés.
 @export var sols: PackedStringArray = ["Plage", "Colline"]
 ## Hauteur minimale du sol (évite le bord de l'eau).
@@ -68,7 +71,13 @@ func _dans_zone_libre(p: Vector3) -> bool:
 
 
 func _poser(scene: PackedScene, position_sol: Vector3, hauteur: float, tourne: float) -> void:
-	var modele: Node3D = scene.instantiate()
+	var modele: Node3D
+	if scene.resource_path.contains("PalmTree"):
+		modele = Node3D.new()
+		modele.add_child(Palmier.creer(absi(int(position_sol.x * 7.0 + position_sol.z * 13.0)), 8.0))
+	else:
+		modele = scene.instantiate()
+		Matieres.decor(modele, scene.resource_path)
 	add_child(modele)
 	var boite := _boite(modele)
 	if boite.size.y > 0.0:

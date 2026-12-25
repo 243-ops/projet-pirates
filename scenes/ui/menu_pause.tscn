@@ -104,7 +104,8 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Z Q S D : se déplacer (ou naviguer)
-Maj : courir · Espace : sauter
+Maj : courir · Espace : sauter (ou se hisser hors de l'eau)
+Manette : sticks, A sauter, B roulade, X arme, Y agir, RT pouvoir, LT défense
 Souris : caméra
 E : parler, monter à bord, débarquer, ouvrir
 Clic gauche : pouvoir (ou canon en bateau) · clic droit : défense du fruit

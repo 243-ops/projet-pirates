@@ -49,7 +49,6 @@ func _ready() -> void:
 	etiquette.outline_size = 10
 	etiquette.modulate = Color(1.0, 0.92, 0.7)
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiquette.no_depth_test = true
 	etiquette.position.y = hauteur_nom
 	# Les noms s'effacent de loin, pour ne pas encombrer l'écran.
 	etiquette.visibility_range_end = 15.0

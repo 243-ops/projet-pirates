@@ -33,7 +33,7 @@
 [ext_resource type="Script" path="res://scenes/pnj/chantier.gd" id="22_chantier"]
 [ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/navire_hollandais.glb" id="mi_navire"]
-[ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/tonneau.glb" id="mi_tonneau"]
+[ext_resource type="PackedScene" path="res://assets/fabrique/fut.scn" id="mi_tonneau"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/canon.glb" id="mi_canon"]
 [ext_resource type="Shader" path="res://scenes/world/ciel.gdshader" id="23_ciel"]
 [ext_resource type="Script" path="res://scripts/cycle_jour.gd" id="24_cycle"]
@@ -86,6 +86,14 @@ fog_density = 0.85
 fog_depth_curve = 1.4
 fog_depth_begin = 110.0
 fog_depth_end = 900.0
+ssil_radius = 4.0
+ssil_intensity = 0.8
+volumetric_fog_density = 0.0035
+volumetric_fog_albedo = Color(1, 1, 1, 1)
+volumetric_fog_anisotropy = 0.65
+volumetric_fog_length = 90.0
+volumetric_fog_sky_affect = 0.0
+volumetric_fog_ambient_inject = 0.2
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")

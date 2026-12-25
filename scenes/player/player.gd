@@ -7,6 +7,9 @@ const Lanceur = preload("res://scripts/powers/lanceur.gd")
 const PiegePouvoir = preload("res://scripts/powers/piege_pouvoir.gd")
 const Objets = preload("res://scripts/objets.gd")
 const Fruits = preload("res://scripts/fruits.gd")
+const Reglages = preload("res://scripts/reglages.gd")
+const Mer = preload("res://scripts/mer.gd")
+const Herbe = preload("res://scripts/herbe.gd")
 const Sensations = preload("res://scripts/sensations.gd")
 const Effets = preload("res://scripts/effets.gd")
 ## Nombre de techniques qu'on peut enregistrer.
@@ -15,6 +18,13 @@ const MAX_TECHNIQUES := 4
 const VITESSE_MARCHE := 6.0
 const VITESSE_COURSE := 10.0
 const FORCE_SAUT := 6.5
+## Nage : vitesses, et souffle (barre de garde) dépensé par seconde.
+const VITESSE_NAGE := 3.4
+const VITESSE_NAGE_RAPIDE := 5.4
+const SOUFFLE_NAGE := 4.0
+const SOUFFLE_NAGE_RAPIDE := 11.0
+## Profondeur (m) du corps sous la surface quand on flotte.
+const TIRANT := 1.18
 const SENSIBILITE_SOURIS := 0.003
 const NIVEAU_MER := 0.0
 const VIE_MAX := 100
@@ -65,6 +75,12 @@ var temps_sol := 0.0
 var temps_saut := 0.0
 var _en_l_air := false
 var _pas := 0.0
+## Vrai quand on nage (l'eau dépasse la taille).
+var nage := false
+var _distance_pas := 0.0
+var _pied := 1.0
+var _empreintes: Array[Decal] = []
+var _prochaine_empreinte := 0
 var _aura_tick := 0.0
 var _bouclier: MeshInstance3D
 ## Enchaînement : changer de technique entre deux tirs rapprochés augmente les dégâts.
@@ -175,9 +191,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var souris_capturee := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and souris_capturee:
-		pivot.rotation.y -= event.relative.x * SENSIBILITE_SOURIS
-		pivot.rotation.x = clampf(pivot.rotation.x - event.relative.y * SENSIBILITE_SOURIS,
-			deg_to_rad(-60.0), deg_to_rad(30.0))
+		_tourner_camera(Reglages.souris(event.relative) * SENSIBILITE_SOURIS)
 	elif event is InputEventMouseButton and event.pressed and not souris_capturee:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interagir"):
@@ -212,6 +226,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 
 
+func _tourner_camera(angle: Vector2) -> void:
+	pivot.rotation.y -= angle.x
+	pivot.rotation.x = clampf(pivot.rotation.x - angle.y, deg_to_rad(-60.0), deg_to_rad(30.0))
+
+
 ## Change une règle du pouvoir (touches 1 à 9, ou panneau Personnage). Les valeurs inconnues sont sautées.
 func changer_regle(id: String, sens := 1) -> void:
 	if not pouvoir.changer(id, sens):
@@ -230,7 +249,7 @@ func changer_regle(id: String, sens := 1) -> void:
 func _numero_de_choix(event: InputEvent) -> int:
 	var actions := [&"regle_forme", &"regle_taille", &"regle_vitesse", &"regle_rebondit", &"regle_explose"]
 	for i in actions.size():
-		if event.is_action_pressed(actions[i]):
+		if event.is_action_pressed(actions[i]) or (i < 3 and event.is_action_pressed(StringName("choix_%d" % (i + 1)))):
 			return i
 	return -1
 
@@ -249,9 +268,12 @@ func _physics_process(delta: float) -> void:
 		coup_demande = false
 		attaquer_arme()
 	temps_action = maxf(temps_action - delta, 0.0)
+	_tourner_camera(Reglages.stick(delta))
 	_ajuster_camera(delta)
 	_gerer_garde(delta)
 
+	if _nager(delta):
+		return
 	if not is_on_floor():
 		# On retombe plus vite qu'on ne monte : le saut est plus net.
 		velocity.y -= gravite * delta * (1.6 if velocity.y < 0.0 else 1.15)
@@ -297,10 +319,149 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_animer(direction, vitesse)
 	_poussiere_de_course(delta)
+	_marcher(delta)
 	_chercher_interaction()
 
-	if global_position.y < NIVEAU_MER - 1.5:
+	if global_position.y < NIVEAU_MER - 12.0:
 		_tomber_a_l_eau()
+
+
+# --- Nage ------------------------------------------------------------------------
+
+## Tout le monde sait nager, tant qu'il reste du souffle (la barre bleue). Renvoie vrai quand on nage.
+func _nager(delta: float) -> bool:
+	var surface: float = Mer.hauteur(global_position.x, global_position.z)
+	var fond := surface - global_position.y
+	if mort or (not nage and fond < TIRANT + 0.12) or (nage and (fond < TIRANT - 0.45 or (is_on_floor() and fond < TIRANT - 0.1))):
+		if nage:
+			nage = false
+			corps.rotation.x = 0.0
+			corps.position.y = 0.0
+		return false
+	if not nage:
+		nage = true
+		en_garde = false
+		_bouclier.hide()
+		charge = -1.0
+		if _boule_charge:
+			_boule_charge.hide()
+		if velocity.y < -3.0:
+			Effets.bouffee(get_parent(), global_position + Vector3.UP * fond, Color(0.92, 0.98, 1.0, 0.75), 16, 0.35, 0.7, 3.2, Vector3.DOWN * 8.0)
+		Sons.jouer("plouf", global_position, -4.0)
+		if not GameState.drapeaux.get("sait_nager", false):
+			GameState.drapeaux["sait_nager"] = true
+			GameState.afficher_message("Tu nages ! La barre bleue est ton souffle : regagne la rive avant qu'elle soit vide.")
+	var saisie := Vector2.ZERO
+	if not GameState.en_dialogue:
+		saisie = Input.get_vector(&"gauche", &"droite", &"avancer", &"reculer")
+	var direction := pivot.global_basis * Vector3(saisie.x, 0.0, saisie.y)
+	direction.y = 0.0
+	direction = direction.normalized()
+	var vite := Input.is_action_pressed(&"courir") and direction != Vector3.ZERO
+	var but := direction * (VITESSE_NAGE_RAPIDE if vite else VITESSE_NAGE)
+	velocity.x = move_toward(velocity.x, but.x, 9.0 * delta)
+	velocity.z = move_toward(velocity.z, but.z, 9.0 * delta)
+	velocity.y = lerpf(velocity.y, clampf((fond - TIRANT) * 5.0, -4.0, 4.0), minf(8.0 * delta, 1.0))
+	if Input.is_action_just_pressed(&"sauter") and fond < TIRANT + 0.5 and garde > 12.0 and not GameState.en_dialogue:
+		# Une poussée pour se hisser sur un quai ou un rocher.
+		garde -= 10.0
+		velocity.y = FORCE_SAUT * 1.35
+		Effets.bouffee(get_parent(), global_position + Vector3.UP * fond, Color(0.92, 0.98, 1.0, 0.75), 16, 0.35, 0.7, 3.2, Vector3.DOWN * 8.0)
+		nage = false
+		corps.rotation.x = 0.0
+		corps.position.y = 0.0
+		move_and_slide()
+		return true
+	garde = maxf(garde - (SOUFFLE_NAGE_RAPIDE if vite else SOUFFLE_NAGE) * delta, 0.0)
+	GameState.garde_change.emit(garde, garde_max())
+	# Allongé quand on avance, debout à barboter sur place.
+	var allonge := clampf(Vector2(velocity.x, velocity.z).length() / 3.0, 0.0, 1.0)
+	corps.rotation.x = lerpf(corps.rotation.x, -1.25 * allonge, 5.0 * delta)
+	corps.position.y = lerpf(corps.position.y, 0.95 * allonge, 5.0 * delta)
+	if direction != Vector3.ZERO:
+		corps.rotation.y = lerp_angle(corps.rotation.y, atan2(-direction.x, -direction.z), 6.0 * delta)
+	modele.jouer("Running_A" if allonge > 0.3 else "Walking_A", 0.95 if vite else 0.55)
+	_pas -= delta * (0.4 + allonge)
+	if _pas <= 0.0:
+		_pas = 0.45
+		Effets.bouffee(get_parent(), Vector3(global_position.x, surface + 0.05, global_position.z), Color(0.9, 0.97, 1.0, 0.6), 3, 0.28, 0.5, 0.9, Vector3.DOWN * 2.0)
+		if allonge > 0.3:
+			Sons.jouer("pas_eau", global_position, -8.0)
+	move_and_slide()
+	_chercher_interaction()
+	if garde <= 0.0:
+		nage = false
+		corps.rotation.x = 0.0
+		corps.position.y = 0.0
+		_tomber_a_l_eau()
+	return true
+
+
+# --- Bruits de pas et empreintes -------------------------------------------------
+
+func _marcher(delta: float) -> void:
+	if not is_on_floor() or esquive > 0.0:
+		return
+	_distance_pas += Vector2(velocity.x, velocity.z).length() * delta
+	if _distance_pas < 1.75:
+		return
+	_distance_pas = 0.0
+	_pied = -_pied
+	var sol := _sol_sous_les_pieds()
+	Sons.jouer("pas_" + sol, global_position, -13.0, 0.14)
+	if sol == "eau":
+		Effets.bouffee(get_parent(), global_position + Vector3.UP * 0.1, Color(0.9, 0.97, 1.0, 0.5), 3, 0.22, 0.4, 1.4, Vector3.DOWN * 5.0)
+	elif sol == "sable":
+		_laisser_empreinte()
+
+
+## "bois", "pierre", "herbe", "sable" ou "eau" (dans les vaguelettes).
+func _sol_sous_les_pieds() -> String:
+	var p := global_position
+	if p.y < Mer.hauteur(p.x, p.z) - 0.08:
+		return "eau"
+	var nom := ""
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > 0.6 and c.get_collider() is Node:
+			nom = String(c.get_collider().name)
+	if nom.begins_with("Colline"):
+		return "herbe"
+	if not nom.begins_with("Plage"):
+		return "bois"
+	# Rue et place pavées de l'île du Départ (origines et tailles dans quartier.tscn et village.tscn).
+	if absf(p.z - 30.0) < 3.0 and absf(p.x + 19.0) < 19.0 or Vector2(p.x + 36.0, p.z).length() < 7.0 or absf(p.x + 24.0) < 5.0 and absf(p.z - 28.0) < 5.0:
+		return "pierre"
+	return "herbe" if Herbe.verdure(p.x, p.z) > 0.15 and p.length() < 45.0 else "sable"
+
+
+## Des traces de pieds nus qui s'effacent (les seize dernières).
+func _laisser_empreinte() -> void:
+	if _empreintes.size() < 16:
+		var d := Decal.new()
+		d.texture_albedo = preload("res://assets/textures/empreinte.png")
+		d.size = Vector3(0.17, 0.5, 0.34)
+		d.modulate = Color(0.24, 0.16, 0.09)
+		d.cull_mask = 1
+		d.distance_fade_enabled = true
+		d.distance_fade_begin = 18.0
+		get_parent().add_child(d)
+		_empreintes.append(d)
+	var e := _empreintes[_prochaine_empreinte % _empreintes.size()]
+	_prochaine_empreinte += 1
+	if not is_instance_valid(e):
+		_empreintes.clear()
+		return
+	var cote := corps.global_basis.x.normalized()
+	e.global_position = global_position + cote * 0.13 * _pied
+	e.rotation = Vector3(0, corps.global_rotation.y, 0)
+	e.albedo_mix = 0.6
+	if e.has_meta("effacer"):
+		(e.get_meta("effacer") as Tween).kill()
+	var t := e.create_tween()
+	e.set_meta("effacer", t)
+	t.tween_interval(3.0)
+	t.tween_property(e, "albedo_mix", 0.0, 4.0)
 
 
 func _atterrissage() -> void:
@@ -388,6 +549,8 @@ func _chercher_interaction() -> void:
 
 
 func utiliser_pouvoir() -> void:
+	if nage:
+		return
 	if not GameState.has_fruit or pouvoir == null:
 		GameState.afficher_message("Tu n'as pas encore de pouvoir. Trouve le fruit sur la colline !")
 		return
@@ -710,10 +873,8 @@ func changer_de_fruit(nom: String) -> void:
 
 func _tomber_a_l_eau() -> void:
 	Sons.jouer("plouf", global_position)
-	if GameState.has_fruit:
-		GameState.afficher_message("Les porteurs de fruit coulent comme des pierres… Retour à la plage !")
-	else:
-		GameState.afficher_message("Plouf ! Retour à la plage.")
+	GameState.afficher_message("À bout de souffle ! Les courants t'ont ramené sur la plage.")
+	garde = garde_max() * 0.5
 	global_position = point_de_reapparition
 	velocity = Vector3.ZERO
 	GameState.joueur_reapparu.emit()
@@ -757,6 +918,8 @@ func charger_sauvegarde(donnees: Dictionary) -> void:
 # --- Bateau ----------------------------------------------------------------
 
 func embarquer(pont: Node3D) -> void:
+	nage = false
+	corps.position.y = 0.0
 	en_bateau = true
 	velocity = Vector3.ZERO
 	$Collision.disabled = true
@@ -827,7 +990,7 @@ func _gerer_garde(delta: float) -> void:
 		voile -= delta
 		if voile <= 0.0:
 			modele.teindre(Objets.infos(GameState.equipes.get("torse", "")).get("couleur", Color.WHITE))
-	var veut := Input.is_action_pressed(&"defendre") and _defense_tenue() and not mort \
+	var veut := Input.is_action_pressed(&"defendre") and _defense_tenue() and not mort and not nage \
 		and not GameState.en_dialogue and garde > 1.0
 	if en_garde and not veut:
 		contre = 1.0
@@ -842,7 +1005,7 @@ func _gerer_garde(delta: float) -> void:
 					soigner_de(6)
 				"aura":
 					_frapper_autour(3.5, int(8 * GameState.bonus_combat()), true)
-	else:
+	elif not nage:
 		garde = minf(garde + 18.0 * delta, garde_max())
 	_bouclier.visible = en_garde
 	if en_garde:
@@ -853,7 +1016,7 @@ func _gerer_garde(delta: float) -> void:
 ## Roulade (Ctrl ou V), pour tout le monde, même sans fruit : un bond rapide pendant lequel
 ## rien ne te touche. Coûte 20 de garde.
 func roulade() -> void:
-	if mort or en_bateau or GameState.en_dialogue or esquive > 0.0 or garde < 20.0 or not is_on_floor():
+	if mort or en_bateau or nage or GameState.en_dialogue or esquive > 0.0 or garde < 20.0 or not is_on_floor():
 		return
 	garde -= 20.0
 	esquive = 0.35
@@ -871,6 +1034,8 @@ func roulade() -> void:
 
 
 func _defense_instantanee() -> void:
+	if nage:
+		return
 	if pouvoir == null or not GameState.has_fruit or mort:
 		return
 	match pouvoir.defense:
@@ -952,6 +1117,8 @@ func _frapper_autour(rayon: float, montant: int, avec_effets: bool, devant := fa
 
 ## Trois coups qui s'enchaînent (F, F, F) ; le dernier est un grand coup circulaire qui repousse.
 func attaquer_arme() -> void:
+	if nage:
+		return
 	if mort or en_garde:
 		return
 	if recharge_arme > 0.0:

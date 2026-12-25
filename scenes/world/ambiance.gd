@@ -13,6 +13,8 @@ var prochaine_mouette := 6.0
 func _ready() -> void:
 	add_to_group("ambiance")
 	musique = _boucle("musique", volume_musique_db)
+	preload("res://scripts/reglages.gd").appliquer()
+	musique.bus = &"Musique"
 	musique.process_mode = Node.PROCESS_MODE_ALWAYS  # continue pendant la pause
 	_boucle("vagues", volume_vagues_db)
 	_boucle("vent", volume_vent_db)

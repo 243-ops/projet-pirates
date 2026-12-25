@@ -3,7 +3,6 @@ extends CanvasLayer
 
 signal termine
 
-const Qualite = preload("res://scripts/qualite.gd")
 var camera := Camera3D.new()
 var angle := 0.9
 var fond := Control.new()
@@ -61,10 +60,25 @@ func _ready() -> void:
 				b.text = "Effacer l'ancienne ? Clique encore"
 			else:
 				GameState.nouvelle_partie())
-	var q := _bouton(colonne, Qualite.texte(), func(): pass)
-	q.pressed.connect(func():
-		Qualite.suivant(get_tree().current_scene)
-		q.text = Qualite.texte())
+	var reglages: Control = preload("res://scenes/ui/panneau_reglages.gd").new()
+	var cadre := PanelContainer.new()
+	var marges := MarginContainer.new()
+	for cote in ["left", "right", "top", "bottom"]:
+		marges.add_theme_constant_override("margin_" + cote, 24)
+	marges.add_child(reglages)
+	cadre.add_child(marges)
+	cadre.hide()
+	cadre.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	cadre.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cadre.grow_vertical = Control.GROW_DIRECTION_BOTH
+	fond.add_child(cadre)
+	var bouton_reglages := _bouton(colonne, "Réglages", func():
+		colonne.hide()
+		cadre.show())
+	reglages.retour.connect(func():
+		cadre.hide()
+		colonne.show()
+		bouton_reglages.grab_focus())
 	_bouton(colonne, "Quitter", get_tree().quit)
 	premier.grab_focus()
 	fond.modulate.a = 0.0

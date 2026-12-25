@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/polyhaven/textures/bois_rugosite.jpg" id="3"]
 
 [resource]
-albedo_color = Color(1, 1, 1, 1)
+albedo_color = Color(1.95, 1.5, 1.1, 1)
 albedo_texture = ExtResource("1")
 roughness_texture = ExtResource("3")
 roughness_texture_channel = 0

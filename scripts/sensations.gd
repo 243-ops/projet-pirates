@@ -8,6 +8,9 @@ static var _jeton := 0
 
 ## force : 0.2 = petit choc, 0.5 = gros coup, 1 = explosion toute proche.
 static func secouer(force: float) -> void:
+	preload("res://scripts/reglages.gd").vibrer(clampf(force, 0.0, 1.0))
+	if not preload("res://scripts/reglages.gd").valeur("secousses"):
+		return
 	secousse = clampf(maxf(secousse, force), 0.0, 1.0)
 
 

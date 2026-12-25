@@ -67,6 +67,7 @@ func _construire() -> void:
 	add_child(_modele)
 	if patine != Color.WHITE:
 		_vieillir()
+	preload("res://scripts/matieres.gd").decor(_modele, scene.resource_path)
 	_modele.rotation.y = deg_to_rad(rotation_degres)
 	var boite := _boite(_modele, Transform3D(Basis(Vector3.UP, _modele.rotation.y), Vector3.ZERO))
 	var cote: float = boite.size.y if par_hauteur else max(boite.size.x, boite.size.z)

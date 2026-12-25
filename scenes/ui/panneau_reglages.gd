@@ -1,0 +1,76 @@
+extends VBoxContainer
+## Réglages : souris, son, plein écran, graphismes. Sert à l'écran titre et au menu pause.
+
+signal retour
+
+const Reglages = preload("res://scripts/reglages.gd")
+const Qualite = preload("res://scripts/qualite.gd")
+var premier: Control
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 10)
+	custom_minimum_size.x = 460
+	_curseur("Volume général", "volume", 0.0, 1.0)
+	_curseur("Musique", "volume_musique", 0.0, 1.0)
+	_curseur("Sensibilité de la caméra", "sensibilite", 0.2, 3.0)
+	_case("Inverser la caméra (haut / bas)", "inverser_y")
+	_case("Plein écran", "plein_ecran")
+	_case("Secousses de l'écran", "secousses")
+	_case("Vibrations de la manette", "vibrations")
+	var g := Button.new()
+	g.text = Qualite.texte()
+	g.pressed.connect(func():
+		Qualite.suivant(get_tree().current_scene)
+		g.text = Qualite.texte())
+	add_child(g)
+	var b := Button.new()
+	b.text = "Retour"
+	b.pressed.connect(func(): retour.emit())
+	add_child(b)
+	visibility_changed.connect(func():
+		if is_visible_in_tree() and premier:
+			g.text = Qualite.texte()
+			premier.grab_focus())
+
+
+func _ligne(texte: String) -> HBoxContainer:
+	var l := HBoxContainer.new()
+	var t := Label.new()
+	t.text = texte
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.add_theme_font_size_override("font_size", 18)
+	l.add_child(t)
+	add_child(l)
+	return l
+
+
+func _curseur(texte: String, nom: String, mini: float, maxi: float) -> void:
+	var l := _ligne(texte)
+	var c := HSlider.new()
+	c.min_value = mini
+	c.max_value = maxi
+	c.step = 0.05
+	c.value = Reglages.valeur(nom)
+	c.custom_minimum_size = Vector2(180, 24)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var n := Label.new()
+	n.custom_minimum_size.x = 56
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	n.add_theme_font_size_override("font_size", 18)
+	n.text = "%d %%" % roundi(c.value * 100.0)
+	c.value_changed.connect(func(v: float):
+		n.text = "%d %%" % roundi(v * 100.0)
+		Reglages.definir(nom, v))
+	l.add_child(c)
+	l.add_child(n)
+	if premier == null:
+		premier = c
+
+
+func _case(texte: String, nom: String) -> void:
+	var l := _ligne(texte)
+	var c := CheckButton.new()
+	c.button_pressed = Reglages.valeur(nom)
+	c.toggled.connect(func(v: bool): Reglages.definir(nom, v))
+	l.add_child(c)

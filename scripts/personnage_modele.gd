@@ -89,6 +89,7 @@ func charger(scene: PackedScene) -> void:
 			arme = ARMES_KAYKIT.get(a, arme)
 	scene_modele = scene
 	modele = scene.instantiate()
+	preload("res://scripts/matieres.gd").personnage(modele)
 	modele.scale = Vector3.ONE * echelle
 	modele.rotation.y = PI  # les modèles regardent vers +Z, Godot avance vers -Z
 	add_child(modele)
@@ -307,6 +308,7 @@ func porter(partie: String, scene: PackedScene) -> void:
 			squelette.remove_child(ancien)
 			ancien.queue_free()
 	var source: Node = scene.instantiate()
+	preload("res://scripts/matieres.gd").personnage(source)
 	for m in source.find_children("*", "MeshInstance3D", true, false):
 		if _partie_de(String(m.name)) == partie:
 			m.get_parent().remove_child(m)

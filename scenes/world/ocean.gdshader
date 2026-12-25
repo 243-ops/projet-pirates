@@ -119,12 +119,14 @@ void fragment() {
 	float motif = texture(bruit, uv * 0.10 + ride * 0.04 + temps * 0.006).r;
 	float motif2 = texture(bruit, uv * 0.037 - temps * 0.004).r;
 	float souffle = 0.5 + 0.5 * sin(temps * 0.7 + motif2 * 4.0 + uv.x * 0.05);
-	float rive = 1.0 - smoothstep(0.02, 0.16 + 0.14 * souffle, verticale);
+	// Tout au bord, l'eau devient transparente et l'écume se défait : pas de ligne coupée net.
+	float voile = smoothstep(0.0, 0.07, verticale);
+	float rive = (1.0 - smoothstep(0.02, 0.16 + 0.14 * souffle, verticale)) * voile;
 	float onde = 0.5 + 0.5 * sin(verticale * 7.0 + temps * 0.9 + motif2 * 2.0);
 	float vaguelette = pow(onde, 5.0) * (1.0 - smoothstep(0.25, 1.3, verticale));
 	float moutons = smoothstep(0.38, 0.72, crete) * proche;
 	float ecume = smoothstep(0.62, 0.80, motif) * (vaguelette * 0.75 + moutons * 0.6);
-	ecume = clamp(ecume + rive * smoothstep(0.18, 0.5, motif + rive * 0.5), 0.0, 0.92);
+	ecume = clamp(ecume + rive * smoothstep(0.38, 0.72, motif + rive * 0.18), 0.0, 0.92);
 	ecume = max(ecume, min(ecume_sillage(uv, motif), 0.9));
 
 	vec3 couleur_eau = mix(teinte, dessous, transparence);
@@ -132,7 +134,7 @@ void fragment() {
 	EMISSION = dessous * transparence * (1.0 - ecume);
 	ALBEDO = mix(teinte * (1.0 - transparence), vec3(0.95), ecume);
 	ROUGHNESS = mix(mix(0.16, 0.06, proche), 0.8, ecume);
-	SPECULAR = mix(0.5, 0.1, ecume);
+	SPECULAR = mix(0.5, 0.1, ecume) * voile;
 	METALLIC = 0.0;
 	ALPHA = 1.0;
 }

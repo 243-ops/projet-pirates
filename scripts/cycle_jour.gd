@@ -119,7 +119,7 @@ func _appliquer() -> void:
 	vers.y = maxf(vers.y, 0.16)
 	soleil.global_basis = Basis.looking_at(-vers.normalized(), Vector3.UP if absf(vers.normalized().y) < 0.99 else Vector3.FORWARD)
 	soleil.light_color = _melange(LUMIERE, h)
-	var jour := smoothstep(-0.05, 0.16, h) * 1.45
+	var jour := smoothstep(-0.05, 0.12, h) * 1.6
 	var lune := smoothstep(-0.04, -0.25, h) * 0.75
 	soleil.light_energy = (jour + lune) * (1.0 - force * 0.35)
 	var horizon := _melange(CIEL["horizon"], h)
@@ -129,7 +129,7 @@ func _appliquer() -> void:
 	environnement.fog_depth_begin = vue * 0.12
 	environnement.ambient_light_color = Color(0.32, 0.42, 0.68).lerp(Color(0.75, 0.82, 0.95), 1.0 - nuit)
 	environnement.ambient_light_sky_contribution = lerpf(0.75, 0.15, nuit)
-	environnement.ambient_light_energy = lerpf(0.75, 1.0, nuit) + 0.55 * exp(-pow((h - 0.02) * 6.0, 2.0))
+	environnement.ambient_light_energy = lerpf(1.0, 1.15, nuit) + 1.0 * exp(-pow((h - 0.0) * 5.0, 2.0))
 	for lampe in lampes:
 		if is_instance_valid(lampe):
 			lampe.light_energy = 4.0 * smoothstep(0.18, -0.02, h)
@@ -140,7 +140,7 @@ func _appliquer() -> void:
 func _allumer_les_lampadaires() -> void:
 	for lanterne in get_parent().find_children("Lanterne*", "Node3D", true, false):
 		var lampe := OmniLight3D.new()
-		lampe.light_color = Color(1.0, 0.68, 0.34)
+		lampe.light_color = Color(1.0, 0.76, 0.46)
 		lampe.omni_range = 13.0
 		lampe.omni_attenuation = 1.3
 		lampe.position.y = -0.25

@@ -586,6 +586,36 @@ func _creer_touches() -> void:
 		var clic := InputEventMouseButton.new()
 		clic.button_index = MOUSE_BUTTON_LEFT
 		InputMap.action_add_event(&"pouvoir", clic)
+	_creer_manette()
+
+
+## Manette (façon Xbox) : sticks, A sauter, B roulade, X arme, Y agir, gâchettes défense et pouvoir.
+func _creer_manette() -> void:
+	for a in [[&"gauche", JOY_AXIS_LEFT_X, -1.0], [&"droite", JOY_AXIS_LEFT_X, 1.0], [&"avancer", JOY_AXIS_LEFT_Y, -1.0],
+			[&"reculer", JOY_AXIS_LEFT_Y, 1.0], [&"pouvoir", JOY_AXIS_TRIGGER_RIGHT, 1.0], [&"defendre", JOY_AXIS_TRIGGER_LEFT, 1.0]]:
+		_bouton_manette(a[0], null)
+		var axe := InputEventJoypadMotion.new()
+		axe.axis = a[1]
+		axe.axis_value = a[2]
+		axe.device = -1
+		InputMap.action_add_event(a[0], axe)
+	for b in [[&"sauter", JOY_BUTTON_A], [&"roulade", JOY_BUTTON_B], [&"attaque_arme", JOY_BUTTON_X], [&"interagir", JOY_BUTTON_Y],
+			[&"technique_suivante", JOY_BUTTON_LEFT_SHOULDER], [&"deferlante", JOY_BUTTON_RIGHT_SHOULDER],
+			[&"courir", JOY_BUTTON_LEFT_STICK], [&"verrouiller", JOY_BUTTON_RIGHT_STICK], [&"pause", JOY_BUTTON_START],
+			[&"carte", JOY_BUTTON_BACK], [&"personnage", JOY_BUTTON_DPAD_UP], [&"choix_1", JOY_BUTTON_DPAD_LEFT],
+			[&"choix_2", JOY_BUTTON_DPAD_DOWN], [&"choix_3", JOY_BUTTON_DPAD_RIGHT]]:
+		_bouton_manette(b[0], b[1])
+
+
+func _bouton_manette(action: StringName, bouton: Variant) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	if bouton == null:
+		return
+	var e := InputEventJoypadButton.new()
+	e.button_index = bouton
+	e.device = -1
+	InputMap.action_add_event(action, e)
 
 
 func _touche(action: StringName, touches: Array) -> void:

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/laisse_de_mer.gd" id="laisse"]
 [ext_resource type="Script" path="res://scripts/plage.gd" id="plage_script"]
 [ext_resource type="Script" path="res://scripts/herbe.gd" id="herbe_script"]
 [ext_resource type="Material" path="res://assets/materiaux/sable_vert.tres" id="mat_vert"]
@@ -356,3 +357,8 @@ centre_colline = Vector3(8, -26, -8)
 rayon_colline = 30.0
 densite = 6.0
 pointe = Color(0.62, 0.62, 0.3, 1)
+
+[node name="LaisseDeMer" type="Node3D" parent="."]
+script = ExtResource("laisse")
+rayon = 35.0
+graine = 9

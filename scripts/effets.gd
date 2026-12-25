@@ -24,6 +24,10 @@ static func matiere_particule(lumineuse: bool) -> StandardMaterial3D:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	else:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	# De près, la bouffée s'efface au lieu de boucher la vue.
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 0.8
+	m.distance_fade_max_distance = 2.8
 	return m
 
 

@@ -7,6 +7,7 @@ extends Node3D
 ## Il fait partie du groupe « navire » : les boulets ennemis peuvent le toucher.
 ## L'équipage recruté (scripts/equipage.gd) apparaît à bord et donne des bonus.
 
+const Reglages = preload("res://scripts/reglages.gd")
 const Navigation = preload("res://scripts/navigation.gd")
 const Boulet = preload("res://scripts/boulet.gd")
 const Equipage = preload("res://scripts/equipage.gd")
@@ -246,8 +247,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var souris_capturee := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and souris_capturee:
-		lacet -= event.relative.x * SENSIBILITE_SOURIS
-		tangage = clampf(tangage - event.relative.y * SENSIBILITE_SOURIS, -0.5, 0.3)
+		var r: Vector2 = Reglages.souris(event.relative) * SENSIBILITE_SOURIS
+		lacet -= r.x
+		tangage = clampf(tangage - r.y, -0.5, 0.3)
 	elif event is InputEventMouseButton and event.pressed and not souris_capturee:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interagir"):
@@ -258,6 +260,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if pilote:
+		var stick := Reglages.stick(delta)
+		lacet -= stick.x
+		tangage = clampf(tangage - stick.y, -0.5, 0.3)
 	# La barque se balance doucement sur les vagues.
 	temps += delta
 	var longueur: float = _infos()["habillage"][1]

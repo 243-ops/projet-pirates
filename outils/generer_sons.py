@@ -344,6 +344,18 @@ def ouverture_coffre():
     return grincement * 0.4 + accord * 0.3
 
 
+def pas(coupure, claquement, grain, duree=0.16):
+    """Un pas : choc sourd, plus un bruit filtré (sable qui crisse, herbe, bois creux, pierre)."""
+    n = secondes(duree)
+    t = np.arange(n) / TAUX
+    sourd = np.sin(2 * np.pi * (70 + claquement) * t) * enveloppe(n, 0.002, 0.03)
+    frotte = passe_bas(bruit_bref(duree), coupure)[:n] * enveloppe(n, 0.012 if grain > 0.5 else 0.002, 0.05)
+    frotte /= np.abs(frotte).max() + 1e-9
+    if grain > 0.5:
+        frotte *= 0.6 + 0.4 * (np.random.rand(n) > 0.75)
+    return sourd * (1 - grain) + frotte * grain
+
+
 def main():
     os.makedirs(DOSSIER, exist_ok=True)
     print("Génération des sons dans", os.path.abspath(DOSSIER))
@@ -362,6 +374,11 @@ def main():
     enregistrer("pieces", pieces(), 0.7)
     enregistrer("plouf", plouf(), 0.8)
     enregistrer("coffre", ouverture_coffre(), 0.8)
+    enregistrer("pas_sable", pas(2600, 0, 0.85), 0.6)
+    enregistrer("pas_herbe", pas(4200, -10, 0.8, 0.14), 0.45)
+    enregistrer("pas_bois", pas(900, 110, 0.3), 0.7)
+    enregistrer("pas_pierre", pas(3200, 60, 0.45, 0.11), 0.6)
+    enregistrer("pas_eau", balayage(0.35, 2400, 500)[:secondes(0.35)] * enveloppe(secondes(0.35), 0.02, 0.09), 0.5)
 
 
 if __name__ == "__main__":

@@ -149,6 +149,11 @@ func _boite(taille: Vector3, position_locale: Vector3, couleur: Color) -> CSGBox
 
 func _matiere(couleur: Color) -> StandardMaterial3D:
 	var matiere := StandardMaterial3D.new()
+	if couleur.r > couleur.b * 1.6 and couleur.get_luminance() < 0.5:
+		# Couleurs de bois : vraies planches, teintées.
+		matiere = preload("res://assets/materiaux/bois.tres").duplicate()
+		matiere.albedo_color = Color(couleur.r * 4.0, couleur.g * 4.5, couleur.b * 4.6)
+		return matiere
 	matiere.albedo_color = couleur
 	matiere.roughness = 0.9
 	return matiere

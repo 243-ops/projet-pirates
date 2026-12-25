@@ -2,7 +2,6 @@ extends CanvasLayer
 ## Menu pause (Échap ou P) : reprendre, sauvegarder, commandes, nouvelle partie, quitter.
 ## Il continue de marcher pendant la pause grâce à process_mode = Always.
 
-const Qualite = preload("res://scripts/qualite.gd")
 
 @onready var fond: Control = $Fond
 @onready var boutons: Control = $Fond/Panneau/Marges/Lignes/Boutons
@@ -11,6 +10,7 @@ const Qualite = preload("res://scripts/qualite.gd")
 @onready var bouton_reprendre: Button = $Fond/Panneau/Marges/Lignes/Boutons/Reprendre
 @onready var panneau_menu: Control = $Fond/Panneau
 var personnage: Control
+var reglages: Control
 
 
 func _ready() -> void:
@@ -25,13 +25,15 @@ func _ready() -> void:
 	$Fond/Panneau/Marges/Lignes/Boutons/Sauvegarder.pressed.connect(_sauvegarder)
 	$Fond/Panneau/Marges/Lignes/Boutons/Commandes.pressed.connect(_montrer.bind(commandes))
 	$Fond/Panneau/Marges/Lignes/Boutons/Musique.pressed.connect(_basculer_musique)
-	var graphismes := Button.new()
-	graphismes.text = Qualite.texte()
-	graphismes.pressed.connect(func():
-		Qualite.suivant(get_tree().current_scene)
-		graphismes.text = Qualite.texte())
-	boutons.add_child(graphismes)
-	boutons.move_child(graphismes, $Fond/Panneau/Marges/Lignes/Boutons/Musique.get_index() + 1)
+	reglages = preload("res://scenes/ui/panneau_reglages.gd").new()
+	reglages.hide()
+	boutons.get_parent().add_child(reglages)
+	reglages.retour.connect(_montrer.bind(boutons))
+	var bouton_reglages := Button.new()
+	bouton_reglages.text = "Réglages"
+	bouton_reglages.pressed.connect(func(): _montrer(reglages))
+	boutons.add_child(bouton_reglages)
+	boutons.move_child(bouton_reglages, $Fond/Panneau/Marges/Lignes/Boutons/Musique.get_index() + 1)
 	$Fond/Panneau/Marges/Lignes/Boutons/NouvellePartie.pressed.connect(_montrer.bind(confirmation))
 	$Fond/Panneau/Marges/Lignes/Boutons/Quitter.pressed.connect(_quitter)
 	$Fond/Panneau/Marges/Lignes/Commandes/Retour.pressed.connect(_montrer.bind(boutons))
@@ -80,7 +82,7 @@ func fermer() -> void:
 func _montrer(partie: Control) -> void:
 	personnage.hide()
 	panneau_menu.show()
-	for p in [boutons, commandes, confirmation]:
+	for p in [boutons, commandes, confirmation, reglages]:
 		p.visible = p == partie
 	if partie == boutons:
 		bouton_reprendre.grab_focus()

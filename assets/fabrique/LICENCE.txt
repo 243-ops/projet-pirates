@@ -1,0 +1,1 @@
+fut.scn : fabriqué par outils/fabriquer_fut.gd pour ce projet, domaine public (CC0). Texture de bois : Poly Haven (CC0).
