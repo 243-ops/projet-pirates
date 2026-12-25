@@ -20,14 +20,33 @@ var fiche: Dictionary
 var hasard := RandomNumberGenerator.new()
 ## Endroits déjà pris par un gros décor : Vector3(x, z, rayon).
 var occupes: Array[Vector3] = []
-var sols_decor := PackedStringArray(["Plage", "Colline"])
+var sols_decor := PackedStringArray(["Plage"])
 
 
 const Chef = preload("res://scenes/ennemis/chef.gd")
-const Plage = preload("res://scripts/plage.gd")
 const Herbe = preload("res://scripts/herbe.gd")
 const Lieux = preload("res://scripts/lieux.gd")
 const Faune = preload("res://scripts/faune.gd")
+
+
+const Relief = preload("res://scripts/relief.gd")
+const Champignon = preload("res://scripts/champignon.gd")
+const Pierres = preload("res://scripts/pierres.gd")
+const Carcasse = preload("res://scripts/carcasse.gd")
+const Ouvrages = preload("res://scripts/ouvrages.gd")
+const BRUIT = preload("res://assets/textures/ecume.png")
+const TEXTURES := "res://assets/polyhaven/textures/"
+
+## Le sol sculpté (null pour la cité sur pilotis, qui a un plancher).
+var sol: Relief = null
+## Aspect des rochers et des feuillages posés par le décor (voir _retoucher).
+var roche_teinte := Color(0.6, 0.6, 0.6)
+var roche_dessus := Color(0.3, 0.36, 0.18)
+var roche_part := 0.6
+var roche_gris := 0.6
+var feuilles_teinte := Color(0, 0, 0, 0)
+var neige := 0.0
+var _retouches := {}
 
 
 func _ready() -> void:
@@ -59,19 +78,43 @@ func _ready() -> void:
 		add_child(faune)
 
 
+## On débarque là où le sol est bas et plat : jamais dans une falaise ni dans le bassin du port.
+func point_de_debarquement(p: Vector3) -> Variant:
+	var lieu: Variant = super.point_de_debarquement(p)
+	if lieu == null:
+		return null
+	var depart := Vector2(p.x - global_position.x, p.z - global_position.z).angle()
+	# Et jamais dans un rocher, une épave ou une pile de caisses.
+	var requete := PhysicsShapeQueryParameters3D.new()
+	var corps := CapsuleShape3D.new()
+	corps.radius = 0.4
+	corps.height = 1.6
+	requete.shape = corps
+	for i in 40:
+		var ecart := ceilf(i / 2.0) * 0.08 * (1.0 if i % 2 else -1.0)
+		for retrait: float in [4.0, 6.0, 8.0]:
+			var q := Vector2.from_angle(depart + ecart) * (rayon - retrait)
+			var h := _hauteur(q.x, q.y)
+			if h > 0.25 and h < 3.0 and (sol == null or sol.normale(q.x, q.y).y > 0.85):
+				var libre := global_position + Vector3(q.x, h + 0.7, q.y)
+				requete.transform.origin = libre + Vector3.UP * 0.6
+				if get_world_3d().direct_space_state.intersect_shape(requete, 1).is_empty():
+					return libre
+	return lieu
+
+
+## Hauteur du sol en un point (repère de l'île).
+func _hauteur(x: float, z: float) -> float:
+	if sol:
+		return sol.altitude(x, z)
+	return QUAI if _sur_le_quai(Vector2(x, z)) else -5.0
+
+
+func _pose(p: Vector3, plus := 0.0) -> Vector3:
+	return Vector3(p.x, _hauteur(p.x, p.z) + plus, p.z)
+
+
 # --- Briques communes ---------------------------------------------------------
-
-func _matiere(chemin: String, teinte: Color) -> Material:
-	var m: Material = load(chemin).duplicate()
-	if m is ShaderMaterial:
-		# Le sol des îles (scenes/world/sol.gdshader).
-		if chemin.ends_with("herbe.tres"):
-			teinte = Color(teinte.r * 0.62, teinte.g * 0.74, teinte.b * 0.46)
-		m.set_shader_parameter("teinte", teinte)
-	else:
-		m.albedo_color = teinte
-	return m
-
 
 func _unie(couleur: Color, lumiere := 0.0, alpha := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -86,41 +129,123 @@ func _unie(couleur: Color, lumiere := 0.0, alpha := 1.0) -> StandardMaterial3D:
 	return m
 
 
-## Plage en pente douce sous l'eau (comme les autres îles).
-func _plage(matiere: Material) -> void:
-	var plage: StaticBody3D = Plage.new()
-	plage.name = "Plage"
-	plage.rayon = rayon
-	plage.criques = rayon * 0.16
-	plage.largeur_plage = 6.0
-	plage.graine = hasard.randi() % 50
-	plage.matiere = matiere
-	add_child(plage)
+## Le sol sculpté de l'île (scripts/relief.gd) avec sa matière : réglages de terrain.gdshader.
+func _relief(couche: String, reglages: Dictionary, plats: Array[Vector3] = []) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/world/terrain.gdshader")
+	m.set_shader_parameter("sable", load(TEXTURES + "sable_couleur.jpg"))
+	m.set_shader_parameter("sable_relief", load(TEXTURES + "sable_normale.jpg"))
+	m.set_shader_parameter("herbe", load(TEXTURES + couche + "_couleur.jpg"))
+	m.set_shader_parameter("roche", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("roche_relief", load(TEXTURES + "roche_normale.jpg"))
+	m.set_shader_parameter("bruit", BRUIT)
+	m.set_shader_parameter("gris", roche_gris)
+	for cle in reglages:
+		m.set_shader_parameter(cle, reglages[cle])
+	sol = Relief.new()
+	sol.name = "Plage"
+	sol.id = id
+	sol.rayon = rayon
+	sol.graine = hasard.randi() % 50
+	sol.matiere = m
+	sol.couche_bas = reglages.get("couche_bas", 1.4)
+	sol.couche_taches = reglages.get("couche_taches", 1.0)
+	# Restent plats : les lieux, l'arène du chef et la grève où l'on accoste.
+	var greve := Lieux._direction(id, 0.0) * (rayon - 7.0)
+	sol.plats = Lieux.zones(id) + occupes + plats
+	sol.plats.append(Vector3(greve.x, greve.y, 6.0))
+	add_child(sol)
 
 
-func _colline(nom: String, centre: Vector3, rayon_sphere: float, matiere: Material) -> void:
-	var colline := CSGSphere3D.new()
-	colline.name = nom
-	colline.use_collision = true
-	colline.radius = rayon_sphere
-	colline.radial_segments = 48
-	colline.rings = 24
-	colline.position = centre
-	colline.material = matiere
-	add_child(colline)
-	if not sols_decor.has(nom):
-		sols_decor.append(nom)
-
-
-## Brins d'herbe sur une colline (mêmes centre et rayon que _colline).
-func _tapis(centre: Vector3, rayon_sphere: float, pied: Color, pointe: Color, densite := 6.0) -> void:
+## Brins d'herbe sur la couche verte du relief.
+func _tapis(pied: Color, pointe: Color, densite := 6.0, allonge := 1.0, bande := Vector2(1.0, 60.0), part := 1.0) -> void:
 	var tapis := Herbe.new()
-	tapis.centre_colline = centre
-	tapis.rayon_colline = rayon_sphere
+	tapis.relief = sol
+	tapis.rayon_vert = rayon * part
 	tapis.pied = pied
 	tapis.pointe = pointe
 	tapis.densite = densite
+	tapis.allonge = allonge
+	tapis.bande = bande
+	for z in Lieux.zones(id):
+		tapis.zones_libres.append(Vector3(global_position.x + z.x, global_position.z + z.y, z.z * 0.8))
 	add_child(tapis)
+
+
+## Un matériau de roche (scenes/world/rocher.gdshader) aux couleurs de l'île.
+func _roche(teinte: Color, dessus: Color, part: float, rugosite := 0.9) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/world/rocher.gdshader")
+	m.set_shader_parameter("roche", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("relief", load(TEXTURES + "roche_normale.jpg"))
+	m.set_shader_parameter("bruit", BRUIT)
+	m.set_shader_parameter("teinte", teinte)
+	m.set_shader_parameter("dessus", dessus)
+	m.set_shader_parameter("part", part)
+	m.set_shader_parameter("rugosite", rugosite)
+	m.set_shader_parameter("gris", roche_gris)
+	return m
+
+
+## Met les modèles du décor aux couleurs de l'île : rochers, feuillages, troncs, neige.
+func _retoucher(modele: Node3D, chemin: String) -> void:
+	for m: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		if chemin.contains("Rock_") or chemin.contains("Pebble"):
+			if not _retouches.has("roche"):
+				_retouches["roche"] = _roche(roche_teinte, roche_dessus, roche_part)
+			m.material_override = _retouches["roche"]
+			continue
+		for i in m.mesh.get_surface_count():
+			var vue: Material = m.get_active_material(i)
+			if vue == null:
+				continue
+			if not _retouches.has(vue):
+				var copie: Material = vue.duplicate()
+				if copie is ShaderMaterial:
+					copie.set_shader_parameter("neige", neige)
+					if feuilles_teinte.a > 0.0 and not chemin.contains("Mushroom") and not chemin.contains("Plant_7"):
+						copie.set_shader_parameter("repeint", feuilles_teinte)
+				elif copie is StandardMaterial3D:
+					# Écorce : les troncs orangés du pack deviennent brun gris.
+					copie.albedo_color = Color(0.3, 0.33, 0.4) if chemin.contains("Pine") else copie.albedo_color
+					if fiche["theme"] == "volcan":
+						copie.albedo_color = Color(0.22, 0.2, 0.2)
+				_retouches[vue] = copie
+			m.set_surface_override_material(i, _retouches[vue])
+
+
+## Un disque d'eau dormante posé à l'altitude des mares.
+func _eau(centre: Vector3, large: float, fond: Color, lentilles: float, lueur := Color.BLACK) -> void:
+	var d := CylinderMesh.new()
+	d.top_radius = large
+	d.bottom_radius = large
+	d.height = 0.01
+	d.radial_segments = 48
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/world/eau_dormante.gdshader")
+	m.set_shader_parameter("bruit", BRUIT)
+	m.set_shader_parameter("rides", preload("res://assets/textures/vagues_normale.png"))
+	m.set_shader_parameter("fond", fond)
+	m.set_shader_parameter("part_lentilles", lentilles)
+	m.set_shader_parameter("lueur", lueur)
+	var eau := MeshInstance3D.new()
+	eau.mesh = d
+	eau.material_override = m
+	eau.position = Vector3(centre.x, Relief.EAU, centre.z)
+	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(eau)
+
+
+## Un endroit libre, sec et pas trop pentu ; Vector3.INF si rien n'a été trouvé.
+func _place(r_min: float, r_max: float, large := 1.0, pente := 0.8, y_min := 0.85, y_max := 60.0) -> Vector3:
+	for essai in 30:
+		var p := _pose(_point_au_hasard(r_min, r_max))
+		if p.y < y_min or p.y > y_max or not _libre(p, large):
+			continue
+		if sol and sol.normale(p.x, p.z).y < pente:
+			continue
+		return p
+	return Vector3.INF
 
 
 func _modele(chemin: String, position_locale: Vector3, taille: float, par_hauteur := true,
@@ -133,8 +258,16 @@ func _modele(chemin: String, position_locale: Vector3, taille: float, par_hauteu
 	n.position = position_locale
 	n.rotation.y = rotation_y
 	n.collision_exacte = true
-	if fiche["theme"] == "epaves":
-		n.patine = Color(0.52, 0.66, 0.72)  # bois gris, longtemps dans l'eau
+	n.fond = 0.0
+	if chemin.begins_with(PIRATE):
+		match fiche["theme"]:
+			"epaves":  # bois gris, longtemps dans l'eau
+				n.patine = Color(0.6, 0.62, 0.6)
+				n.gris = 0.8
+				n.algues = 1.0
+			_:
+				n.patine = Color(1.0, 0.86, 0.7)
+				n.gris = 0.6
 	n.scene = load(chemin)
 	add_child(n)
 	return n
@@ -155,6 +288,7 @@ func _decor(fichiers: Array, nombre: int, h_min: float, h_max: float, r_min: flo
 	d.rayon_max = r_max
 	d.rayon_collision = collision
 	d.sols = sols_decor
+	d.retouche = _retoucher
 	d.graine = hasard.randi()
 	var zones: Array[Vector3] = []
 	for z in libres:
@@ -236,99 +370,162 @@ func _point_au_hasard(r_min: float, r_max: float) -> Vector3:
 
 # --- Thèmes --------------------------------------------------------------------
 
+## Mycélia : un plateau moussu sous le Grand Chapeau, une forêt de champignons, un étang qui luit.
 func _champignons() -> void:
-	_plage(_matiere("res://assets/materiaux/sable.tres", Color(1.0, 0.95, 0.95)))
-	_colline("Colline", Vector3(0, -24, 0), 32.0, _matiere("res://assets/materiaux/herbe.tres", Color(0.85, 0.75, 1.0)))
-	_tapis(Vector3(0, -24, 0), 32.0, Color(0.16, 0.12, 0.26), Color(0.55, 0.5, 0.78))
-	# Le Grand Chapeau : un champignon plus haut qu'un mât.
-	var pied := CSGCylinder3D.new()
-	pied.radius = 2.4
-	pied.height = 20.0
-	pied.position = Vector3(0, 17, 0)
-	pied.use_collision = true
-	pied.material = _unie(Color(0.95, 0.9, 0.8))
-	add_child(pied)
-	var chapeau := CSGSphere3D.new()
-	chapeau.radius = 11.0
-	chapeau.radial_segments = 32
-	chapeau.rings = 16
-	chapeau.scale = Vector3(1, 0.4, 1)
-	chapeau.position = Vector3(0, 27, 0)
-	chapeau.material = _unie(Color(0.6, 0.2, 0.38), 0.12)
-	add_child(chapeau)
-	for i in 9:
-		var tache := CSGSphere3D.new()
-		var a := TAU * i / 9.0
-		tache.radius = 1.1
-		tache.position = Vector3(cos(a) * 6.5, 30.2, sin(a) * 6.5)
-		tache.material = _unie(Color(1.0, 0.95, 0.6), 2.0)
-		add_child(tache)
-	_lumiere(Vector3(0, 22, 0), Color(1.0, 0.8, 0.5), 3.0, 30.0)
-	_particules(Vector3(0, 12, 0), 80, Vector3(30, 8, 30), Color(1.0, 0.85, 0.3, 0.9), 0.25,
-		Vector3(0, 0.4, 0), 8.0, 3.0)
-	var centre: Array[Vector3] = [Vector3(0, 0, 4)]
-	_decor(["Mushroom_Common", "Mushroom_Laetiporus"], 26, 3.0, 8.0, 7.0, 36.0, 0.5, centre)
-	_decor(["Fern_1", "Plant_1", "Plant_7", "Grass_Wispy_Tall", "Flower_3_Group", "Clover_1"], 70, 0.4, 1.2, 4.0, 38.0)
-
-
-func _pilotis() -> void:
-	var bois := load("res://assets/materiaux/bois.tres") as Material
-	# Un grand plancher sur pilotis : c'est le « sol » de la cité.
-	var plancher := CSGCylinder3D.new()
-	plancher.name = "Plage"
-	plancher.use_collision = true
-	plancher.radius = rayon - 1.0
-	plancher.height = 0.5
-	plancher.sides = 40
-	plancher.position = Vector3(0, 1.2, 0)
-	plancher.material = bois
-	add_child(plancher)
-	var pieux := _unie(Color(0.35, 0.25, 0.17))
-	for i in 40:
-		var a := TAU * i / 40.0
-		for r in [rayon - 2.0, rayon * 0.55]:
-			var pieu := CSGCylinder3D.new()
-			pieu.radius = 0.35
-			pieu.height = 5.0
-			pieu.position = Vector3(cos(a) * r, -1.2, sin(a) * r)
-			pieu.material = pieux
-			add_child(pieu)
-	# Garde-corps bas tout autour, sauf aux quatre escales.
-	for i in 40:
-		var a := TAU * (i + 0.5) / 40.0
-		if i % 10 == 0:
+	roche_teinte = Color(0.5, 0.47, 0.5)
+	roche_dessus = Color(0.2, 0.27, 0.13)
+	roche_part = 0.8
+	feuilles_teinte = Color(0.24, 0.36, 0.15, 0.6)
+	_relief("herbe", {"teinte_sable": Color(0.95, 0.88, 0.84), "teinte_couche": Color(0.5, 0.6, 0.42),
+		"teinte_roche": Color(0.52, 0.48, 0.52), "couche_taches": 1.3})
+	_tapis(Color(0.08, 0.13, 0.08), Color(0.42, 0.52, 0.3), 7.0)
+	var roi := sol.point(215.0, 9.0)
+	occupes.append(Vector3(roi.x, roi.z, 4.0))
+	Champignon.poser(self, roi, 27.0, 14.5, "parasol", "pourpre", 5)
+	_lumiere(roi + Vector3(0, 19, 0), Color(1.0, 0.72, 0.4), 4.0, 26.0)
+	# Sa cour : des géants de toutes les formes, serrés sur les hauteurs.
+	var genres := [["dome", "pourpre"], ["cloche", "violet"], ["parasol", "rouille"], ["dome", "rouille"], ["cloche", "ivoire"], ["parasol", "violet"], ["coupe", "azur"]]
+	for i in 26:
+		var h := hasard.randf_range(4.0, 8.0) if i > 8 else hasard.randf_range(9.0, 15.0)
+		var g: Array = genres[i % genres.size()]
+		var large := h * hasard.randf_range(0.3, 0.42) * (0.7 if g[0] == "cloche" else 1.0)
+		var p := _place(5.0, 32.0, large * 0.45, 0.8, 1.1)
+		if p == Vector3.INF:
 			continue
-		var barre := CSGBox3D.new()
-		barre.size = Vector3(0.15, 0.8, 5.6)
-		barre.position = Vector3(cos(a) * (rayon - 1.3), 1.85, sin(a) * (rayon - 1.3))
-		barre.rotation.y = -a
-		barre.use_collision = true
-		barre.material = bois
-		add_child(barre)
-	# Tour de guet au centre, maisons en cercle tournées vers elle.
-	_modele(PIRATE + "tower-complete-large.glb", Vector3(0, 1.45, 0), 16.0)
-	for i in 8:
-		var a := TAU * i / 8.0 + 0.2
-		var p := Vector3(cos(a) * 22.0, 1.45, sin(a) * 22.0)
+		occupes.append(Vector3(p.x, p.z, large * 0.62))
+		Champignon.poser(self, p, h, large, g[0], g[1], i + 11)
+	# Petits champignons en bouquets.
+	for i in 24:
+		var c := _place(6.0, 35.0, 0.5, 0.75, 1.0)
+		if c == Vector3.INF:
+			continue
+		var g: Array = genres[hasard.randi() % genres.size()]
+		for k in hasard.randi_range(2, 5):
+			var h := hasard.randf_range(0.35, 1.4)
+			var q := _pose(c + Vector3(hasard.randf_range(-1, 1), 0, hasard.randf_range(-1, 1)) * 1.1)
+			var m := Champignon.creer(h, h * hasard.randf_range(0.34, 0.5), g[0], g[1], i * 7 + k)
+			m.position = q
+			m.visibility_range_end = 110.0
+			add_child(m)
+	var etang := sol.point(180.0, 28.0)
+	_eau(etang, 9.0, Color(0.01, 0.07, 0.09), 0.0, Color(0.02, 0.32, 0.34))
+	_lumiere(etang + Vector3(0, 1.8, 0), Color(0.3, 0.9, 0.95), 1.6, 12.0)
+	for i in 9:
+		var a := TAU * i / 9.0 + 0.3
+		var q := _pose(etang + Vector3(cos(a), 0, sin(a)) * hasard.randf_range(6.0, 8.0))
+		var h := hasard.randf_range(0.9, 2.6)
+		Champignon.poser(self, q, h, h * 0.42, "coupe" if i % 2 else "cloche", "azur", 80 + i)
+	_tapis(Color(0.05, 0.12, 0.1), Color(0.3, 0.5, 0.38), 1.6, 3.0, Vector2(0.45, 0.95), 0.86)
+	_particules(Vector3(0, 9, 0), 110, Vector3(32, 8, 32), Color(1.0, 0.85, 0.45, 0.8), 0.13,
+		Vector3(0.2, 0.35, 0), 9.0, 2.5)
+	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 14, 0.8, 2.6, 8.0, 36.0, 0.7)
+	_decor(["Fern_1", "Plant_7", "Fern_1", "Clover_1", "Bush_Common"], 90, 0.4, 1.3, 4.0, 36.0)
+
+
+# --- Escale des Mille Quais -----------------------------------------------------
+
+const QUAI := 1.45
+const CANAL := Vector2(12.5, 17.5)
+## Bassin du port : direction (degrés), demi-largeur (m), début (m du centre).
+const PORT := Vector3(270.0, 7.5, 26.5)
+
+
+func _sur_le_quai(p: Vector2) -> bool:
+	var r := p.length()
+	if r > rayon - 1.0 or (r > CANAL.x and r < CANAL.y):
+		return false
+	var u := Lieux._direction(id, PORT.x)
+	return not (p.dot(u) > PORT.z and absf(p.cross(u)) < PORT.y)
+
+
+## Escale : une cité de planches, son canal rond, son port et son grand phare.
+func _pilotis() -> void:
+	_plancher()
+	var bois: Material = Ouvrages.BOIS
+	var sombre := Ouvrages.planches(Color(0.42, 0.33, 0.25))
+	Ouvrages.phare(self, Vector3(0, QUAI, 0), 27.0)
+	occupes.append(Vector3(0, 0, 5.0))
+	# Quatre ponts sur le canal, et des descentes dans l'eau entre eux.
+	for i in 4:
+		var u := Lieux._direction(id, i * 90.0)
+		var v := Lieux._direction(id, i * 90.0 + 45.0)
+		var u3 := Vector3(u.x, 0, u.y)
+		var v3 := Vector3(v.x, 0, v.y)
+		Ouvrages.pont(self, u3 * (CANAL.x - 0.6) + Vector3.UP * (QUAI - 0.04), u3 * (CANAL.y + 0.6) + Vector3.UP * (QUAI - 0.04), 3.4, 1.1, sombre)
+		var pente := []
+		var travers := v3.cross(Vector3.UP)
+		for k in 11:
+			var q := v3 * lerpf(CANAL.y + 0.1, CANAL.y - 3.4, k / 10.0) + Vector3.UP * lerpf(QUAI - 0.08, -0.9, k / 10.0)
+			pente.append([q - travers, q + travers, 0.4, 0.12])
+		Ouvrages.charpente(self, pente, bois, true)
+		for cote in [-1.0, 1.0]:
+			var w := u.rotated(0.13 * cote) * (CANAL.y + 1.2)
+			_lampadaire(Vector3(w.x, QUAI, w.y))
+	# Barques dans le canal.
+	for i in 5:
+		var a := TAU * i / 5.0 + 0.45
+		_modele(PIRATE + ["boat-row-small.glb", "boat-row-large.glb"][i % 2], Vector3(cos(a) * 14.6, 0.0, sin(a) * 14.6), 3.2, false, true, -a)
+	# Le bassin du port, avec ses navires à quai.
+	var port := Lieux._direction(id, PORT.x)
+	var large := port.rotated(PI / 2.0)
+	var cap := atan2(-port.x, -port.y)
+	for d in [[-3.6, 35.0, "ship-small.glb", 11.0], [3.4, 34.5, "ship-medium.glb", 12.5]]:
+		var q: Vector2 = port * d[1] + large * d[0]
+		_modele(PIRATE + d[2], Vector3(q.x, -0.5, q.y), d[3], false, true, cap)
+	# Maisons à étages autour de la place, de toutes les tailles.
+	var toits: Array[Vector3] = []
+	var murs := [Color(0.93, 0.85, 0.68), Color(0.72, 0.82, 0.8), Color(0.9, 0.68, 0.52), Color(0.86, 0.84, 0.78), Color(0.8, 0.75, 0.55)]
+	for i in 27:
+		var dehors := i >= 14
+		var a := TAU * i / 14.0 + 0.1 if not dehors else TAU * (i - 14) / 13.0 + 0.3
+		var r := 32.8 if dehors else 22.4 + 1.2 * (i % 2)
+		var p := Vector3(cos(a) * r, QUAI, sin(a) * r)
+		var large_m: float = [6.0, 4.0, 6.0, 8.0, 4.0][i % 5]
+		if not _libre(p, large_m * (0.2 if dehors else 0.36)) or (p.x * port.x + p.z * port.y > PORT.z - 4.5 and absf(Vector2(p.x, p.z).cross(port)) < PORT.y + large_m * 0.5 + 0.5):
+			continue
+		# On garde libres les avenues des ponts.
+		var avenue := false
+		for k in 4:
+			avenue = avenue or absf(angle_difference(a, Lieux._direction(id, k * 90.0).angle())) * r < large_m * 0.5 + 1.6
+		if avenue:
+			continue
 		var maison := MAISON.instantiate()
+		maison.largeur = large_m
+		maison.profondeur = 5.0
+		maison.hauteur_murs = 6.2 if i % 3 == 0 else 3.2
 		maison.position = p
 		maison.rotation.y = atan2(-p.x, -p.z)
-		maison.couleur_murs = Color.from_hsv(hasard.randf_range(0.05, 0.15), 0.25, 0.95)
-		maison.couleur_toit = Color.from_hsv(hasard.randf_range(0.0, 0.6), 0.55, 0.7)
+		maison.peinte = true
+		maison.couleur_murs = murs[i % murs.size()]
+		maison.couleur_toit = Color.from_hsv(hasard.randf_range(0.0, 0.08), 0.6, 0.62)
 		add_child(maison)
-	var drapeaux := ["flag-high.glb", "flag-high-pennant.glb", "flag-pennant.glb", "flag.glb"]
-	for i in 6:
-		var a := TAU * i / 6.0
-		_modele(PIRATE + drapeaux[i % 4], Vector3(cos(a) * 12.0, 1.45, sin(a) * 12.0), 6.0, true, false)
-	for i in 14:
-		var p := _point_au_hasard(9.0, 33.0)
-		if not _libre(p):
+		occupes.append(Vector3(p.x, p.z, large_m * 0.55))
+		toits.append(p + Vector3.UP * (maison.hauteur_murs + 1.4) - Vector3(cos(a), 0, sin(a)) * 2.6)
+	# Guirlandes du phare aux maisons, lampions d'une maison à l'autre.
+	var fetes := [Color(0.78, 0.2, 0.16), Color(0.93, 0.82, 0.55), Color(0.16, 0.42, 0.5), Color(0.86, 0.5, 0.16)]
+	for i in toits.size():
+		if i % 2 == 0:
+			var u := Vector3(toits[i].x, 0, toits[i].z).normalized()
+			Ouvrages.fanions(self, u * 3.0 + Vector3.UP * 15.5, toits[i], 2.6, fetes)
+		if i > 0 and toits[i].distance_to(toits[i - 1]) < 17.0:
+			Ouvrages.lampions(self, toits[i - 1] + Vector3.DOWN * 1.4, toits[i] + Vector3.DOWN * 1.4, 1.1, Color(1.0, 0.62, 0.28))
+	# Marchandises : des tas, pas des caisses semées au hasard.
+	for i in 12:
+		var p := _place(19.0, 36.0, 1.5)
+		if p == Vector3.INF or absf(p.y - QUAI) > 0.1:
 			continue
-		var f: String = ["barrel.glb", "crate.glb", "crate-bottles.glb"][i % 3]
-		_modele(PIRATE + f, p + Vector3(0, 1.45, 0), 1.0, true, true, hasard.randf() * TAU)
-	_lumiere(Vector3(0, 12, 0), Color(1.0, 0.75, 0.45), 2.0, 40.0)
+		occupes.append(Vector3(p.x, p.z, 1.6))
+		for k in 3 + i % 3:
+			var f: String = ["barrel.glb", "crate.glb", "crate.glb", "crate-bottles.glb"][(i + k) % 4]
+			var b := TAU * k / 3.0 + i
+			_modele(PIRATE + f, p + Vector3(cos(b) * 0.75, 0.0 if k < 3 else 0.95, sin(b) * 0.75) * (Vector3.ONE if k < 3 else Vector3(0.2, 1, 0.2)), 1.0, true, true, b * 2.3)
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.3
+		var h: String = ["flag-high.glb", "flag-high-pennant.glb"][i % 2]
+		_modele(PIRATE + h, Vector3(cos(a) * 11.3, QUAI, sin(a) * 11.3), 6.0, true, false)
+	_lumiere(Vector3(0, 9, 0), Color(1.0, 0.75, 0.45), 2.0, 34.0)
 	var habitants := [
-		["Capucine la changeuse", "femmes/Medieval", ["Bienvenue aux Mille Quais ! Ici, tout s'achète et tout se vend.", "Les pavillons de la tour ? Un pour chaque port qui commerce avec nous."]],
+		["Capucine la changeuse", "femmes/Medieval", ["Bienvenue aux Mille Quais ! Ici, tout s'achète et tout se vend.", "Les pavillons du phare ? Un pour chaque port qui commerce avec nous."]],
 		["Barnabé le docker", "hommes/Farmer", ["Pas d'armes sur les quais, l'ami. La règle est la même pour tout le monde.", "On dit qu'au-delà de la Mer de Cendre, il y a des forgerons qui vivent dans un volcan."]],
 		["Nella la cartographe", "femmes/Soldier", ["Ouvre ta carte avec M : j'y ai noté toutes les îles connues.", "Le Cimetière des Coques, au sud-ouest… Les épaves y cachent de l'or, mais ceux qui y vont rentrent rarement."]],
 	]
@@ -338,160 +535,475 @@ func _pilotis() -> void:
 		pnj.nom = habitants[i][0]
 		pnj.tenue = habitants[i][1]
 		pnj.lignes = PackedStringArray(habitants[i][2])
-		pnj.position = Vector3(cos(a) * 15.0, 1.45, sin(a) * 15.0)
+		pnj.position = Vector3(cos(a) * 9.0, QUAI, sin(a) * 9.0)
 		pnj.rotation.y = hasard.randf() * TAU
 		add_child(pnj)
 
 
+func _lampadaire(p: Vector3) -> void:
+	Ouvrages.charpente(self, [[p, p + Vector3.UP * 3.2, 0.16, 0.16], [p + Vector3(-0.35, 3.2, 0), p + Vector3(0.35, 3.2, 0), 0.1, 0.1]], Ouvrages.BOIS)
+	preload("res://scripts/tourneur.gd").objet(self, [Vector2(0.05, -0.5), Vector2(0.16, -0.46), Vector2(0.2, -0.1), Vector2(0.03, 0.0)],
+		_unie(Color(1.0, 0.68, 0.32), 3.5), p + Vector3(0.3, 3.1, 0), 8)
+
+
+## Le plancher (nœud « Plage ») : dalle de planches percée par le canal et le port, jupe de pieux.
+func _plancher() -> void:
+	var corps := StaticBody3D.new()
+	corps.name = "Plage"
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const COTES := 160
+	var bord := rayon - 1.0
+	var rayons := [0.0, 6.0, CANAL.x, CANAL.y, 20.0, 23.0, PORT.z, 28.5, 30.5, 32.5, 34.5, 36.5, bord]
+	var face := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+		for p in [a, b, c, a, c, d]:
+			st.set_normal(n)
+			st.add_vertex(p)
+	var mur := func(a: Vector2, b: Vector2, n: Vector2) -> void:
+		# Une jupe de planches descend sous l'eau : on ne passe pas sous la cité.
+		var h := Vector3(0, QUAI, 0)
+		var f := Vector3(0, -3.0, 0)
+		var p := Vector3(a.x, 0, a.y)
+		var q := Vector3(b.x, 0, b.y)
+		var n3 := Vector3(n.x, 0, n.y)
+		if (q - p).cross(Vector3.DOWN).dot(n3) < 0.0:
+			face.call(p + h, p + f, q + f, q + h, n3)
+		else:
+			face.call(p + h, q + h, q + f, p + f, n3)
+	var port := Lieux._direction(id, PORT.x)
+	var travers := port.rotated(PI / 2.0)
+	var trou := PackedVector2Array([port * PORT.z - travers * PORT.y, port * PORT.z + travers * PORT.y,
+		port * 60.0 + travers * PORT.y, port * 60.0 - travers * PORT.y])
+	for i in rayons.size() - 1:
+		if rayons[i] == CANAL.x:
+			continue
+		for k in COTES:
+			var u := Vector2.from_angle(TAU * k / COTES)
+			var v := Vector2.from_angle(TAU * (k + 1) / COTES)
+			var quad := PackedVector2Array([u * rayons[i], u * rayons[i + 1], v * rayons[i + 1], v * rayons[i]])
+			for reste in Geometry2D.clip_polygons(quad, trou):
+				var index := Geometry2D.triangulate_polygon(reste)
+				for t in range(0, index.size(), 3):
+					var a: Vector2 = reste[index[t]]
+					var b: Vector2 = reste[index[t + 1]]
+					var c: Vector2 = reste[index[t + 2]]
+					if (b - a).cross(c - a) < 0.0:
+						var g := b
+						b = c
+						c = g
+					for q in [a, b, c]:
+						st.set_normal(Vector3.UP)
+						st.add_vertex(Vector3(q.x, QUAI, q.y))
+	for k in COTES:
+		var u := Vector2.from_angle(TAU * k / COTES)
+		var v := Vector2.from_angle(TAU * (k + 1) / COTES)
+		mur.call(u * CANAL.x, v * CANAL.x, u)
+		mur.call(u * CANAL.y, v * CANAL.y, -u)
+		if _sur_le_quai(u * (bord - 0.1)) or _sur_le_quai(v * (bord - 0.1)):
+			mur.call(u * bord, v * bord, u)
+	var fin := sqrt(bord * bord - PORT.y * PORT.y)
+	mur.call(port * PORT.z - travers * PORT.y, port * PORT.z + travers * PORT.y, port)
+	mur.call(port * PORT.z - travers * PORT.y, port * fin - travers * PORT.y, travers)
+	mur.call(port * PORT.z + travers * PORT.y, port * fin + travers * PORT.y, -travers)
+	var vue := MeshInstance3D.new()
+	vue.mesh = st.commit()
+	vue.material_override = Ouvrages.planches()
+	corps.add_child(vue)
+	var forme := CollisionShape3D.new()
+	var maille: ConcavePolygonShape3D = vue.mesh.create_trimesh_shape()
+	maille.backface_collision = true
+	forme.shape = maille
+	corps.add_child(forme)
+	add_child(corps)
+	# Pieux, lisse de bordure et garde-corps.
+	var pieces := []
+	var poser := func(p: Vector2, haut: float) -> void:
+		pieces.append([Vector3(p.x, -3.0, p.y), Vector3(p.x, haut, p.y), 0.42, 0.42])
+	var suivre := func(points: Array, rampe: Callable) -> void:
+		for k in points.size() - 1:
+			var a: Vector2 = points[k]
+			var b: Vector2 = points[k + 1]
+			var garde: bool = rampe.call((a + b) * 0.5)
+			poser.call(a, QUAI + (1.15 if garde else 0.35))
+			pieces.append([Vector3(a.x, QUAI + 0.06, a.y), Vector3(b.x, QUAI + 0.06, b.y), 0.36, 0.2])
+			if garde:
+				pieces.append([Vector3(a.x, QUAI + 1.0, a.y), Vector3(b.x, QUAI + 1.0, b.y), 0.16, 0.12])
+				pieces.append([Vector3(a.x, QUAI + 0.55, a.y), Vector3(b.x, QUAI + 0.55, b.y), 0.1, 0.1])
+	var cercle := func(r: float, n: int) -> Array:
+		return range(n + 1).map(func(k): return Vector2.from_angle(TAU * k / n) * r)
+	var ouvert := func(q: Vector2, pas: float, large: float) -> bool:
+		for k in 8:
+			var u := Lieux._direction(id, k * pas)
+			if q.dot(u) > 0.0 and absf(q.cross(u)) < large:
+				return true
+		return false
+	suivre.call(cercle.call(CANAL.x, 40), func(q): return not ouvert.call(q, 90.0, 2.4))
+	suivre.call(cercle.call(CANAL.y, 48), func(q): return not ouvert.call(q, 45.0, 2.4))
+	var tour: Array = cercle.call(bord, 96)
+	for k in 96:
+		if _sur_le_quai(tour[k] * 0.99) and _sur_le_quai(tour[k + 1] * 0.99):
+			suivre.call([tour[k], tour[k + 1]], func(q): return k % 24 > 5 and not ouvert.call(q, 90.0, 5.0))
+	Ouvrages.charpente(corps, pieces, Ouvrages.planches(Color(0.4, 0.31, 0.23)), true)
+
+
+## Marais des Lanternes : eau noire, vieil arbre moussu, roseaux, lucioles et passerelles.
 func _marais() -> void:
-	_plage(_matiere("res://assets/materiaux/sable.tres", Color(0.5, 0.48, 0.35)))
-	_colline("Colline", Vector3(-6, -26, 4), 30.0, _matiere("res://assets/materiaux/herbe.tres", Color(0.5, 0.55, 0.38)))
-	_tapis(Vector3(-6, -26, 4), 30.0, Color(0.12, 0.15, 0.06), Color(0.42, 0.44, 0.2))
-	# Mares d'eau sombre.
-	for i in 5:
-		var p := _point_au_hasard(10.0, 30.0)
-		var mare := CSGCylinder3D.new()
-		mare.radius = hasard.randf_range(2.5, 5.0)
-		mare.height = 0.1
-		mare.position = p + Vector3(0, 1.1, 0)
-		var eau := _unie(Color(0.12, 0.18, 0.12))
-		eau.roughness = 0.05
-		eau.metallic = 0.3
-		mare.material = eau
-		add_child(mare)
-	# Lanternes qui brillent toutes seules.
-	var bois := load("res://assets/materiaux/bois.tres") as Material
+	roche_teinte = Color(0.42, 0.42, 0.36)
+	roche_dessus = Color(0.17, 0.22, 0.07)
+	roche_part = 1.0
+	feuilles_teinte = Color(0.27, 0.32, 0.11, 1.0)
+	_relief("herbe", {"teinte_sable": Color(0.6, 0.54, 0.42), "teinte_couche": Color(0.52, 0.6, 0.28),
+		"teinte_roche": Color(0.52, 0.52, 0.44), "couche_taches": 1.0, "couche_bas": 0.5, "eclat_sable": 1.2})
+	_tapis(Color(0.07, 0.09, 0.03), Color(0.36, 0.4, 0.16), 6.0, 1.3)
+	_tapis(Color(0.12, 0.14, 0.05), Color(0.5, 0.48, 0.24), 2.6, 3.1, Vector2(0.4, 0.98), 0.72)
+	_eau(Vector3.ZERO, rayon * 0.74, Color(0.02, 0.045, 0.04), 0.12)
+	_nenuphars()
+	# L'Ancien : un arbre immense, drapé de mousse, avec des lanternes dans les branches.
+	var ancien := sol.point(275.0, 13.0)
+	occupes.append(Vector3(ancien.x, ancien.z, 4.5))
+	_arbre(ancien + Vector3.DOWN * 0.5, 23.0, "TwistedTree_3", 1.2)
 	for i in 9:
-		var p := _point_au_hasard(6.0, 32.0)
-		var poteau := CSGCylinder3D.new()
-		poteau.radius = 0.12
-		poteau.height = 3.0
-		poteau.position = p + Vector3(0, 2.0, 0)
-		poteau.material = bois
-		add_child(poteau)
-		var lanterne := CSGBox3D.new()
-		lanterne.size = Vector3(0.45, 0.6, 0.45)
-		lanterne.position = p + Vector3(0, 3.6, 0)
-		lanterne.material = _unie(Color(1.0, 0.65, 0.25), 4.0)
-		add_child(lanterne)
-		_lumiere(p + Vector3(0, 3.6, 0), Color(1.0, 0.6, 0.25), 1.6, 9.0)
-	_particules(Vector3(0, 2.5, 0), 40, Vector3(30, 1.5, 30), Color(0.85, 0.9, 0.85, 0.3), 9.0,
-		Vector3(0.4, 0, 0), 12.0)
-	_decor(["DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5", "TwistedTree_1",
-		"TwistedTree_3", "TwistedTree_5"], 22, 5.0, 10.0, 5.0, 34.0, 0.4)
-	_decor(["Grass_Wispy_Tall", "Grass_Common_Tall", "Fern_1", "Mushroom_Common"], 60, 0.5, 1.3, 3.0, 36.0)
+		var a := TAU * i / 9.0
+		var p := ancien + Vector3(cos(a), 0, sin(a)) * hasard.randf_range(3.5, 7.5) + Vector3.UP * hasard.randf_range(5.0, 9.5)
+		Ouvrages.charpente(self, [[p, p + Vector3.UP * 4.5, 0.03, 0.03]], _unie(Color(0.1, 0.09, 0.07)))
+		_lanterne(p, i % 3 == 0)
+	for i in 13:
+		var p := _place(9.0, 31.0, 2.5, 0.8, 0.5)
+		if p == Vector3.INF:
+			continue
+		occupes.append(Vector3(p.x, p.z, 2.6))
+		_arbre(p + Vector3.DOWN * 0.3, hasard.randf_range(8.0, 14.0), "TwistedTree_%d" % [[1, 2, 3, 4, 5][i % 5]], hasard.randf() * TAU)
+	# Passerelles branlantes au-dessus de l'eau, bordées de lanternes.
+	var sombre := Ouvrages.planches(Color(0.42, 0.38, 0.3))
+	var bouts := [sol.point(60.0, 18.0), sol.point(20.0, 4.0), sol.point(210.0, 19.5), sol.point(135.0, 18.5)]
+	for k in [0, 2, 3]:
+		Ouvrages.pont(self, bouts[k] + Vector3.UP * 0.03, bouts[1] + Vector3.UP * 0.03, 1.7, 0.45, sombre)
+		var milieu: Vector3 = (bouts[k] + bouts[1]) * 0.5
+		var cote: Vector3 = (bouts[k] - bouts[1]).cross(Vector3.UP).normalized() * 1.3
+		_poteau_lanterne(_pose(milieu + cote), 3.2)
+	for i in 9:
+		var p := _place(7.0, 33.0, 0.5, 0.8, 0.5)
+		if p != Vector3.INF:
+			_poteau_lanterne(p, hasard.randf_range(2.4, 3.6))
+	# Brume basse, et lucioles.
+	_particules(Vector3(0, 1.4, 0), 34, Vector3(26, 0.4, 26), Color(0.62, 0.68, 0.6, 0.13), 8.0,
+		Vector3(0.35, 0, 0.1), 14.0)
+	_particules(Vector3(0, 2.4, 0), 90, Vector3(28, 1.6, 28), Color(0.85, 1.0, 0.35, 1.0), 0.09,
+		Vector3(0.25, 0.15, 0.2), 6.0, 5.0)
+	_decor(["DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5"], 12, 4.0, 9.0, 5.0, 34.0, 0.4)
+	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 10, 0.6, 1.8, 6.0, 35.0, 0.6)
+	_decor(["Fern_1", "Fern_1", "Mushroom_Common", "Bush_Common"], 80, 0.4, 1.2, 3.0, 35.0)
 
 
+## Arbre du marais avec ses rideaux de mousse.
+func _arbre(p: Vector3, h: float, nom: String, tourne: float) -> void:
+	var arbre: Node3D = load(NATURE + nom + ".gltf").instantiate()
+	var outil := Decor.new()
+	Decor.Matieres.decor(arbre, NATURE + nom)
+	_retoucher(arbre, nom)
+	add_child(arbre)
+	var boite: AABB = outil._boite(arbre)
+	outil.free()
+	var k := h / boite.size.y
+	arbre.scale = Vector3.ONE * k
+	arbre.position = p - Vector3.UP * boite.position.y * k
+	arbre.rotation.y = tourne
+	var tronc := StaticBody3D.new()
+	var f := CollisionShape3D.new()
+	var c := CylinderShape3D.new()
+	c.radius = h * 0.045
+	c.height = h * 0.6
+	f.shape = c
+	f.position.y = h * 0.3
+	tronc.add_child(f)
+	tronc.position = p
+	add_child(tronc)
+	for i in 5 + int(h * 0.35):
+		var a := hasard.randf() * TAU
+		var r := h * hasard.randf_range(0.1, 0.3)
+		var long := h * hasard.randf_range(0.13, 0.24)
+		var toile := MeshInstance3D.new()
+		var plan := PlaneMesh.new()
+		plan.size = Vector2(long * 0.55, long)
+		plan.subdivide_depth = 6
+		plan.subdivide_width = 4
+		plan.orientation = PlaneMesh.FACE_Z
+		toile.mesh = plan
+		if not _retouches.has("mousse"):
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://scenes/world/lambeaux.gdshader")
+			m.set_shader_parameter("bruit", BRUIT)
+			m.set_shader_parameter("teinte", Color(0.3, 0.34, 0.19))
+			m.set_shader_parameter("franges", 1.0)
+			_retouches["mousse"] = m
+		toile.material_override = _retouches["mousse"]
+		toile.position = p + Vector3(cos(a) * r, h * hasard.randf_range(0.58, 0.72) - long * 0.5, sin(a) * r)
+		toile.rotation.y = hasard.randf() * TAU
+		toile.visibility_range_end = 130.0
+		add_child(toile)
+
+
+func _lanterne(p: Vector3, avec_lumiere: bool) -> void:
+	var tourneur := preload("res://scripts/tourneur.gd")
+	if not _retouches.has("lanterne"):
+		_retouches["lanterne"] = _unie(Color(1.0, 0.6, 0.22), 4.0)
+		_retouches["fer"] = _unie(Color(0.07, 0.07, 0.07))
+	tourneur.objet(self, [Vector2(0.12, -0.42), Vector2(0.17, -0.3), Vector2(0.15, -0.08)], _retouches["lanterne"], p, 6)
+	tourneur.objet(self, [Vector2(0.18, -0.46), Vector2(0.18, -0.42), Vector2(0.02, -0.42)], _retouches["fer"], p, 6)
+	tourneur.objet(self, [Vector2(0.22, -0.1), Vector2(0.18, -0.03), Vector2(0.03, 0.12)], _retouches["fer"], p, 6)
+	if avec_lumiere:
+		_lumiere(p, Color(1.0, 0.6, 0.25), 1.8, 10.0)
+
+
+func _poteau_lanterne(p: Vector3, h: float) -> void:
+	var t := Vector3(hasard.randf_range(-0.25, 0.25), h, hasard.randf_range(-0.25, 0.25))
+	Ouvrages.charpente(self, [[p + Vector3.DOWN * 0.5, p + t, 0.17, 0.17], [p + t * 0.95 + Vector3(-0.15, 0, 0), p + t * 0.97 + Vector3(0.75, 0.12, 0), 0.1, 0.1],
+		[p + t * 0.8, p + t * 0.96 + Vector3(0.45, 0, 0), 0.07, 0.07]], Ouvrages.BOIS)
+	_lanterne(p + t * 0.97 + Vector3(0.68, -0.05, 0), true)
+
+
+func _nenuphars() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 15:
+		# Une feuille ronde, fendue, au bord relevé.
+		for q in [Vector2.ZERO, Vector2.from_angle(TAU * (k + 0.6) / 16.0), Vector2.from_angle(TAU * (k + 1.6) / 16.0)]:
+			st.set_normal(Vector3(-q.x * 0.2, 1, -q.y * 0.2).normalized())
+			st.add_vertex(Vector3(q.x, 0.06 * q.length(), q.y))
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.45
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = st.commit()
+	var liste := []
+	for essai in 900:
+		var p := _point_au_hasard(3.0, rayon * 0.66)
+		if _hauteur(p.x, p.z) < Relief.EAU - 0.18 and Herbe.verdure(p.x * 5.0, p.z * 5.0) > -0.1 and liste.size() < 170:
+			liste.append(Transform3D(Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3.ONE * hasard.randf_range(0.2, 0.55)), Vector3(p.x, Relief.EAU + 0.015, p.z)))
+	mm.instance_count = liste.size()
+	for i in liste.size():
+		mm.set_instance_transform(i, liste[i])
+		mm.set_instance_color(i, Color(0.1, 0.19, 0.05).lerp(Color(0.26, 0.3, 0.09), hasard.randf()))
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	n.material_override = m
+	add_child(n)
+
+
+## Braisebec : cendre noire, cône fendu de coulées, orgues de basalte, vapeur sur la mer.
 func _volcan() -> void:
-	_plage(_matiere("res://assets/materiaux/sable.tres", Color(0.42, 0.38, 0.36)))
-	# Le cône du volcan, avec son cratère.
-	var cone := CSGPolygon3D.new()
-	cone.name = "Volcan"
-	cone.use_collision = true
-	cone.polygon = PackedVector2Array([Vector2(0, 0.5), Vector2(28, 0.5), Vector2(10, 24), Vector2(7, 24),
-		Vector2(5, 20), Vector2(0, 20)])
-	cone.mode = CSGPolygon3D.MODE_SPIN
-	cone.spin_degrees = 360.0
-	cone.spin_sides = 40
-	cone.position = Vector3(4, 0, -4)
-	var coulees := ShaderMaterial.new()
-	coulees.shader = preload("res://scenes/world/volcan.gdshader")
-	coulees.set_shader_parameter("couleur", load("res://assets/polyhaven/textures/roche_couleur.jpg"))
-	coulees.set_shader_parameter("relief", load("res://assets/polyhaven/textures/roche_normale.jpg"))
-	coulees.set_shader_parameter("bruit", load("res://assets/textures/ecume.png"))
-	cone.material = coulees
-	add_child(cone)
-	var lave := CSGCylinder3D.new()
-	lave.radius = 6.5
-	lave.height = 0.4
-	lave.position = Vector3(4, 21, -4)
-	lave.material = _unie(Color(1.0, 0.35, 0.05), 6.0)
-	add_child(lave)
-	_lumiere(Vector3(4, 26, -4), Color(1.0, 0.45, 0.15), 6.0, 60.0)
-	for i in 5:
-		var a := TAU * i / 5.0
-		_lumiere(Vector3(4 + cos(a) * 24.0, 6.5, -4 + sin(a) * 24.0), Color(1.0, 0.4, 0.12), 3.0, 18.0)
-	_particules(Vector3(4, 30, -4), 40, Vector3(4, 2, 4), Color(0.3, 0.28, 0.27, 0.5), 8.0,
-		Vector3(0.6, 3.0, 0), 10.0)
-	_particules(Vector3(4, 22, -4), 30, Vector3(5, 1, 5), Color(1.0, 0.6, 0.2, 1.0), 0.3,
-		Vector3(0, 5.0, 0), 2.0, 4.0)
-	var libre: Array[Vector3] = [Vector3(4, -4, 29)]
-	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 22, 1.5, 4.0, 28.0, 42.0, 1.0, libre)
-	_decor(["DeadTree_2", "DeadTree_4"], 8, 3.0, 5.0, 28.0, 42.0, 0.3)
-	_decor(["Pebble_Round_3", "Pebble_Square_4"], 20, 0.3, 0.8, 28.0, 42.0)
+	roche_teinte = Color(0.36, 0.34, 0.34)
+	roche_dessus = Color(0.13, 0.12, 0.12)
+	roche_part = 0.6
+	_relief("sable", {"teinte_sable": Color(0.32, 0.3, 0.3), "teinte_couche": Color(0.22, 0.2, 0.2),
+		"teinte_roche": Color(0.4, 0.36, 0.35), "gris_sable": 0.6, "eclat_sable": 1.5, "couche_unie": 0.4, "strates": 0.6})
+	var c := Vector3(sol.centre_volcan.x, 0, sol.centre_volcan.y)
+	occupes.append(Vector3(c.x, c.z, 25.0))
+	var lac := MeshInstance3D.new()
+	var disque := CylinderMesh.new()
+	disque.top_radius = 7.0
+	disque.bottom_radius = 7.0
+	disque.height = 0.1
+	lac.mesh = disque
+	var lave := ShaderMaterial.new()
+	lave.shader = preload("res://scenes/world/lave.gdshader")
+	lave.set_shader_parameter("bruit", BRUIT)
+	lac.material_override = lave
+	lac.position = c + Vector3.UP * 20.5
+	add_child(lac)
+	_lumiere(c + Vector3.UP * 26.0, Color(1.0, 0.42, 0.13), 7.0, 45.0)
+	for a in [92.0, 165.0, 282.0]:
+		for r in [17.0, 27.0]:
+			var u := Lieux._direction(id, a)
+			var p := _pose(c + Vector3(u.x, 0, u.y) * r, 3.0)
+			_lumiere(p, Color(1.0, 0.38, 0.1), 2.6, 14.0)
+	# Panache de fumée, braises, et vapeur là où la lave touche la mer.
+	_particules(c + Vector3.UP * 29.0, 34, Vector3(3.5, 1, 3.5), Color(0.2, 0.18, 0.18, 0.6), 13.0, Vector3(1.4, 4.0, 0.6), 13.0)
+	_particules(c + Vector3.UP * 22.0, 50, Vector3(5, 1, 5), Color(1.0, 0.55, 0.18, 1.0), 0.28, Vector3(0.4, 6.0, 0), 2.6, 5.0)
+	_particules(Vector3(0, 5, 0), 70, Vector3(38, 5, 38), Color(1.0, 0.5, 0.16, 1.0), 0.09, Vector3(0.5, 0.8, 0.2), 6.0, 5.0)
+	var mer := Lieux._direction(id, 282.0) * (rayon - 3.0)
+	_particules(Vector3(mer.x, 1.5, mer.y), 46, Vector3(3.5, 0.6, 3.5), Color(0.92, 0.93, 0.95, 0.2), 5.0, Vector3(0.8, 2.2, 0.3), 6.0)
+	# Orgues basaltiques et lames d'obsidienne.
+	var basalte := _roche(Color(0.72, 0.68, 0.69), Color(0.42, 0.39, 0.38), 0.8, 0.7)
+	for d in [[318.0, 35.0, 7.0, 12.0], [330.0, 38.5, 4.0, 6.0], [302.0, 38.0, 4.0, 7.0], [82.0, 37.0, 4.5, 9.0], [160.0, 38.5, 4.0, 7.0], [240.0, 40.0, 4.5, 5.0]]:
+		var p := sol.point(d[0], d[1])
+		if not _libre(p, d[2] * 0.5):
+			continue
+		var o := Pierres.orgues(d[2], d[3], basalte, int(d[0]))
+		o.position = Vector3(p.x, 0.3, p.z)
+		add_child(o)
+		occupes.append(Vector3(p.x, p.z, d[2] * 0.9))
+	var obsidienne := _unie(Color(0.035, 0.03, 0.045))
+	obsidienne.roughness = 0.12
+	obsidienne.metallic_specular = 0.9
+	for i in 9:
+		var p := _place(30.0, 41.0, 1.0, 0.75, 0.9, 9.0)
+		if p == Vector3.INF:
+			continue
+		var g := Pierres.gerbe(6, hasard.randf_range(1.6, 3.6), obsidienne, i)
+		g.position = p
+		add_child(g)
+		occupes.append(Vector3(p.x, p.z, 1.2))
+	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 30, 0.8, 3.4, 26.0, 42.0, 0.9)
+	_decor(["DeadTree_2", "DeadTree_4", "DeadTree_1"], 12, 3.0, 6.0, 27.0, 41.0, 0.3)
+	_decor(["Pebble_Round_3", "Pebble_Square_4", "Pebble_Square_2"], 50, 0.2, 0.7, 26.0, 42.0)
+	_brulures(c)
 
 
+## La lave brûle : les coulées et le lac du cratère.
+func _brulures(centre: Vector3) -> void:
+	var minuteur := Timer.new()
+	minuteur.wait_time = 0.7
+	minuteur.autostart = true
+	add_child(minuteur)
+	minuteur.timeout.connect(func():
+		var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+		if joueur == null or joueur.global_position.distance_to(global_position) > rayon + 40.0:
+			return
+		var p := to_local(joueur.global_position)
+		var au_lac := Vector2(p.x - centre.x, p.z - centre.z).length() < 6.0 and p.y < 21.5
+		if au_lac or (sol.lave(p.x, p.z) > 0.45 and p.y < sol.altitude(p.x, p.z) + 0.5):
+			joueur.subir_degats(8, joueur.global_position + Vector3.DOWN))
+
+
+## Dent-de-Givre : la dent de roche et de glace, un lac gelé, des cristaux et des pins enneigés.
 func _glacier() -> void:
-	# Neige : la texture du sable, très claire et bleutée (relief et ombres douces).
-	var neige := _matiere("res://assets/materiaux/sable.tres", Color(0.66, 0.78, 0.98))
-	neige.set_shader_parameter("eclat", 2.0)
-	neige.set_shader_parameter("force_relief", 0.5)
-	neige.set_shader_parameter("blancheur", 0.85)
-	_plage(neige)
-	_colline("Colline", Vector3(5, -22, -5), 30.0, neige)
-	# Crocs de glace bleue.
-	var glace := _unie(Color(0.55, 0.8, 1.0), 0.35, 0.85)
-	glace.roughness = 0.1
-	glace.metallic_specular = 1.0
-	for i in 20:
-		var p := _point_au_hasard(8.0, 34.0)
-		if not _libre(p):
+	roche_teinte = Color(0.55, 0.62, 0.72)
+	roche_dessus = Color(0.86, 0.92, 1.0)
+	roche_part = 1.0
+	roche_gris = 0.9
+	neige = 0.55
+	_relief("sable", {"teinte_sable": Color(0.8, 0.88, 1.0), "teinte_couche": Color(0.7, 0.78, 0.9), "teinte_roche": Color(0.55, 0.62, 0.74), "accroche": 0.22, "gris_sable": 0.8,
+		"couche_unie": 1.0, "couche_bas": 0.6, "eclat_sable": 2.0, "brillance": 1.0})
+	var glace := ShaderMaterial.new()
+	glace.shader = preload("res://scenes/world/glace.gdshader")
+	glace.set_shader_parameter("bruit", BRUIT)
+	# Lac gelé : on y marche.
+	var lac := sol.point(92.0, 24.0)
+	var plaque := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var cylindre := CylinderShape3D.new()
+	cylindre.radius = 9.0
+	cylindre.height = 0.3
+	forme.shape = cylindre
+	plaque.add_child(forme)
+	var vue := MeshInstance3D.new()
+	var disque := CylinderMesh.new()
+	disque.top_radius = 9.0
+	disque.bottom_radius = 9.0
+	disque.height = 0.3
+	vue.mesh = disque
+	var miroir: ShaderMaterial = glace.duplicate()
+	miroir.set_shader_parameter("neige", 0.12)
+	vue.material_override = miroir
+	plaque.add_child(vue)
+	plaque.position = Vector3(lac.x, 0.57, lac.z)
+	add_child(plaque)
+	occupes.append(Vector3(lac.x, lac.z, 7.0))
+	# Grandes gerbes de cristaux au pied de la Dent, plus petites ailleurs.
+	for d in [[236.0, 11.0, 9.0], [296.0, 15.0, 11.0], [330.0, 24.0, 7.0], [180.0, 11.0, 6.5], [75.0, 14.0, 5.0], [112.0, 33.0, 5.5]]:
+		var p := sol.point(d[0], d[1])
+		if not _libre(p, 1.5):
 			continue
-		occupes.append(Vector3(p.x, p.z, 3.5))
-		var croc := CSGCylinder3D.new()
-		var h := hasard.randf_range(4.0, 13.0)
-		croc.cone = true
-		croc.radius = h * 0.22
-		croc.height = h
-		croc.sides = 6
-		croc.use_collision = true
-		croc.position = p + Vector3(0, h * 0.5, 0)
-		croc.rotation = Vector3(hasard.randf_range(-0.25, 0.25), hasard.randf() * TAU, hasard.randf_range(-0.25, 0.25))
-		croc.material = glace
-		add_child(croc)
-	_particules(Vector3(0, 25, 0), 300, Vector3(45, 3, 45), Color(1, 1, 1, 0.9), 0.15,
-		Vector3(0.3, -2.0, 0), 12.0, 0.5)
-	_decor(["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5"], 28, 6.0, 12.0, 6.0, 34.0, 0.5)
-	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 10, 1.2, 3.0, 6.0, 36.0, 0.8)
-
-
-func _epaves() -> void:
-	_plage(_matiere("res://assets/materiaux/sable.tres", Color(0.72, 0.72, 0.74)))
-	_colline("Colline", Vector3(0, -27, 0), 30.0, _matiere("res://assets/materiaux/sable.tres", Color(0.62, 0.62, 0.64)))
-	# Épaves échouées, penchées dans tous les sens.
-	var epaves := ["ship-wreck.glb", "ship-wreck.glb", "ship-wreck.glb", "ship-ghost.glb", "ship-wreck.glb"]
-	for i in epaves.size():
-		var a := TAU * i / epaves.size() + 0.3
-		var r := 20.0 if i % 2 == 0 else 27.0
-		# Pas d'épave sur un camp ou une stèle : on la décale le long de la plage.
-		for essai in 20:
-			if _libre(Vector3(cos(a), 0, sin(a)) * r):
-				break
-			a += 0.15
-		occupes.append(Vector3(cos(a) * r, sin(a) * r, 8.0))
-		var e := _modele(PIRATE + epaves[i], Vector3(cos(a) * r, 0.3, sin(a) * r),
-			hasard.randf_range(14.0, 20.0), false, true, a + hasard.randf_range(-0.6, 0.6))
-		e.rotation.z = hasard.randf_range(-0.3, 0.3)
-	for i in 8:
-		var p := _point_au_hasard(6.0, 30.0)
-		if not _libre(p):
+		occupes.append(Vector3(p.x, p.z, d[2] * 0.35))
+		var g := Pierres.gerbe(11, d[2], glace, int(d[0]))
+		g.position = p
+		add_child(g)
+		_lumiere(p + Vector3.UP * d[2] * 0.4, Color(0.4, 0.75, 1.0), 0.9, d[2] * 1.3)
+	for i in 14:
+		var p := _place(6.0, 35.0, 1.0, 0.7)
+		if p == Vector3.INF:
 			continue
-		var m := _modele(PIRATE + "mast-ropes.glb", p + Vector3(0, 0.5, 0), hasard.randf_range(5.0, 9.0), true, false, hasard.randf() * TAU)
-		m.rotation.x = hasard.randf_range(0.4, 1.2)
+		occupes.append(Vector3(p.x, p.z, 1.2))
+		var g := Pierres.gerbe(6, hasard.randf_range(1.0, 3.2), glace, 40 + i)
+		g.position = p
+		add_child(g)
+	# Blocs de banquise le long de la côte.
 	for i in 16:
-		var p := _point_au_hasard(4.0, 32.0)
-		if not _libre(p):
+		var a := TAU * i / 16.0 + hasard.randf_range(-0.1, 0.1)
+		if absf(angle_difference(a, Lieux._direction(id, 0.0).angle())) < 0.35:
 			continue
-		var f: String = ["barrel.glb", "crate.glb", "rocks-sand-a.glb", "rocks-sand-b.glb"][i % 4]
-		_modele(PIRATE + f, p + Vector3(0, 1.0, 0), hasard.randf_range(1.0, 2.5), true, true, hasard.randf() * TAU)
+		var h := hasard.randf_range(0.8, 2.6)
+		var g := Pierres.orgues(h * 1.1, h, glace, 70 + i)
+		g.position = Vector3(cos(a), 0, sin(a)) * (rayon - hasard.randf_range(0.0, 3.0)) + Vector3.DOWN * 0.5
+		g.rotation = Vector3(hasard.randf_range(-0.2, 0.2), a, hasard.randf_range(-0.2, 0.2))
+		add_child(g)
+	_particules(Vector3(0, 25, 0), 420, Vector3(45, 3, 45), Color(1, 1, 1, 0.9), 0.12,
+		Vector3(0.6, -2.0, 0.2), 12.0, 0.5)
+	_particules(Vector3(0, 1.6, 0), 14, Vector3(28, 0.5, 28), Color(0.85, 0.92, 1.0, 0.12), 9.0,
+		Vector3(1.6, 0, 0.4), 10.0)
+	_decor(["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5"], 34, 5.0, 12.0, 6.0, 34.0, 0.5)
+	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 18, 0.8, 3.0, 6.0, 36.0, 0.8)
+
+
+## Cimetière des Coques : des carcasses à demi ensablées, des aiguilles de roche et des dunes.
+func _epaves() -> void:
+	roche_gris = 0.85
+	roche_teinte = Color(0.6, 0.6, 0.6)
+	roche_dessus = Color(0.5, 0.46, 0.4)
+	roche_part = 0.5
+	var geante := Lieux._direction(id, 265.0) * 10.0
+	_relief("herbe", {"teinte_sable": Color(0.68, 0.65, 0.62), "teinte_couche": Color(0.46, 0.45, 0.32), "teinte_roche": Color(0.62, 0.6, 0.57),
+		"couche_taches": 0.8, "couche_bas": 3.0, "eclat_sable": 1.5}, [Vector3(geante.x, geante.y, 9.5)])
+	_tapis(Color(0.16, 0.15, 0.08), Color(0.56, 0.52, 0.34), 4.0, 1.6)
+	var bois := StandardMaterial3D.new()
+	bois.albedo_texture = load(TEXTURES + "bois_couleur.jpg")
+	bois.normal_enabled = true
+	bois.normal_texture = load(TEXTURES + "bois_normale.jpg")
+	bois.uv1_triplanar = true
+	bois.uv1_scale = Vector3.ONE * 0.5
+	bois.albedo_color = Color(1.2, 1.2, 1.16)
+	bois.roughness = 0.9
+	# [angle, distance, longueur, largeur, creux, lacet, gîte, mât]
+	for d in [[265.0, 10.0, 28.0, 8.5, 6.0, 0.5, 0.16, true], [96.0, 27.0, 17.0, 5.5, 4.0, 1.9, -0.35, true],
+			[335.0, 27.0, 15.0, 5.0, 3.6, 0.2, 0.42, false], [182.0, 27.0, 12.0, 4.2, 3.0, 2.6, 0.3, true], [30.0, 31.0, 11.0, 4.0, 2.8, 1.2, -0.5, false]]:
+		var p := sol.point(d[0], d[1])
+		if not _libre(p, 1.0):
+			continue
+		# Posée sur le point le plus bas de sa longueur : une coque ne flotte pas en l'air.
+		var axe := Vector3.RIGHT.rotated(Vector3.UP, d[5])
+		for bout in [-0.4, -0.2, 0.2, 0.4]:
+			p.y = minf(p.y, _hauteur(p.x + axe.x * d[2] * bout, p.z + axe.z * d[2] * bout))
+		var k := Carcasse.creer(d[2], d[3], d[4], bois, int(d[0]))
+		var t := Transform3D(Basis(Vector3.UP, d[5]) * Basis(Vector3.RIGHT, d[6]), Vector3(p.x, p.y - d[4] * 0.2, p.z))
+		k.transform = t
+		add_child(k)
+		occupes.append(Vector3(p.x, p.z, d[2] * 0.4))
+		if d[7]:
+			Carcasse.mat(self, t * Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.RIGHT, 0.12), Vector3(d[2] * 0.2, 0.4, 0)), d[2] * 0.62, bois, Color(0.62, 0.58, 0.5), int(d[0]))
+			if d[2] > 20.0:
+				Carcasse.mat(self, t * Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.BACK, 0.35), Vector3(-d[2] * 0.26, 0.4, 0)), d[2] * 0.45, bois, Color(0.5, 0.47, 0.43), int(d[0]) + 3)
 	var coffre := COFFRE.instantiate()
 	coffre.recompense_or = 600
 	coffre.drapeau = "coffre_coques"
-	coffre.position = Vector3(0, 3.6, 0)
+	coffre.position = _pose(Vector3(geante.x, 0, geante.y), 0.05)
 	add_child(coffre)
-	_particules(Vector3(0, 2, 0), 25, Vector3(30, 1, 30), Color(0.8, 0.85, 0.95, 0.1), 10.0,
-		Vector3(0.5, 0, 0), 12.0)
-	_decor(["DeadTree_1", "DeadTree_3", "Grass_Wispy_Short"], 16, 0.5, 6.0, 4.0, 34.0)
+	_lumiere(coffre.position + Vector3.UP * 2.0, Color(0.5, 0.9, 0.8), 1.4, 9.0)
+	# Mâts plantés dans le sable, bois flotté, tonneaux.
+	for i in 7:
+		var p := _place(6.0, 32.0, 1.0, 0.8, 0.6)
+		if p == Vector3.INF:
+			continue
+		Carcasse.mat(self, Transform3D(Basis(Vector3.UP, hasard.randf() * TAU) * Basis(Vector3.RIGHT, hasard.randf_range(0.2, 0.6)), p + Vector3.DOWN * 0.8), hasard.randf_range(6.0, 10.0), bois, Color(0.55, 0.52, 0.46), i)
+	for i in 20:
+		var p := _place(5.0, 33.0, 0.5, 0.8, 0.5)
+		if p == Vector3.INF:
+			continue
+		if i % 2:
+			var u := Vector3.RIGHT.rotated(Vector3.UP, hasard.randf() * TAU)
+			Ouvrages.charpente(self, [[p - u * 1.6, p + u * 1.4 + Vector3.UP * 0.5, 0.35, 0.12], [p + u, p + u.rotated(Vector3.UP, 1.2) * 1.8 + Vector3.UP * 0.1, 0.3, 0.1]], bois)
+		else:
+			var f: String = ["barrel.glb", "crate.glb"][(i / 2) % 2]
+			var o := _modele(PIRATE + f, p + Vector3.DOWN * 0.2, 1.0, true, true, hasard.randf() * TAU)
+			o.rotation.x = hasard.randf_range(-0.5, 0.5)
+	_particules(Vector3(0, 1.6, 0), 26, Vector3(30, 0.6, 30), Color(0.72, 0.77, 0.82, 0.12), 9.0,
+		Vector3(0.5, 0, 0.1), 13.0)
+	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 18, 0.8, 3.0, 6.0, 34.0, 0.7)
+	_decor(["DeadTree_1", "DeadTree_3"], 7, 3.0, 6.0, 6.0, 32.0, 0.3)
+	_decor(["Pebble_Round_3", "Pebble_Square_4", "Pebble_Square_2"], 30, 0.2, 0.6, 5.0, 34.0)
 
 
 # --- Ressources et ennemis -------------------------------------------------------
@@ -509,8 +1021,8 @@ func _recolte() -> void:
 
 
 ## Faux si ce point est dans un lieu habité ou près d'une stèle.
-func _libre(p: Vector3) -> bool:
-	return (Lieux.zones(id) + occupes).all(func(z): return Vector2(p.x - z.x, p.z - z.y).length() > z.z)
+func _libre(p: Vector3, marge := 0.0) -> bool:
+	return (Lieux.zones(id) + occupes).all(func(z): return Vector2(p.x - z.x, p.z - z.y).length() > z.z + marge)
 
 
 func _bandits() -> void:
@@ -530,10 +1042,11 @@ func _bandits() -> void:
 			b.apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % ["Characters_Skeleton", "Characters_Skeleton_Headless"][i % 2])
 		var a: float = TAU * i / maxf(1.0, fiche["bandits"]) + 0.5
 		for essai in 24:
-			if _libre(Vector3(cos(a), 0, sin(a)) * rayon * 0.7):
+			var q := Vector3(cos(a), 0, sin(a)) * rayon * 0.7
+			if _libre(q) and (sol == null or sol.accessible(q.x, q.z)):
 				break
 			a += 0.25
-		b.position = Vector3(cos(a) * rayon * 0.7, 8.0, sin(a) * rayon * 0.7)
+		b.position = _pose(Vector3(cos(a), 0, sin(a)) * rayon * 0.7, 0.6)
 		add_child(b)
 	_chef(n)
 
@@ -551,12 +1064,12 @@ func _chef(n: int) -> void:
 	c.degats = 8 + 3 * n
 	c.butin = 60 * n
 	c.vitesse = 4.6
-	c.position = _place_du_chef()
+	c.position = _pose(_place_du_chef(), 0.6)
 	add_child(c)
 
 
 ## Il attend du côté de l'île tourné vers le centre du monde (là où l'on accoste d'habitude) ;
 ## au volcan, au pied de la pente, pas dessus.
 func _place_du_chef() -> Vector3:
-	var vers := -global_position.normalized() * rayon * (0.74 if fiche["theme"] == "volcan" else 0.45)
-	return Vector3(vers.x, 10.0, vers.z)
+	var vers := -global_position.normalized() * rayon * (0.78 if fiche["theme"] == "volcan" else 0.45)
+	return Vector3(vers.x, 0.0, vers.z)

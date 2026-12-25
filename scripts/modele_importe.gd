@@ -27,6 +27,9 @@ extends Node3D
 @export var collision_exacte := false
 ## Teinte qui vieillit les couleurs vives des packs (blanc = couleurs d'origine).
 @export var patine := Color.WHITE
+## Avec `patine` : part de couleur perdue (0 = garder, 1 = gris) et algues au ras de l'eau.
+@export var gris := 0.45
+@export var algues := 0.0
 ## Si vrai, `longueur` est la hauteur du modèle (arbres) au lieu de sa longueur au sol.
 @export var par_hauteur := false
 ## Modèles possibles : l'un d'eux est choisi selon la position (variété sans hasard).
@@ -105,12 +108,25 @@ func _vieillir() -> void:
 			var matiere := m.mesh.surface_get_material(i) as StandardMaterial3D
 			if matiere == null:
 				continue
-			var copie: StandardMaterial3D = matiere.duplicate()
-			var c := copie.albedo_color
-			var gris := Color(c.v, c.v, c.v)
-			copie.albedo_color = c.lerp(gris, 0.4 if copie.albedo_texture == null else 0.0) * patine
-			copie.roughness = maxf(copie.roughness, 0.8)
-			m.set_surface_override_material(i, copie)
+			if matiere.albedo_texture == null:
+				var copie: StandardMaterial3D = matiere.duplicate()
+				var c := copie.albedo_color
+				copie.albedo_color = c.lerp(Color(c.v, c.v, c.v), gris) * patine
+				copie.roughness = maxf(copie.roughness, 0.8)
+				m.set_surface_override_material(i, copie)
+				continue
+			if matiere.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or scene.resource_path.contains("megakit"):
+				continue
+			var use := ShaderMaterial.new()
+			use.shader = preload("res://scenes/world/usure.gdshader")
+			use.set_shader_parameter("motif", matiere.albedo_texture)
+			use.set_shader_parameter("couleur", matiere.albedo_color)
+			use.set_shader_parameter("veines", preload("res://assets/polyhaven/textures/bois_couleur.jpg"))
+			use.set_shader_parameter("veines_relief", preload("res://assets/polyhaven/textures/bois_normale.jpg"))
+			use.set_shader_parameter("teinte", patine)
+			use.set_shader_parameter("gris", gris)
+			use.set_shader_parameter("algues", algues)
+			m.set_surface_override_material(i, use)
 
 
 func _ajouter_collision() -> void:

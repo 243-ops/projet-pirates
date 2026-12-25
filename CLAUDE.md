@@ -114,6 +114,11 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   matériaux, bandits). Les îles à thème sont construites en code par `scripts/ile_thematique.gd` (créées par `main.gd`) :
   Mycélia (champignons), Escale des Mille Quais (pilotis, PNJ), Marais des Lanternes, Braisebec (volcan),
   Dent-de-Givre (glacier), Cimetière des Coques (épaves, coffre 600 or). Bandits plus forts selon le niveau.
+  Sol sculpté : `scripts/relief.gd` (nœud « Plage », table `RELIEFS` : dômes, plateaux, pics, bassins, volcan ; `altitude(x, z)`, `accessible()`,
+  `plats` = lieux et arène laissés plats) + `terrain.gdshader`. Escale a un plancher troué (canal, port : `_sur_le_quai`). Eau dormante à y = 0,72.
+  Pièces en code : `champignon.gd`, `carcasse.gd` (épaves, mâts), `pierres.gd` (cristaux, orgues), `ouvrages.gd` (phare, ponts, fanions, lampions).
+  Couleurs du décor par île : `_retoucher()` (`roche_teinte`, `feuilles_teinte`, `neige`). La lave brûle (`_brulures`).
+  `modele_importe.gd` : `patine`, `gris`, `algues` vieillissent les modèles Kenney. `batisseur.gd` fond chaque maison en un seul maillage.
 - Carte du monde (touche M) : `scenes/ui/carte.gd` (pause, survol = fiche, clic = objectif) ; elle note les îles
   visitées (`drapeaux["visite_<id>"]`, message + XP).
 - Palais royal (`palais.tscn`, (-28, 1, -38)) : la reine Ysaline (`reine.gd`) vend un autre fruit 1500 or.

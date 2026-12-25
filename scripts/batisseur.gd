@@ -8,35 +8,53 @@ const KIT := "res://assets/quaternius/village-megakit/"
 const TOITS := {4: [4, 6, 8], 6: [4, 6, 8, 10, 12, 14], 8: [8, 10, 12, 14]}
 
 
-static func construire(parent: Node3D, largeur: float, profondeur: float, hauteur: float, brique: bool) -> Node3D:
+static func construire(parent: Node3D, largeur: float, profondeur: float, hauteur: float, brique: bool, teinte := Color.WHITE) -> Node3D:
 	# Largeur impaire en morceaux (4 ou 6 m → 2 ou 3 morceaux) : 6 m dès que possible pour centrer la porte.
 	var l := 6 if largeur >= 5.0 else 4
 	var p: int = TOITS[l][0]
 	for v in TOITS[l]:
 		if absf(v - profondeur) < absf(p - profondeur):
 			p = v
+	# Une maison haute a de vrais étages, pas des murs étirés.
+	var etages := maxi(1, roundi(hauteur / 3.2))
+	var faite := 3.0 * etages
 	var groupe := Node3D.new()
 	groupe.set_meta("genere", true)
 	parent.add_child(groupe)
-	groupe.scale = Vector3(largeur / l, hauteur / 3.0, profondeur / p)
+	groupe.scale = Vector3(largeur / l, hauteur / (3.0 * etages), profondeur / p)
 	var mur := "Wall_UnevenBrick_" if brique else "Wall_Plaster_"
 	var segments := l / 2
 	var porte := (segments - 1) / 2
-	for i in segments:
-		var x := -l / 2.0 + 1.0 + 2.0 * i
-		_morceau(groupe, mur + ("Door_Round" if i == porte else "Window_Wide_Round"), Vector3(x, 0, p / 2.0), 0.0)
-		_morceau(groupe, mur + ("Window_Wide_Round" if i == porte else "Straight"), Vector3(x, 0, -p / 2.0), PI)
-	for j in p / 2:
-		var z := -p / 2.0 + 1.0 + 2.0 * j
-		var cote := mur + ("Window_Thin_Round" if j % 2 == 0 else "Straight")
-		_morceau(groupe, cote, Vector3(l / 2.0, 0, z), PI / 2.0)
-		_morceau(groupe, cote, Vector3(-l / 2.0, 0, z), -PI / 2.0)
-	for c in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-		_morceau(groupe, "Corner_Exterior_Wood", Vector3(c.x * l / 2.0, 0, c.y * p / 2.0), 0.0)
-	_morceau(groupe, "Roof_RoundTiles_%dx%d" % [l, p], Vector3(0, 3.0, 0), 0.0)
-	_morceau(groupe, "Roof_Front_Brick%d" % l, Vector3(0, 3.0, p / 2.0), 0.0)
-	_morceau(groupe, "Roof_Front_Brick%d" % l, Vector3(0, 3.0, -p / 2.0), PI)
-	_morceau(groupe, "Prop_Chimney", Vector3(l / 4.0, 3.0, -p / 4.0), 0.0)
+	for e in etages:
+		var y := 3.0 * e
+		var pan := mur if e == 0 else "Wall_Plaster_"
+		for i in segments:
+			var x := -l / 2.0 + 1.0 + 2.0 * i
+			var devant := "Door_Round" if i == porte and e == 0 else "Window_Wide_Round"
+			_morceau(groupe, pan + devant, Vector3(x, y, p / 2.0), 0.0)
+			if devant == "Window_Wide_Round":
+				_morceau(groupe, "Window_Wide_Round1", Vector3(x, y, p / 2.0), 0.0)
+				_morceau(groupe, "WindowShutters_Wide_Round_Open", Vector3(x, y, p / 2.0), 0.0)
+			_morceau(groupe, pan + ("Window_Wide_Round" if i == porte else "Straight"), Vector3(x, y, -p / 2.0), PI)
+			if i == porte:
+				_morceau(groupe, "Window_Wide_Round1", Vector3(x, y, -p / 2.0), PI)
+		for j in p / 2:
+			var z := -p / 2.0 + 1.0 + 2.0 * j
+			var cote := pan + ("Window_Thin_Round" if j % 2 == 0 else "Straight")
+			for sens in [1.0, -1.0]:
+				_morceau(groupe, cote, Vector3(sens * l / 2.0, y, z), sens * PI / 2.0)
+				if j % 2 == 0:
+					_morceau(groupe, "Window_Thin_Round1", Vector3(sens * l / 2.0, y, z), sens * PI / 2.0)
+		for c in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			_morceau(groupe, "Corner_Exterior_Wood", Vector3(c.x * l / 2.0, y, c.y * p / 2.0), 0.0)
+	# Le toit 6 × 4 du pack est le seul à ne pas être centré.
+	_morceau(groupe, "Roof_RoundTiles_%dx%d" % [l, p], Vector3(0, faite, -2.36 if l == 6 and p == 4 else 0.0), 0.0)
+	_morceau(groupe, "Roof_Front_Brick%d" % l, Vector3(0, faite, p / 2.0), 0.0)
+	_morceau(groupe, "Roof_Front_Brick%d" % l, Vector3(0, faite, -p / 2.0), PI)
+	if teinte != Color.WHITE:
+		_peindre(groupe, teinte)
+	_morceau(groupe, "Prop_Chimney", Vector3(l / 4.0, faite, -p / 4.0), 0.0)
+	_fondre(groupe)
 	return groupe
 
 
@@ -79,3 +97,42 @@ static func _morceau(parent: Node3D, nom: String, position_locale: Vector3, angl
 	m.position = position_locale
 	m.rotation.y = angle
 	parent.add_child(m)
+
+
+## Passe les murs de plâtre à la couleur voulue.
+static func _peindre(groupe: Node3D, teinte: Color) -> void:
+	var peints := {}
+	for m: MeshInstance3D in groupe.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var vue := m.mesh.surface_get_material(i) as BaseMaterial3D
+			if vue == null or not vue.resource_name.contains("Plaster"):
+				continue
+			if not peints.has(vue):
+				peints[vue] = vue.duplicate()
+				peints[vue].albedo_color = teinte
+			m.set_surface_override_material(i, peints[vue])
+
+
+## Réunit les morceaux en un seul maillage, une surface par matière : cent fois moins d'objets à dessiner.
+static func _fondre(groupe: Node3D) -> void:
+	var outils := {}
+	for enfant in groupe.get_children():
+		for m: MeshInstance3D in enfant.find_children("*", "MeshInstance3D", true, false) + ([enfant] if enfant is MeshInstance3D else []):
+			var place := m.transform
+			var n := m.get_parent()
+			while n != groupe:
+				place = (n as Node3D).transform * place
+				n = n.get_parent()
+			for i in m.mesh.get_surface_count():
+				var matiere := m.get_active_material(i)
+				if not outils.has(matiere):
+					outils[matiere] = SurfaceTool.new()
+				outils[matiere].append_from(m.mesh, i, place)
+		enfant.free()
+	var tout := ArrayMesh.new()
+	for matiere: Material in outils:
+		outils[matiere].set_material(matiere)
+		outils[matiere].commit(tout)
+	var vue := MeshInstance3D.new()
+	vue.mesh = tout
+	groupe.add_child(vue)

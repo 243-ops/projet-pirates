@@ -11,6 +11,7 @@ extends Node3D
 const ModeleImporte = preload("res://scripts/modele_importe.gd")
 const Epreuve = preload("res://scenes/world/epreuve.gd")
 const Effets = preload("res://scripts/effets.gd")
+const Champignon = preload("res://scripts/champignon.gd")
 const PNJ_SCENE = "res://scenes/pnj/pnj.tscn"
 const COFFRE_SCENE = "res://scenes/items/coffre.tscn"
 const DOSSIERS := {"q": ["res://assets/quaternius/pirate-kit/", ".gltf"], "k": ["res://assets/kenney/pirate-kit/", ".glb"],
@@ -168,7 +169,13 @@ func _ready() -> void:
 			a_poser.append([p, _au_sol(repere * Vector3(p["x"], 0, p["z"])), repere])
 		if lieu.has("coffre"):
 			var k: Array = lieu["coffre"]
-			a_poser.append([k, _au_sol(repere * Vector3(k[0], 0, k[1])), repere])
+			var ou := _au_sol(repere * Vector3(k[0], 0, k[1]))
+			# Pas les pieds dans l'eau : on remonte vers le milieu de l'île.
+			for i in 8:
+				if ou.y > 0.6:
+					break
+				ou = _au_sol(Vector3(ou.x, 0, ou.z) * 0.96)
+			a_poser.append([k, ou, repere])
 	for quoi in a_poser:
 		var lacet: float = quoi[2].basis.get_euler().y
 		if quoi[0] is Dictionary:
@@ -220,7 +227,8 @@ func _modele(court: String, lieu: Vector3, taille: float, tourne: float, collisi
 	n.longueur = absf(taille)
 	n.collision = collision
 	n.collision_exacte = true
-	n.patine = Color(0.5, 0.42, 0.4) if id == "braisebec" else Color(0.64, 0.7, 0.7)
+	n.patine = Color(0.75, 0.68, 0.65) if id == "braisebec" else Color(0.64, 0.7, 0.7)
+	n.gris = 0.7
 	n.position = lieu
 	n.rotation.y = tourne
 	n.scene = load(_chemin(court))
@@ -378,31 +386,17 @@ func _maison_champignon(lieu: Vector3, h: float, tourne: float) -> void:
 	pied.top_radius = r * 0.8
 	pied.bottom_radius = r * 1.1
 	pied.height = h * 0.65
-	pied.radial_segments = 14
-	_maille(pied, _couleur(Color(0.86, 0.79, 0.68)), t * Transform3D(Basis(), Vector3(0, h * 0.3, 0)), true)
-	var chapeau := SphereMesh.new()
-	chapeau.radius = r * 2.1
-	chapeau.height = h * 0.62
-	chapeau.is_hemisphere = true
-	chapeau.radial_segments = 24
-	chapeau.rings = 8
-	var teinte := Color.from_hsv(fposmod(0.98 + 0.05 * tourne, 1.0), 0.65, 0.55)
-	_maille(chapeau, _couleur(teinte), t * Transform3D(Basis(), Vector3(0, h * 0.55, 0)))
-	var lamelles := CylinderMesh.new()
-	lamelles.top_radius = r * 2.08
-	lamelles.bottom_radius = r * 0.8
-	lamelles.height = h * 0.09
-	_maille(lamelles, _couleur(Color(0.9, 0.8, 0.62), 0.25), t * Transform3D(Basis(), Vector3(0, h * 0.51, 0)))
-	var tache := SphereMesh.new()
-	tache.radius = r * 0.26
-	tache.height = r * 0.2
-	for i in 9:
-		var a := TAU * i / 9.0 * 2.0
-		var haut := 0.35 + 0.5 * float(i % 3) / 2.0
-		var plat := sqrt(1.0 - haut * haut)
-		var normale := Vector3(sin(a) * plat, haut, cos(a) * plat)
-		_maille(tache, _couleur(Color(0.95, 0.9, 0.8)), t * Transform3D(Basis(Quaternion(Vector3.UP, normale.normalized())),
-			Vector3(normale.x * r * 2.1, h * 0.55 + haut * h * 0.62, normale.z * r * 2.1)))
+	pied.radial_segments = 24
+	var crepi := _couleur(Color(1.9, 1.75, 1.5))
+	crepi.albedo_texture = preload("res://assets/polyhaven/textures/sable_couleur.jpg")
+	crepi.uv1_triplanar = true
+	crepi.uv1_scale = Vector3.ONE * 0.4
+	crepi.roughness = 0.95
+	_maille(pied, crepi, t * Transform3D(Basis(), Vector3(0, h * 0.3, 0)), true)
+	var graine := absi(int(h * 31.0 + tourne * 57.0))
+	var chapeau := Champignon.creer(h * 1.02, r * 2.25, "dome", ["pourpre", "rouille", "violet"][graine % 3], graine, false)
+	chapeau.transform = t
+	add_child(chapeau)
 	var bois: Material = load("res://assets/materiaux/bois.tres")
 	var porte := CapsuleMesh.new()
 	porte.radius = 0.5
@@ -454,12 +448,18 @@ func _habitant(p: Dictionary, lieu: Vector3, lacet: float, repere: Transform3D) 
 func _objets(mission: String, m: Dictionary) -> void:
 	var rayon: float = preload("res://scripts/iles.gd").ILES[id]["rayon"]
 	var libres := zones(id)
+	# Sur une île sculptée : jamais sur un pic, une falaise ou dans une mare.
+	var sol := get_parent().get_node_or_null("Plage")
+	if sol and not sol.has_method("accessible"):
+		sol = null
 	var pas := 0
 	for i in m["nombre"]:
 		var p := Vector2.ZERO
 		while true:
 			pas += 1
 			p = Vector2.from_angle(pas * 2.4) * rayon * (0.68 + 0.12 * (pas % 2))
+			if pas < 60 and sol and not sol.accessible(p.x, p.y):
+				continue
 			if pas > 60 or libres.all(func(z): return Vector2(z.x, z.y).distance_to(p) > z.z):
 				break
 		var o := Node3D.new()

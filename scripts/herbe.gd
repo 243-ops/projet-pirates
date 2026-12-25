@@ -11,6 +11,11 @@ const CARRE := 12.0
 ## La colline (sphère) : centre local et rayon ; rayon 0 = pas de colline.
 @export var centre_colline := Vector3.ZERO
 @export var rayon_colline := 0.0
+## Sol sculpté (scripts/relief.gd) : l'herbe suit alors ses hauteurs et sa couche verte.
+var relief: Node3D = null
+## Hauteur des brins (1 = herbe courte ; roseaux : 3 ou plus) et bande d'altitude où ils poussent.
+var allonge := 1.0
+var bande := Vector2(1.0, 60.0)
 ## Touffes par mètre carré.
 @export var densite := 9.0
 @export var pied := Color(0.13, 0.24, 0.07)
@@ -68,7 +73,13 @@ func _semer() -> void:
 					sur_colline = true
 			var gx := global_position.x + x
 			var gz := global_position.z + z
-			if not sur_colline:
+			if relief != null:
+				y = relief.altitude(x, z)
+				if y < bande.x or y > bande.y or relief.normale(x, z).y < 0.8:
+					continue
+				if allonge < 2.0 and relief.couche(x, z, y) < hasard.randf_range(0.0, 0.3):
+					continue
+			elif not sur_colline:
 				var v := verdure(gx, gz) - smoothstep(rayon_vert * 0.72, rayon_vert, sqrt(x * x + z * z)) * 1.6
 				if v < 0.12 or hasard.randf() > v * 3.0:
 					continue
@@ -78,7 +89,7 @@ func _semer() -> void:
 			if not carres.has(cle):
 				carres[cle] = []
 			var taille := hasard.randf_range(0.65, 1.25)
-			carres[cle].append(Transform3D(Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3(1.0, taille, 1.0)), Vector3(x, y - 0.03, z)))
+			carres[cle].append(Transform3D(Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3(1.0 + (allonge - 1.0) * 0.35, taille * allonge, 1.0 + (allonge - 1.0) * 0.35)), Vector3(x, y - 0.03, z)))
 	var touffe := _touffe()
 	for cle in carres:
 		var liste: Array = carres[cle]

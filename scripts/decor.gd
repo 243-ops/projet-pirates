@@ -24,6 +24,9 @@ const Palmier = preload("res://scripts/palmier.gd")
 ## Rayon du cylindre de collision (0 = on passe à travers, pour l'herbe et les fleurs).
 @export var rayon_collision := 0.0
 
+## Retouche facultative de chaque modèle : fonction(modèle, chemin du fichier).
+var retouche := Callable()
+
 
 func _ready() -> void:
 	if modeles.is_empty():
@@ -78,6 +81,8 @@ func _poser(scene: PackedScene, position_sol: Vector3, hauteur: float, tourne: f
 	else:
 		modele = scene.instantiate()
 		Matieres.decor(modele, scene.resource_path)
+	if retouche.is_valid():
+		retouche.call(modele, scene.resource_path)
 	add_child(modele)
 	var boite := _boite(modele)
 	if boite.size.y > 0.0:

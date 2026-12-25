@@ -36,6 +36,10 @@ extends Node3D
 const Batisseur := preload("res://scripts/batisseur.gd")
 
 
+## Vrai : les murs de plâtre prennent couleur_murs.
+@export var peinte := false
+
+
 func _ready() -> void:
 	_reconstruire()
 
@@ -70,7 +74,19 @@ func _reconstruire() -> void:
 		for enfant in get_children():
 			if enfant.has_meta("genere") and enfant is CSGShape3D:
 				enfant.visible = false
-		Batisseur.construire(self, largeur, profondeur, hauteur_murs, couleur_murs.get_luminance() < 0.82)
+		Batisseur.construire(self, largeur, profondeur, hauteur_murs, not peinte and couleur_murs.get_luminance() < 0.82, couleur_murs if peinte else Color.WHITE)
+		# Derrière les vitres : une pièce sombre, pas le ciel de l'autre côté.
+		var piece := MeshInstance3D.new()
+		var cube := BoxMesh.new()
+		cube.size = Vector3(largeur - 0.9, hauteur_murs, profondeur - 0.9)
+		var nuit := StandardMaterial3D.new()
+		nuit.albedo_color = Color(0.13, 0.085, 0.055)
+		nuit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cube.material = nuit
+		piece.mesh = cube
+		piece.position.y = hauteur_murs / 2.0
+		piece.set_meta("genere", true)
+		add_child(piece)
 
 
 func _boite(taille: Vector3, position_locale: Vector3, couleur: Color) -> CSGBox3D:
