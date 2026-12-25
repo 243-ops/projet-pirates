@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/decor.gd" id="decor_script"]
+
 [ext_resource type="Script" path="res://scripts/recolte.gd" id="rec"]
 [ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/rochers_cote.glb" id="mi_rochers"]
@@ -255,3 +257,10 @@ nombre = 12
 rayon_min = 6.0
 rayon_max = 32.0
 graine = 3
+
+[node name="Decor" type="Node3D" parent="."]
+script = ExtResource("decor_script")
+decors = Array[Dictionary]([{"modele": "res://assets/kenney/pirate-kit/palm-detailed-bend.glb", "nombre": 6, "hauteur": Vector2(5, 7), "collision": 0.35}, {"modele": "res://assets/kenney/nature-kit/plant_bushDetailed.glb", "nombre": 10, "hauteur": Vector2(0.7, 1.2), "collision": 0.0}, {"modele": "res://assets/kenney/nature-kit/grass_large.glb", "nombre": 30, "hauteur": Vector2(0.4, 0.6), "collision": 0.0}, {"modele": "res://assets/kenney/nature-kit/rock_tallB.glb", "nombre": 6, "hauteur": Vector2(1.5, 3.0), "collision": 0.8}, {"modele": "res://assets/kenney/nature-kit/stone_smallC.glb", "nombre": 14, "hauteur": Vector2(0.3, 0.6), "collision": 0.0}, {"modele": "res://assets/kenney/pirate-kit/rocks-sand-b.glb", "nombre": 8, "hauteur": Vector2(0.5, 1.0), "collision": 0.0}])
+rayon_min = 5.0
+rayon_max = 33.0
+graine = 12

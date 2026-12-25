@@ -140,6 +140,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		utiliser_pouvoir()
 	elif event.is_action_pressed(&"attaque_arme"):
 		attaquer_arme()
+	elif event.is_action_pressed(&"roulade"):
+		roulade()
 	elif event.is_action_pressed(&"defendre"):
 		_defense_instantanee()
 	elif pouvoir and GameState.has_fruit and event.is_action_pressed(&"enregistrer_technique"):
@@ -555,6 +557,24 @@ func _gerer_garde(delta: float) -> void:
 	if en_garde:
 		(_bouclier.material_override as StandardMaterial3D).albedo_color = Color(pouvoir.couleur, 0.28)
 	GameState.garde_change.emit(garde, garde_max())
+
+
+## Roulade (Ctrl ou V), pour tout le monde, même sans fruit : un bond rapide pendant lequel
+## rien ne te touche. Coûte 20 de garde.
+func roulade() -> void:
+	if mort or en_bateau or GameState.en_dialogue or esquive > 0.0 or garde < 20.0 or not is_on_floor():
+		return
+	garde -= 20.0
+	esquive = 0.35
+	if pouvoir and pouvoir.defense == "esquive":
+		contre = 1.0
+	var elan := Vector3(velocity.x, 0.0, velocity.z)
+	if elan.length() < 0.5:
+		elan = corps.global_basis.z * -1.0
+	velocity = elan.normalized() * 13.0 + Vector3.UP * 1.5
+	modele.jouer_action("Dodge_Forward", 1.6)
+	temps_action = 0.35
+	Sons.jouer("vent", global_position)
 
 
 func _defense_instantanee() -> void:

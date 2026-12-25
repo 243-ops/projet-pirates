@@ -114,6 +114,11 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Blender (portable, non versionné) allège un modèle : `blender -b -P outils/optimiser_modele.py -- entree.gltf sortie.glb 0.1 512`.
   Kenney (403 aux robots) et Quaternius (Google Drive) : télécharger les packs à la main dans `assets/kenney/` ou `assets/quaternius/`.
 
+- Décors Kenney : `scripts/decor.gd` (nœud « Decor » enfant direct de chaque île, liste `decors` de { modele, nombre,
+  hauteur, collision }) ne pose que sur les sols CSG de l'île ; teinte `TEINTE` pour les verts turquoise de Kenney.
+  `palmier.tscn` = palmier Kenney + tronc solide. Épave de l'îlot = `ship-wreck.glb`.
+- Roulade pour tous (Ctrl ou V, 20 de garde, intouchable 0,35 s) : `player.gd` `roulade()`.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes

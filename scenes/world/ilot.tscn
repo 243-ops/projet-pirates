@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/decor.gd" id="decor_script"]
+[ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
+[ext_resource type="PackedScene" path="res://assets/kenney/pirate-kit/ship-wreck.glb" id="mi_epave"]
+
 [ext_resource type="Script" path="res://scripts/recolte.gd" id="rec"]
 [ext_resource type="Material" path="res://assets/materiaux/sable.tres" id="mat_sable"]
 [ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]
@@ -53,3 +57,18 @@ nombre = 7
 rayon_min = 2.0
 rayon_max = 9.5
 graine = 5
+
+[node name="Decor" type="Node3D" parent="."]
+script = ExtResource("decor_script")
+decors = Array[Dictionary]([{"modele": "res://assets/kenney/pirate-kit/palm-detailed-straight.glb", "nombre": 2, "hauteur": Vector2(4.5, 6), "collision": 0.3}, {"modele": "res://assets/kenney/nature-kit/grass_large.glb", "nombre": 10, "hauteur": Vector2(0.3, 0.5), "collision": 0.0}, {"modele": "res://assets/kenney/pirate-kit/rocks-sand-c.glb", "nombre": 5, "hauteur": Vector2(0.4, 0.8), "collision": 0.0}, {"modele": "res://assets/kenney/nature-kit/plant_bushSmall.glb", "nombre": 5, "hauteur": Vector2(0.5, 0.8), "collision": 0.0}])
+rayon_min = 2.0
+rayon_max = 9.5
+graine = 13
+
+[node name="ModeleEpave" type="Node3D" parent="."]
+transform = Transform3D(0.825336, 0, 0.564642, 0, 1, 0, -0.564642, 0, 0.825336, 4.5, 0.4, 3.5)
+script = ExtResource("mi_script")
+scene = ExtResource("mi_epave")
+longueur = 7.0
+collision = true
+remplace = Array[NodePath]([NodePath("../Epave")])
