@@ -3,7 +3,8 @@ extends CharacterBody3D
 ## pouvoir du fruit, discussions avec les habitants et montée en bateau.
 
 const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
-const Projectile = preload("res://scripts/powers/projectile.gd")
+const Lanceur = preload("res://scripts/powers/lanceur.gd")
+const PiegePouvoir = preload("res://scripts/powers/piege_pouvoir.gd")
 const Objets = preload("res://scripts/objets.gd")
 const Fruits = preload("res://scripts/fruits.gd")
 const Sensations = preload("res://scripts/sensations.gd")
@@ -18,6 +19,10 @@ const SENSIBILITE_SOURIS := 0.003
 const NIVEAU_MER := 0.0
 const VIE_MAX := 100
 const DELAI_POUVOIR := 0.45
+const DUREE_CHARGE := 1.1
+const DUREE_DEFERLANTE := 9.0
+## Coups portés avec une technique pour monter sa maîtrise.
+const PALIERS_MAITRISE := [15, 50, 120]
 ## Distance maximale à laquelle le viseur cherche une cible.
 const PORTEE_VISEE := 120.0
 ## Longueur du bras de la caméra dehors, et sous un toit (dans une boutique).
@@ -73,6 +78,14 @@ var vie := VIE_MAX
 var mort := false
 var en_bateau := false
 var recharge_pouvoir := 0.0
+var recharge_totale := DELAI_POUVOIR
+## Charge en cours (0 à 1), ou -1.
+var charge := -1.0
+## Jauge de la Déferlante (0 à 100), puis secondes restantes quand elle est lancée.
+var deferlante := 0.0
+var deferlante_active := 0.0
+var _boule_charge: MeshInstance3D
+var _aura_deferlante: MeshInstance3D
 var temps_action := 0.0
 var cible_interaction: Node3D = null
 var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -92,6 +105,9 @@ func _ready() -> void:
 	GameState.tenue_change.connect(_appliquer_tenue)
 	_appliquer_tenue.call_deferred()
 	_creer_bouclier()
+	_boule_charge = _creer_aura(0.5)
+	_aura_deferlante = _creer_aura(1.15)
+	GameState.coup_porte.connect(func(n: int): remplir_deferlante(2.5 * n))
 	GameState.fruit_obtained.connect(_on_fruit_obtenu)
 	GameState.xp_change.connect(func(_n, _x, _s): GameState.vie_change.emit(vie, vie_max()))
 	GameState.vie_change.emit.call_deferred(vie, vie_max())
@@ -181,6 +197,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		attaquer_arme()
 	elif event.is_action_pressed(&"roulade"):
 		roulade()
+	elif event.is_action_pressed(&"deferlante"):
+		declencher_deferlante()
 	elif event.is_action_pressed(&"defendre"):
 		_defense_instantanee()
 	elif pouvoir and GameState.has_fruit and event.is_action_pressed(&"enregistrer_technique"):
@@ -188,41 +206,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif pouvoir and GameState.has_fruit and event.is_action_pressed(&"technique_suivante"):
 		technique_suivante()
 	elif pouvoir and GameState.has_fruit:
-		if event.is_action_pressed(&"regle_forme"):
-			pouvoir.forme_suivante()
-		elif event.is_action_pressed(&"regle_taille"):
-			pouvoir.taille_suivante()
-		elif event.is_action_pressed(&"regle_vitesse"):
-			pouvoir.vitesse_suivante()
-		elif event.is_action_pressed(&"regle_rebond"):
-			if not _regle_debloquee(2):
+		for id in Pouvoir.REGLES:
+			if event.is_action_pressed(StringName("regle_" + id)):
+				changer_regle(id)
 				return
-			pouvoir.rebondit = not pouvoir.rebondit
-		elif event.is_action_pressed(&"regle_explosion"):
-			if not _regle_debloquee(3):
-				return
-			pouvoir.explose = not pouvoir.explose
-		elif event.is_action_pressed(&"regle_eventail"):
-			if not _regle_debloquee(4):
-				return
-			pouvoir.eventail = not pouvoir.eventail
-		else:
-			return
-		_choisir_technique(-1)
-		GameState.afficher_message(pouvoir.decrire())
 
 
-## Les règles 4, 5 et 6 se débloquent en montant de niveau.
-func _regle_debloquee(niveau_requis: int) -> bool:
-	if GameState.niveau >= niveau_requis:
-		return true
-	GameState.afficher_message("Cette règle se débloque au niveau %d. Gagne de l'expérience : bandits, navires, missions !" % niveau_requis)
-	return false
+## Change une règle du pouvoir (touches 1 à 9, ou panneau Personnage). Les valeurs inconnues sont sautées.
+func changer_regle(id: String, sens := 1) -> void:
+	if not pouvoir.changer(id, sens):
+		for v in Pouvoir.REGLES[id]["valeurs"]:
+			if not Pouvoir.est_connue(v[2]):
+				GameState.afficher_message("%s : tu ne connais pas encore d'autre règle (%s)." % [
+					Pouvoir.REGLES[id]["nom"], Pouvoir.ou_trouver(v[2])])
+				return
+		return
+	charge = -1.0
+	_choisir_technique(-1)
+	GameState.afficher_message(pouvoir.decrire())
 
 
 ## Les touches 1, 2, 3 servent aussi à choisir une réponse dans un dialogue.
 func _numero_de_choix(event: InputEvent) -> int:
-	var actions := [&"regle_forme", &"regle_taille", &"regle_vitesse", &"regle_rebond", &"regle_explosion"]
+	var actions := [&"regle_forme", &"regle_taille", &"regle_vitesse", &"regle_rebondit", &"regle_explose"]
 	for i in actions.size():
 		if event.is_action_pressed(actions[i]):
 			return i
@@ -233,6 +239,8 @@ func _physics_process(delta: float) -> void:
 	if en_bateau:
 		return
 	recharge_pouvoir = maxf(recharge_pouvoir - delta, 0.0)
+	_gerer_charge(delta)
+	_gerer_deferlante(delta)
 	recharge_arme = maxf(recharge_arme - delta, 0.0)
 	temps_coup = maxf(temps_coup - delta, 0.0)
 	temps_saut = maxf(temps_saut - delta, 0.0)
@@ -383,10 +391,19 @@ func utiliser_pouvoir() -> void:
 	if not GameState.has_fruit or pouvoir == null:
 		GameState.afficher_message("Tu n'as pas encore de pouvoir. Trouve le fruit sur la colline !")
 		return
-	if recharge_pouvoir > 0.0:
+	if recharge_pouvoir > 0.0 or charge >= 0.0:
 		return
-	# Niveau 5 : la maîtrise du fruit, le pouvoir se recharge plus vite.
-	recharge_pouvoir = DELAI_POUVOIR * (0.75 if GameState.niveau >= 5 else 1.0)
+	if pouvoir.declencheur == Pouvoir.Declencheur.CHARGE:
+		charge = 0.0  # le tir part quand on relâche (voir _gerer_charge)
+		return
+	_tirer_pouvoir()
+
+
+## Fait partir le pouvoir. `retenu` : de 0 à 1, charge accumulée (déclencheur « Charge »), -1 sinon.
+func _tirer_pouvoir(retenu := -1.0) -> void:
+	# Niveau 5 : la maîtrise du fruit, le pouvoir se recharge plus vite. La déferlante encore plus.
+	recharge_totale = DELAI_POUVOIR * pouvoir.cout() * (0.75 if GameState.niveau >= 5 else 1.0) * (0.5 if deferlante_active > 0.0 else 1.0)
+	recharge_pouvoir = recharge_totale
 	var depart := global_position + Vector3.UP * 1.3
 	# Le pouvoir part vers ce qui est sous le viseur, au centre de l'écran.
 	var direction := -camera.global_basis.z
@@ -399,27 +416,119 @@ func utiliser_pouvoir() -> void:
 	modele.jouer_action("Spellcast_Shoot", 1.6)
 	Effets.eclair(get_parent(), depart + direction, pouvoir.couleur, 3.0, 7.0, 0.18)
 	Effets.bouffee(get_parent(), depart + direction * 0.9, Color(pouvoir.couleur * 1.4, 0.9), 8, 0.45, 0.25, 4.0, Vector3.ZERO, true, direction, 40.0)
-	Sensations.secouer(0.16)
+	Sensations.secouer(0.16 + 0.4 * maxf(retenu, 0.0))
 	Sons.jouer("tir", global_position, -6.0)
 	temps_action = 0.4
 	var multiplicateur := (1.0 + GameState.stat("degats_pouvoir")) * GameState.bonus_combat()
 	if technique_active >= 0:
-		multiplicateur *= Pouvoir.BONUS_TECHNIQUE
+		multiplicateur *= Pouvoir.BONUS_TECHNIQUE + 0.05 * niveau_maitrise(technique_active)
 	multiplicateur *= _bonus_enchainement()
-	var angles := [0.0]
-	if pouvoir.eventail:
-		angles = [-0.2, 0.0, 0.2]
-		multiplicateur *= 0.6
-	for angle in angles:
-		_lancer_projectile(depart, direction.rotated(Vector3.UP, angle), multiplicateur)
+	var tir: Pouvoir = pouvoir.duplicate()
+	if deferlante_active > 0.0:
+		multiplicateur *= 1.3
+		tir.taille += 0.5
+	if retenu >= 0.0:
+		multiplicateur *= 0.8 + 1.7 * retenu
+		tir.taille += retenu
+	_annoncer_affinite()
+	if pouvoir.declencheur == Pouvoir.Declencheur.PIEGE:
+		PiegePouvoir.poser(self, tir, _point_au_sol(point_vise, 14.0), multiplicateur)
+	else:
+		Lanceur.salve(self, tir, depart, direction, _point_au_sol(point_vise, 28.0), multiplicateur)
 
 
-func _lancer_projectile(depart: Vector3, direction: Vector3, multiplicateur: float) -> void:
-	var projectile := Projectile.new()
-	get_tree().current_scene.add_child(projectile)
-	projectile.global_position = depart + direction * 1.2
-	projectile.add_collision_exception_with(self)
-	projectile.configurer(pouvoir, direction, multiplicateur)
+## Le sol sous le point visé, ramené à `portee` du joueur (pièges et pluie).
+func _point_au_sol(point: Vector3, portee: float) -> Vector3:
+	var vers := point - global_position
+	vers.y = 0.0
+	var lieu := global_position + vers.limit_length(portee)
+	lieu.y = maxf(point.y, global_position.y)
+	var requete := PhysicsRayQueryParameters3D.create(lieu + Vector3.UP * 3.0, lieu + Vector3.DOWN * 30.0)
+	var ignores: Array[RID] = [get_rid()]
+	for ennemi in get_tree().get_nodes_in_group("ennemi"):
+		if ennemi is CollisionObject3D:
+			ignores.append(ennemi.get_rid())
+	requete.exclude = ignores
+	var sol := get_world_3d().direct_space_state.intersect_ray(requete)
+	return sol["position"] if not sol.is_empty() else Vector3(lieu.x, global_position.y, lieu.z)
+
+
+## Déclencheur « Charge » : la boule d'énergie grossit tant que le clic est tenu.
+func _gerer_charge(delta: float) -> void:
+	_boule_charge.visible = charge >= 0.0
+	if charge < 0.0:
+		return
+	if mort or GameState.en_dialogue or pouvoir == null:
+		charge = -1.0
+		return
+	var avant := charge
+	charge = minf(charge + delta / DUREE_CHARGE, 1.0)
+	_boule_charge.position = Vector3(0, 1.3, 0) - corps.basis.z * 0.9
+	_boule_charge.scale = Vector3.ONE * (0.15 + 0.55 * charge + (0.05 * sin(Time.get_ticks_msec() * 0.03) if charge >= 1.0 else 0.0))
+	(_boule_charge.material_override as ShaderMaterial).set_shader_parameter("couleur", pouvoir.couleur)
+	if charge >= 1.0 and avant < 1.0:
+		Effets.onde(get_parent(), global_position + Vector3.UP * 0.3, pouvoir.couleur, 2.5, 0.25)
+	if not Input.is_action_pressed(&"pouvoir"):
+		var c := charge
+		charge = -1.0
+		_tirer_pouvoir(c)
+
+
+## Un tir « Retour » rattrapé : on peut retirer tout de suite.
+func rattraper_tir(couleur: Color) -> void:
+	recharge_pouvoir = 0.0
+	Effets.bouffee(get_parent(), global_position + Vector3.UP * 1.2, Color(couleur, 0.8), 8, 0.35, 0.3, 2.5, Vector3.ZERO, true)
+
+
+## La première fois qu'une règle résonne avec le fruit : on l'annonce.
+func _annoncer_affinite() -> void:
+	if not pouvoir.affinite_active():
+		return
+	var cle := "affinite_" + pouvoir.element
+	if not GameState.drapeaux.get(cle, false):
+		GameState.drapeaux[cle] = true
+		GameState.afficher_message("Affinité découverte ! Ton fruit résonne avec cette règle : +25 % de dégâts.")
+		GameState.gagner_xp(15)
+		Effets.onde(get_parent(), global_position + Vector3.UP, pouvoir.couleur, 5.0, 0.5)
+
+
+# --- Déferlante (X) : toucher et encaisser remplit la jauge ---------------------------
+
+func remplir_deferlante(montant: float) -> void:
+	if not GameState.has_fruit or deferlante_active > 0.0:
+		return
+	var avant := deferlante
+	deferlante = minf(deferlante + montant, 100.0)
+	if avant < 100.0 and deferlante >= 100.0:
+		GameState.afficher_message("Ton fruit déborde d'énergie : X pour lancer la Déferlante !")
+
+
+## Pendant quelques secondes, le fruit déborde : tirs plus gros, plus forts, recharge deux fois plus courte.
+func declencher_deferlante() -> void:
+	if deferlante < 100.0 or mort or en_bateau or pouvoir == null:
+		return
+	deferlante = 0.0
+	deferlante_active = DUREE_DEFERLANTE
+	modele.jouer_action("Cheer", 1.4)
+	temps_action = 0.5
+	recharge_pouvoir = 0.0
+	Effets.explosion(get_parent(), global_position + Vector3.UP, pouvoir.couleur, 5.0)
+	Effets.onde(get_parent(), global_position + Vector3.UP * 0.3, pouvoir.couleur, 9.0, 0.6)
+	Sensations.secouer(0.9)
+	Sensations.arret(self, 0.35, 0.2)
+	Sons.jouer("explosion", global_position, -2.0)
+	_frapper_autour(6.0, int(20 * GameState.bonus_combat()), true)
+	GameState.afficher_message("DÉFERLANTE ! Tes tirs débordent d'énergie.")
+
+
+func _gerer_deferlante(delta: float) -> void:
+	_aura_deferlante.visible = deferlante_active > 0.0
+	if deferlante_active <= 0.0:
+		return
+	deferlante_active = maxf(deferlante_active - delta, 0.0)
+	var m := _aura_deferlante.material_override as ShaderMaterial
+	m.set_shader_parameter("couleur", pouvoir.couleur)
+	m.set_shader_parameter("force", 0.9 * clampf(deferlante_active, 0.0, 1.0))
 
 
 ## Sous un toit, la caméra se rapproche pour rester dans la pièce.
@@ -466,6 +575,7 @@ func subir_degats(degats: int, origine: Vector3) -> void:
 				_riposter(degats * 2, origine)
 		GameState.gagner_competence("defense", 1)
 	vie = maxi(vie - degats, 0)
+	remplir_deferlante(4.0)
 	GameState.vie_change.emit(vie, vie_max())
 	Sons.jouer("coup_recu")
 	Sensations.secouer(0.35 + minf(degats * 0.012, 0.4))
@@ -502,8 +612,10 @@ func soigner() -> void:
 
 func enregistrer_technique() -> void:
 	var regles := pouvoir.regles()
+	if not pouvoir.affinite_active() and techniques.is_empty():
+		GameState.afficher_message("Astuce : chaque fruit a une affinité cachée avec une règle. Essaie-les toutes !")
 	for i in techniques.size():
-		if techniques[i]["regles"] == regles:
+		if Pouvoir.correspond(techniques[i]["regles"], regles):
 			_choisir_technique(i)
 			GameState.afficher_message("Tu connais déjà cette technique : %s." % techniques[i]["nom"])
 			return
@@ -517,9 +629,26 @@ func enregistrer_technique() -> void:
 	temps_action = 0.8
 
 
+## Un coup porté avec la technique active : elle devient peu à peu plus forte.
+func progresser_technique(regles: Dictionary) -> void:
+	if technique_active < 0 or technique_active >= techniques.size():
+		return
+	var t: Dictionary = techniques[technique_active]
+	if int(regles.get("forme", -1)) != int(t["regles"].get("forme", 0)):
+		return
+	t["maitrise"] = int(t.get("maitrise", 0)) + 1
+	if PALIERS_MAITRISE.has(t["maitrise"]):
+		GameState.afficher_message("« %s » : maîtrise %d ! +5 %% de dégâts." % [t["nom"], niveau_maitrise(technique_active)])
+
+
+func niveau_maitrise(index: int) -> int:
+	var coups := int(techniques[index].get("maitrise", 0))
+	return PALIERS_MAITRISE.filter(func(p): return coups >= p).size()
+
+
 func technique_suivante() -> void:
 	if techniques.is_empty():
-		GameState.afficher_message("Aucune technique. Règle ton pouvoir (1 à 5), puis R pour l'enregistrer.")
+		GameState.afficher_message("Aucune technique. Règle ton pouvoir (1 à 9), puis R pour l'enregistrer.")
 		return
 	_choisir_technique((technique_active + 1) % techniques.size())
 	GameState.afficher_message("Technique : %s" % techniques[technique_active]["nom"])
@@ -561,7 +690,7 @@ func _on_fruit_obtenu(nom: String) -> void:
 	pouvoir.appliquer_fruit(nom)
 	modele.jouer_action("Cheer")
 	temps_action = 1.5
-	GameState.afficher_message("Tu as mangé le %s : il %s ! Clic gauche pour l'utiliser, 1 à 5 pour ses règles, R pour enregistrer une technique." % [nom, Pouvoir.Fruits.infos(nom)["effet"]])
+	GameState.afficher_message("Tu as mangé le %s : il %s ! Clic gauche pour l'utiliser, 1 à 9 pour ses règles, R pour enregistrer une technique." % [nom, Pouvoir.Fruits.infos(nom)["effet"]])
 
 
 ## Nouveau fruit (acheté au palais) : l'élément change, les techniques sont renommées.
@@ -570,7 +699,8 @@ func changer_de_fruit(nom: String) -> void:
 	var regles_actuelles := pouvoir.regles()
 	for technique in techniques:
 		pouvoir.appliquer_regles(technique["regles"])
-		technique["nom"] = pouvoir.nom_technique()
+		if not technique.get("baptisee", false):
+			technique["nom"] = pouvoir.nom_technique()
 	pouvoir.appliquer_regles(regles_actuelles)
 	_choisir_technique(technique_active)
 	modele.jouer_action("Cheer")
@@ -599,10 +729,8 @@ func donnees_sauvegarde() -> Dictionary:
 		"vie": vie,
 	}
 	if pouvoir:
-		donnees["pouvoir"] = {
-			"forme": pouvoir.forme, "taille": pouvoir.taille, "vitesse": pouvoir.vitesse,
-			"rebondit": pouvoir.rebondit, "explose": pouvoir.explose,
-		}
+		donnees["pouvoir"] = pouvoir.regles()
+		donnees["deferlante"] = deferlante
 		donnees["techniques"] = techniques
 		donnees["technique_active"] = technique_active
 	return donnees
@@ -621,6 +749,7 @@ func charger_sauvegarde(donnees: Dictionary) -> void:
 		pouvoir.appliquer_fruit(GameState.nom_fruit)
 		pouvoir.appliquer_regles(donnees.get("pouvoir", {}))
 		techniques = donnees.get("techniques", [])
+		deferlante = float(donnees.get("deferlante", 0.0))
 		var active := int(donnees.get("technique_active", -1))
 		_choisir_technique(active if active < techniques.size() else -1)
 
@@ -666,6 +795,24 @@ func _creer_bouclier() -> void:
 	_bouclier.position.y = 1.0
 	_bouclier.visible = false
 	add_child(_bouclier)
+
+
+func _creer_aura(rayon: float) -> MeshInstance3D:
+	var aura := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = rayon
+	sphere.height = rayon * 2.0
+	aura.mesh = sphere
+	var matiere := ShaderMaterial.new()
+	matiere.shader = preload("res://scripts/aura.gdshader")
+	matiere.set_shader_parameter("bruit", preload("res://assets/textures/ecume.png"))
+	matiere.set_shader_parameter("force", 1.6)
+	aura.material_override = matiere
+	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	aura.position.y = 1.0
+	aura.visible = false
+	add_child(aura)
+	return aura
 
 
 func _defense_tenue() -> bool:
@@ -790,6 +937,8 @@ func _frapper_autour(rayon: float, montant: int, avec_effets: bool, devant := fa
 				"element": pouvoir.element, "effets": pouvoir.effets})
 			touches += 1
 		elif cible.has_method("subir_degats"):
+			if cible.has_method("choc") and rayon > 2.0:
+				montant = cible.choc(montant)
 			cible.subir_degats(montant, global_position)
 			touches += 1
 			if poussee > 0.0 and cible is CharacterBody3D and not cible.get("stable"):

@@ -36,6 +36,20 @@ func _creer_archipel() -> void:
 		ile.set("id", id)
 		ile.position = Vector3(fiches[id]["position"].x, 0.0, fiches[id]["position"].y)
 		add_child(ile)
+	# Les îles faites à la main reçoivent aussi leurs lieux, leur stèle et leurs crabes.
+	for id in ["depart", "recif", "ilot"]:
+		var place := Vector3(fiches[id]["position"].x, 0.0, fiches[id]["position"].y)
+		var lieux := preload("res://scripts/lieux.gd").new()
+		lieux.name = "Lieux_" + id
+		lieux.id = id
+		lieux.position = place
+		add_child(lieux)
+		if id != "ilot":
+			var faune := preload("res://scripts/faune.gd").new()
+			faune.name = "Faune_" + id
+			faune.rayon = fiches[id]["rayon"]
+			faune.position = place
+			add_child(faune)
 
 
 func _demarrer() -> void:

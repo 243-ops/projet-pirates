@@ -4,6 +4,19 @@ extends RigidBody3D
 const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
 const Effets = preload("res://scripts/effets.gd")
 
+## Rayon et durée des tirs en orbite.
+const RAYON_ORBITE := 2.3
+const DUREE_ORBITE := 5.0
+
+var joueur: Node3D
+var phase := 0.0
+var trajectoire := 0
+var regles := {}
+var allure := 20.0
+var largeur := 1.0
+## Trajectoire « Retour » : vrai quand il revient vers le joueur.
+var revient := false
+var trace_laissee := false
 var duree_de_vie := 4.0
 var degats := 20
 ## Un pouvoir qui rebondit continue sa route après avoir touché.
@@ -20,15 +33,18 @@ var effets: Array = []
 var coups_restants := 1
 var derniers_coups := {}
 var temps := 0.0
+## Copie du pouvoir et force du tir, pour ce qu'il laisse derrière lui.
+var source: Pouvoir
+var force := 1.0
 
 
-func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0) -> void:
+func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0, eclaire := true) -> void:
 	var visuel := MeshInstance3D.new()
 	var collision := CollisionShape3D.new()
 	var t := pouvoir.taille
 
 	match pouvoir.forme:
-		Pouvoir.Forme.BOULE:
+		Pouvoir.Forme.BOULE, Pouvoir.Forme.COURONNE, Pouvoir.Forme.PLUIE:
 			var sphere := SphereMesh.new()
 			sphere.radius = 0.4 * t
 			sphere.height = 0.8 * t
@@ -77,11 +93,12 @@ func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0) -> 
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visuel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visuel.add_child(halo)
-	var lampe := OmniLight3D.new()
-	lampe.light_color = pouvoir.couleur
-	lampe.light_energy = 2.2
-	lampe.omni_range = 6.0 + 2.0 * t
-	add_child(lampe)
+	if eclaire:
+		var lampe := OmniLight3D.new()
+		lampe.light_color = pouvoir.couleur
+		lampe.light_energy = 2.2
+		lampe.omni_range = 6.0 + 2.0 * t
+		add_child(lampe)
 	add_child(visuel)
 	add_child(collision)
 
@@ -106,16 +123,39 @@ func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0) -> 
 	rayon_explosion = 2.5 + 1.0 * t
 	couleur = pouvoir.couleur
 	_ajouter_trainee(t)
+	source = pouvoir.duplicate()
+	force = multiplicateur
+	regles = pouvoir.regles()
+	trajectoire = pouvoir.trajectoire
+	allure = pouvoir.vitesse
+	largeur = t
+	if pouvoir.forme == Pouvoir.Forme.PLUIE and trajectoire != Pouvoir.Trajectoire.CHERCHEUSE:
+		linear_velocity = direction * maxf(allure, 18.0)
+	if trajectoire == Pouvoir.Trajectoire.ORBITE:
+		freeze = true
+		collision_layer = 0
+		collision_mask = 0
+		duree_de_vie = DUREE_ORBITE + (2.0 if pouvoir.rebondit else 0.0)
+		degats = int(degats * 0.6)
+	elif trajectoire == Pouvoir.Trajectoire.CHERCHEUSE:
+		gravity_scale = 0.0
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_touche)
 
 
 func _on_touche(corps: Node) -> void:
-	if termine:
+	if termine or revient or trajectoire == Pouvoir.Trajectoire.ORBITE:
 		return
 	if explose:
 		_exploser()
+		return
+	if trajectoire == Pouvoir.Trajectoire.RETOUR:
+		if corps.has_method("subir_degats"):
+			derniers_coups[corps] = temps
+			frapper(corps, degats)
+		_laisser_trace()
+		_revenir()
 		return
 	# Une même cible peut être frappée à nouveau après un rebond (0,3 s plus tard).
 	if corps.has_method("subir_degats") and temps - derniers_coups.get(corps, -1.0) > 0.3:
@@ -131,12 +171,14 @@ func _on_touche(corps: Node) -> void:
 ## Un coup : avec perforation et élément si la cible sait les gérer.
 func frapper(corps: Node, montant: int) -> void:
 	if corps.is_in_group("ennemi"):
+		if is_instance_valid(joueur):
+			joueur.progresser_technique(regles)
 		GameState.coup_porte.emit(1)
 		preload("res://scripts/sensations.gd").arret(get_parent(), 0.04)
 		preload("res://scripts/sensations.gd").secouer(0.22)
 	if corps.has_method("subir_attaque"):
 		corps.subir_attaque({"degats": montant, "origine": global_position,
-			"perforant": perforant, "element": element, "effets": effets})
+			"perforant": perforant, "element": element, "effets": effets, "regles": regles, "explosif": explose})
 	else:
 		corps.subir_degats(montant, global_position)
 	if effets.has("foudre"):
@@ -162,9 +204,118 @@ func _arc_electrique(source: Node, montant: int) -> void:
 func _physics_process(delta: float) -> void:
 	duree_de_vie -= delta
 	temps += delta
-	if duree_de_vie <= 0.0 and not termine:
+	if termine:
+		return
+	if duree_de_vie <= 0.0:
 		termine = true
 		queue_free()
+		return
+	match trajectoire:
+		Pouvoir.Trajectoire.CHERCHEUSE:
+			_chercher(delta)
+		Pouvoir.Trajectoire.RETOUR:
+			if not revient and temps * allure > 13.0:
+				_laisser_trace()
+				_revenir()
+			elif revient:
+				_rentrer()
+		Pouvoir.Trajectoire.ORBITE:
+			_tourner()
+
+
+## Chercheuse : le tir s'incline vers la cible la plus proche devant lui.
+func _chercher(delta: float) -> void:
+	var cible: Node3D = null
+	var d_min := 18.0
+	var cap := linear_velocity.normalized()
+	for c in _cibles():
+		var vers: Vector3 = c.global_position + Vector3.UP - global_position
+		if vers.length() < d_min and cap.dot(vers.normalized()) > 0.1 and temps - derniers_coups.get(c, -9.0) > 0.5:
+			d_min = vers.length()
+			cible = c
+	if cible:
+		var vers := (cible.global_position + Vector3.UP - global_position).normalized()
+		linear_velocity = cap.slerp(vers, clampf(7.0 * delta, 0.0, 1.0)).normalized() * allure
+
+
+func _cibles() -> Array:
+	return get_tree().get_nodes_in_group("ennemi") + get_tree().get_nodes_in_group("cible_pouvoir")
+
+
+func _revenir() -> void:
+	revient = true
+	duree_de_vie = 3.0
+	gravity_scale = 0.0
+	set_deferred("collision_mask", 0)
+	set_deferred("collision_layer", 0)
+
+
+## Retour : il traverse tout jusqu'au joueur, qui peut tirer aussitôt s'il le rattrape.
+func _rentrer() -> void:
+	if not is_instance_valid(joueur):
+		_finir()
+		return
+	var vers: Vector3 = joueur.global_position + Vector3.UP * 1.2 - global_position
+	linear_velocity = vers.normalized() * maxf(allure, 16.0)
+	_frapper_au_passage(0.8)
+	if vers.length() < 1.5:
+		joueur.rattraper_tir(couleur)
+		termine = true
+		queue_free()
+
+
+func _tourner() -> void:
+	if not is_instance_valid(joueur) or joueur.mort:
+		_finir()
+		return
+	var a := phase + temps * (2.2 + allure * 0.12)
+	var r := minf(RAYON_ORBITE + 0.3 * largeur, 1.0 + temps * 6.0)
+	global_position = joueur.global_position + Vector3(cos(a) * r, 1.1 + 0.2 * sin(a * 2.0), sin(a) * r)
+	_frapper_au_passage(0.6)
+
+
+## Sans collision physique : frappe ce qui est tout près (retour et orbite).
+func _frapper_au_passage(attente: float) -> void:
+	for c in _cibles():
+		var ecart: Vector3 = c.global_position + Vector3.UP - global_position
+		if absf(ecart.y) > 1.8 or Vector2(ecart.x, ecart.z).length() > 0.9 + 0.4 * largeur:
+			continue
+		if temps - derniers_coups.get(c, -9.0) < attente:
+			continue
+		derniers_coups[c] = temps
+		if explose:
+			_exploser()
+			return
+		frapper(c, degats)
+		_laisser_trace()
+
+
+## Trace : une nappe au sol, ou quatre éclats qui repartent (une seule fois par tir).
+func _laisser_trace() -> void:
+	if trace_laissee or source == null or source.trace == Pouvoir.Trace.AUCUNE or not is_instance_valid(joueur):
+		return
+	trace_laissee = true
+	if source.trace == Pouvoir.Trace.NAPPE:
+		preload("res://scripts/powers/nappe.gd").poser(joueur, source, global_position, degats)
+	else:
+		_briser.call_deferred(joueur, source, global_position, force * 0.35)
+
+
+static func _briser(qui: Node3D, p: Pouvoir, lieu: Vector3, puissance_eclat: float) -> void:
+	if not is_instance_valid(qui) or not qui.is_inside_tree():
+		return
+	var petit: Pouvoir = p.duplicate()
+	petit.forme = Pouvoir.Forme.BOULE
+	petit.taille = 0.5
+	petit.vitesse = 20.0
+	petit.trace = Pouvoir.Trace.AUCUNE
+	petit.explose = false
+	petit.rebondit = true
+	petit.trajectoire = Pouvoir.Trajectoire.CHERCHEUSE if p.trajectoire == Pouvoir.Trajectoire.CHERCHEUSE else Pouvoir.Trajectoire.DROITE
+	var depart := randf() * TAU
+	for i in 4:
+		var d := Vector3(cos(depart + PI * 0.5 * i), 0.45, sin(depart + PI * 0.5 * i)).normalized()
+		load("res://scripts/powers/lanceur.gd").lancer(qui, petit, lieu + Vector3.UP * 0.3, d, puissance_eclat, false)
 
 
 ## Blesse tout ce qui peut l'être dans un rayon autour du point d'impact (sauf le joueur).
@@ -177,7 +328,7 @@ func _exploser() -> void:
 	requete.transform = Transform3D(Basis.IDENTITY, centre)
 	for resultat in get_world_3d().direct_space_state.intersect_shape(requete, 32):
 		var corps: Node = resultat["collider"]
-		if corps == self or corps.is_in_group("joueur") or deja_touches.has(corps):
+		if corps == self or corps.is_in_group("joueur") or corps.is_in_group("tir") or deja_touches.has(corps):
 			continue
 		if corps.has_method("subir_degats"):
 			deja_touches.append(corps)
@@ -189,6 +340,7 @@ func _exploser() -> void:
 
 func _finir(avec_eclat := true) -> void:
 	termine = true
+	_laisser_trace()
 	if avec_eclat:
 		Effets.eclat(get_parent(), global_position, couleur, 14)
 		Sons.jouer("impact", global_position, -4.0)

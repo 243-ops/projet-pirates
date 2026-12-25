@@ -8,6 +8,8 @@ var degats := 8
 var couleur := Color(1.0, 0.6, 0.25)
 var tireur: Node3D
 var temps := 5.0
+## > 0 : le tir suit le joueur (radians par seconde).
+var cherche := 0.0
 
 
 func _ready() -> void:
@@ -38,6 +40,9 @@ func _physics_process(delta: float) -> void:
 	temps -= delta
 	var suite := global_position + vitesse * delta
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if cherche > 0.0 and joueur:
+		var vers := (joueur.global_position + Vector3.UP - global_position).normalized()
+		vitesse = vitesse.normalized().slerp(vers, clampf(cherche * delta, 0.0, 1.0)).normalized() * vitesse.length()
 	if joueur and not joueur.en_bateau:
 		var poitrine := joueur.global_position + Vector3.UP
 		if Geometry3D.get_closest_point_to_segment(poitrine, global_position, suite).distance_to(poitrine) < 0.65:
@@ -58,11 +63,12 @@ func _finir() -> void:
 	queue_free()
 
 
-static func tirer(parent: Node, depart: Vector3, direction: Vector3, force: float, qui: Node3D, combien: int, teinte := Color(1.0, 0.6, 0.25)) -> void:
+static func tirer(parent: Node, depart: Vector3, direction: Vector3, force: float, qui: Node3D, combien: int, teinte := Color(1.0, 0.6, 0.25), suit := 0.0) -> void:
 	var b = load("res://scripts/balle_ennemie.gd").new()
 	b.vitesse = direction.normalized() * force
 	b.degats = combien
 	b.tireur = qui
 	b.couleur = teinte
+	b.cherche = suit
 	parent.add_child(b)
 	b.global_position = depart

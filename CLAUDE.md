@@ -23,7 +23,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   les animations KayKit (`ALIAS`), `porter(partie, scene)` change Body/Legs/Feet/Head, `tenir()` met une arme en main ;
   `scripts/habillage.gd` rend visible chaque objet équipé (parties Quaternius par niveau pour torse/jambes/pieds,
   chapeaux, gants, capes, bijoux, bâton/gourdin faits en code, armes du pack pirate ; couleurs par niveau sauf objet teint). Chapeau de pirate, ZQSD/caméra souris, course, saut,
-  vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 6).
+  vie (100), quête du fruit, pouvoir (clic gauche) et règles (1 à 9).
 - `scripts/personnage_modele.gd` : composant réutilisable pour afficher un modèle KayKit,
   jouer ses animations, cacher ses accessoires, le teindre, lui ajouter un chapeau.
 - `scripts/game_state.gd` (autoload) : fruit, or, messages, quête, dialogues, touches (créées en code).
@@ -151,6 +151,18 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Interface : thème `scenes/ui/theme_pirate.tres` (polices OFL dans `assets/polices/`), barre d'actions `barre_actions.gd`,
   écran titre `ecran_titre.gd` (`GameState.titre_vu = true` pour le sauter dans un test), H ou F1 = commandes.
 
+- Pouvoir (refonte) : `pouvoir.gd` `REGLES` = 9 règles (touches 1 à 9 ; forme, taille, vitesse, rebondit, explose, eventail,
+  trajectoire, trace, declencheur affiché « Détente »), chaque valeur a une condition ("" / "niveau:n" / découverte).
+  `DECOUVERTES` : 9 valeurs apprises sur les stèles (`drapeaux["regle_<id>"]`). `AFFINITES` (cachée, +25 % par famille de fruit).
+  `lanceur.gd` `salve()` fait partir les tirs ; `projectile.gd`, `nappe.gd`, `piege_pouvoir.gd`. Déferlante (X), maîtrise et nom des
+  techniques, réactions entre effets (`bandit.gd` `_reaction`, `choc`). Atelier dans l'onglet Pouvoir. Ajouter une règle =
+  une entrée dans `REGLES` + l'action `regle_<id>` dans game_state.gd + une icône dans `barre_actions.gd`.
+- Stèles : `scenes/world/epreuve.gd` (`EPREUVES` : temps et condition de chaque cristal), `cristal_epreuve.gd`.
+- Lieux des îles : `scripts/lieux.gd` (`LIEUX`, `STELES`, `MISSIONS` : hameaux, camps, habitants, coffres, tout en données, posé au
+  sol par rayon ; `zones()` = endroits gardés libres par le décor et les bandits). Crabes : `scripts/faune.gd`.
+- Costumes des chefs : `scripts/costumes_chefs.gd` (tenues modulaires recolorées + accessoires en code) ; attaque propre à chacun
+  dans `chef.gd` `_signature()`. `modele_importe.gd` : mettre `scene` AVANT `add_child` sinon pas de collision ; `patine`, `collision_exacte`.
+
 - Roulade pour tous (Ctrl ou V, 20 de garde, intouchable 0,35 s) : `player.gd` `roulade()`.
 
 ## Enchaînement des quêtes
@@ -170,7 +182,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd` et `tests/test_naval.gd` (28 et 11 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd` et `test_iles.gd` (28, 11, 30 et 22 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

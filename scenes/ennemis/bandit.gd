@@ -43,6 +43,10 @@ var immobile := 0.0
 var poison := 0.0
 var fragilite := 0.0
 var aveugle := 0.0
+## États qui réagissent entre eux (voir _reaction).
+var gele := 0.0
+var mouille := 0.0
+var _attente_reaction := 0.0
 var _feu_accumule := 0.0
 var _poison_accumule := 0.0
 
@@ -239,6 +243,10 @@ func subir_attaque(attaque: Dictionary) -> void:
 	if fragilite > 0.0:
 		montant = int(montant * 1.35)
 	var origine: Vector3 = attaque["origine"]
+	if not attaque.get("leger", false):
+		montant = _reaction(attaque, montant)
+	if attaque.get("element", "") == "eau":
+		mouille = 5.0
 	for effet in effets:
 		match effet:
 			"lenteur": lenteur = 3.0
@@ -246,6 +254,7 @@ func subir_attaque(attaque: Dictionary) -> void:
 			"immobile": immobile = 1.2
 			"gel":
 				immobile = 1.8
+				gele = 2.5
 				lenteur = 4.0
 			"poison": poison = 6.0
 			"fragilite": fragilite = 5.0
@@ -269,7 +278,57 @@ func subir_attaque(attaque: Dictionary) -> void:
 	subir_degats(montant, origine)
 
 
+## Réactions : un état déjà présent + le bon coup = un effet bonus.
+func _reaction(attaque: Dictionary, montant: int) -> int:
+	if _attente_reaction > 0.0 or mort:
+		return montant
+	var effets: Array = attaque.get("effets", [])
+	if gele > 0.0 and (attaque.get("perforant", false) or attaque.get("explosif", false)):
+		return choc(montant)
+	if poison > 0.0 and (effets.has("brulure") or attaque.get("explosif", false)):
+		poison = 0.0
+		_annoncer_reaction("Déflagration !", Color(0.7, 1.0, 0.3))
+		Effets.explosion(get_parent(), global_position + Vector3.UP, Color(0.7, 0.9, 0.25), 3.5)
+		for autre in get_tree().get_nodes_in_group("ennemi"):
+			if autre != self and autre.has_method("subir_degats") and autre.global_position.distance_to(global_position) < 3.5:
+				autre.subir_degats(montant / 2, global_position)
+		return int(montant * 1.4)
+	if (mouille > 0.0 or global_position.y < 0.7) and effets.has("foudre"):
+		mouille = 0.0
+		immobile = maxf(immobile, 1.2)
+		_annoncer_reaction("Électrocution !", Color(1.0, 0.95, 0.4))
+		return int(montant * 1.5)
+	if brulure > 0.0 and attaque.get("element", "") in ["eau", "glace"]:
+		brulure = 0.0
+		aveugle = 2.0
+		_annoncer_reaction("Vapeur !", Color(0.9, 0.95, 1.0))
+		Effets.bouffee(get_parent(), global_position + Vector3.UP, Color(1, 1, 1, 0.6), 14, 1.4, 1.2, 1.5, Vector3.UP)
+		return int(montant * 1.2)
+	return montant
+
+
+## Un choc (3e coup d'arme, tir perforant, explosion) brise un ennemi gelé.
+func choc(montant: int) -> int:
+	if gele <= 0.0 or _attente_reaction > 0.0:
+		return montant
+	gele = 0.0
+	immobile = 0.0
+	_annoncer_reaction("Brisé !", Color(0.7, 0.95, 1.0))
+	Effets.eclat(get_parent(), global_position + Vector3.UP, Color(0.7, 0.95, 1.0), 26, 7.0)
+	return int(montant * 1.8)
+
+
+func _annoncer_reaction(texte: String, couleur_texte: Color) -> void:
+	_attente_reaction = 2.5
+	Sensations.chiffre(get_parent(), global_position + Vector3.UP * 2.8, texte, couleur_texte, true)
+	Sons.jouer("impact", global_position)
+	Sensations.secouer(0.4)
+
+
 func _effets_elements(delta: float) -> void:
+	gele = maxf(gele - delta, 0.0)
+	mouille = maxf(mouille - delta, 0.0)
+	_attente_reaction = maxf(_attente_reaction - delta, 0.0)
 	lenteur = maxf(lenteur - delta, 0.0)
 	immobile = maxf(immobile - delta, 0.0)
 	fragilite = maxf(fragilite - delta, 0.0)

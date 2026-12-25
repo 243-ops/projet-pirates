@@ -2,16 +2,21 @@ extends "res://scenes/ennemis/bandit.gd"
 ## Le chef d'une île : beaucoup de vie, trois attaques annoncées au sol et une deuxième phase.
 ## - fente : il fonce tout droit (couloir rouge) ;
 ## - onde : il frappe le sol, saute ou sors du cercle ;
-## - salve : des tirs en éventail.
+## - salve : des tirs en éventail ;
+## - signature : une attaque propre à chaque chef (spores, lanternes, braises, crocs de glace, bordée).
 ## Une fois battu, il ne revient pas (drapeau « chef_<id> »).
 
-## id de l'île → nom, apparence, couleur de ses attaques.
+const Costumes = preload("res://scripts/costumes_chefs.gd")
+const NappeEnnemie = preload("res://scripts/nappe_ennemie.gd")
+
+## id de l'île → nom, couleur de ses attaques, réplique d'entrée. Le costume est dans scripts/costumes_chefs.gd,
+## l'attaque propre à chacun dans _signature().
 const CHEFS := {
-	"mycelia": {"nom": "Dame Amanite", "modele": "Characters_Anne", "couleur": Color(0.85, 0.4, 1.0)},
-	"marais": {"nom": "Le Veilleur Noyé", "modele": "Characters_Mako", "couleur": Color(0.45, 0.95, 0.6)},
-	"braisebec": {"nom": "Henrik Cœur-de-Forge", "modele": "Characters_Henry", "couleur": Color(1.0, 0.45, 0.12)},
-	"givre": {"nom": "Mordgel", "modele": "Characters_Sharky", "couleur": Color(0.5, 0.85, 1.0)},
-	"coques": {"nom": "L'Amiral Vert-de-Gris", "modele": "Characters_Captain_Barbarossa", "couleur": Color(0.35, 0.95, 0.75)},
+	"mycelia": {"nom": "Dame Amanite", "couleur": Color(0.85, 0.4, 1.0), "replique": "Mes spores ont faim, petit pirate."},
+	"marais": {"nom": "Le Veilleur Noyé", "couleur": Color(0.45, 0.95, 0.6), "replique": "Encore une lumière… à éteindre."},
+	"braisebec": {"nom": "Henrik Cœur-de-Forge", "couleur": Color(1.0, 0.45, 0.12), "replique": "Approche, que je te martèle !"},
+	"givre": {"nom": "Mordgel", "couleur": Color(0.5, 0.85, 1.0), "replique": "Le froid garde tout. Il te gardera aussi."},
+	"coques": {"nom": "L'Amiral Vert-de-Gris", "couleur": Color(0.35, 0.95, 0.75), "replique": "À l'abordage… pour l'éternité !"},
 }
 
 var id := "mycelia"
@@ -21,19 +26,21 @@ var phase := 1
 var tour := 0
 ## Vrai quand sa barre de vie est affichée en haut de l'écran.
 var annonce := false
+var salue := false
+var renforts := false
 
 
 func _ready() -> void:
 	var fiche: Dictionary = CHEFS[id]
 	nom = fiche["nom"]
 	couleur = fiche["couleur"]
-	apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % fiche["modele"])
 	stable = true
 	distance_attaque = 9.0
 	distance_detection = 20.0
 	delai_attaque = 1.5
-	corps.scale = Vector3.ONE * 1.55
+	corps.scale = Vector3.ONE * 1.45
 	super._ready()
+	Costumes.habiller(modele, id)
 	$BarreDeVie.hide()
 	var lueur := OmniLight3D.new()
 	lueur.light_color = couleur
@@ -46,6 +53,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if mort:
 		return
+	if en_chasse and not salue:
+		salue = true
+		GameState.afficher_message("%s : « %s »" % [nom, CHEFS[id]["replique"]])
 	if en_chasse:
 		GameState.chef_change.emit(nom, vie, vie_max)
 	elif annonce:
@@ -64,12 +74,249 @@ func _attaquer(joueur: Node3D) -> void:
 	tour += 1
 	recharge = delai_attaque * (0.65 if phase == 2 else 1.0)
 	var distance := _a_plat(joueur.global_position - global_position)
-	if distance < 4.0 and tour % 3 != 0:
+	if tour % 3 == 0:
+		await _signature(joueur, numero)
+	elif distance < 4.0:
 		await _onde(joueur, numero)
 	elif tour % 2 == 0:
 		await _salve(joueur, numero)
 	else:
 		await _fente(joueur, numero)
+
+
+# --- Postures : le corps entier participe aux coups --------------------------------
+
+## Il se ramasse en arrière, puis se détend vers l'avant à l'instant du coup.
+func _armer(duree: float, recul := 0.35) -> void:
+	var a := corps.create_tween()
+	a.tween_property(corps, "rotation:x", recul, duree * 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	a.tween_property(corps, "rotation:x", -recul * 1.1, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	a.tween_property(corps, "rotation:x", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+## Un bond sur place qui retombe pile à la fin de `duree`.
+func _bondir(duree: float, hauteur: float) -> void:
+	var a := corps.create_tween()
+	a.tween_property(corps, "scale:y", corps.scale.x * 0.82, duree * 0.3).set_trans(Tween.TRANS_SINE)
+	a.tween_property(corps, "scale:y", corps.scale.x, duree * 0.1)
+	a.parallel().tween_property(corps, "position:y", hauteur, duree * 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	a.tween_property(corps, "position:y", 0.0, duree * 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+func _tournoyer(duree: float, tours := 1.0) -> void:
+	var a: Tween = modele.create_tween()
+	a.tween_property(modele, "rotation:y", TAU * tours, duree).from(0.0).set_trans(Tween.TRANS_SINE)
+	a.tween_callback(func(): modele.rotation.y = 0.0)
+
+
+func _interrompre() -> void:
+	super._interrompre()
+	corps.position.y = 0.0
+	corps.rotation.x = 0.0
+	corps.scale.y = corps.scale.x
+
+
+# --- Attaques propres à chaque chef --------------------------------------------------
+
+func _signature(joueur: Node3D, numero: int) -> void:
+	temps_action = 1.9
+	_tourner_vers(joueur.global_position - global_position, 1.0)
+	match id:
+		"mycelia": await _spores(joueur, numero)
+		"marais": await _lanternes(joueur, numero)
+		"braisebec": await _braises(joueur, numero)
+		"givre": await _crocs(joueur, numero)
+		"coques": await _bordee(joueur, numero)
+
+
+## Le sol à cet endroit.
+func _sol(p: Vector3) -> Vector3:
+	var requete := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 12.0, p + Vector3.DOWN * 12.0)
+	var ignores: Array[RID] = []
+	for g in ["ennemi", "joueur"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if n is CollisionObject3D:
+				ignores.append(n.get_rid())
+	requete.exclude = ignores
+	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	return touche["position"] if not touche.is_empty() else p
+
+
+## Une zone annoncée, puis le coup : `apres` est appelée avec le lieu à l'impact.
+func _impact(lieu: Vector3, rayon: float, delai: float, force: float, apres: Callable) -> void:
+	Sensations.zone(get_parent(), lieu, rayon, delai)
+	await get_tree().create_timer(delai, false).timeout
+	if mort or not is_inside_tree():
+		return
+	apres.call(lieu)
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur and _a_plat(joueur.global_position - lieu) < rayon and absf(joueur.global_position.y - lieu.y) < 1.6:
+		joueur.subir_degats(int(degats * force), lieu)
+
+
+## Amanite : des sporanges éclatent autour du joueur et laissent des flaques toxiques.
+func _spores(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Wave", 1.3)
+	_tournoyer(0.9)
+	Effets.bouffee(get_parent(), global_position + Vector3.UP * 3.0, Color(couleur, 0.8), 30, 0.5, 1.2, 4.0, Vector3.DOWN * 2.0, true)
+	if not await _attendre(0.35, numero) or not is_instance_valid(joueur):
+		return
+	for i in 8 if phase == 2 else 5:
+		var ecart := Vector2.from_angle(TAU * i / 5.0 + randf()) * (0.0 if i == 0 else randf_range(3.0, 6.0))
+		_impact(_sol(joueur.global_position + Vector3(ecart.x, 0, ecart.y)), 1.9, 1.05 + 0.08 * i, 0.9, func(p: Vector3):
+			Effets.explosion(get_parent(), p + Vector3.UP * 0.4, couleur, 1.9)
+			NappeEnnemie.poser(get_parent(), p, 1.9, maxi(2, degats / 3), couleur, 4.0))
+
+
+## Veilleur : ses lanternes s'envolent et suivent le joueur, lentement.
+func _lanternes(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Interact", 1.0)
+	_armer(0.8, 0.25)
+	if not await _attendre(0.7, numero) or not is_instance_valid(joueur):
+		return
+	var nombre := 6 if phase == 2 else 4
+	for i in nombre:
+		var a := TAU * i / nombre
+		var depart := global_position + Vector3(cos(a) * 1.3, 2.0, sin(a) * 1.3)
+		var vers := (joueur.global_position - depart).normalized()
+		Balle.tirer(get_parent(), depart, Vector3(cos(a), 0.6, sin(a)) + vers, 7.5, self, int(degats * 0.8), couleur, 2.6)
+		Effets.eclair(get_parent(), depart, couleur, 2.0, 5.0, 0.3)
+		Sons.jouer("vent", global_position, -8.0)
+		if not await _attendre(0.14, numero):
+			return
+
+
+## Henrik : il frappe le sol et des braises retombent tout autour du joueur.
+func _braises(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Sword_Slash", 0.8)
+	_armer(0.6, 0.45)
+	if not await _attendre(0.55, numero) or not is_instance_valid(joueur):
+		return
+	Effets.explosion(get_parent(), global_position - corps.global_basis.z.normalized() * 1.6 + Vector3.UP * 0.3, couleur, 2.5)
+	Sensations.secouer_depuis(self, global_position, 0.6)
+	for i in 13 if phase == 2 else 8:
+		var ecart := Vector2.from_angle(randf() * TAU) * (0.0 if i % 4 == 0 else randf_range(1.5, 6.5))
+		var lieu := _sol(joueur.global_position + Vector3(ecart.x, 0, ecart.y))
+		_chute(lieu, 0.95)
+		_impact(lieu, 1.7, 0.95, 1.1, func(p: Vector3):
+			Effets.explosion(get_parent(), p + Vector3.UP * 0.3, couleur, 1.8)
+			Sons.jouer("explosion", p, -12.0))
+		await get_tree().create_timer(0.13, false).timeout
+		if mort or not is_instance_valid(joueur):
+			return
+
+
+## Une braise qui tombe du ciel et touche le sol au bout de `duree`.
+func _chute(lieu: Vector3, duree: float) -> void:
+	var b := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.4
+	s.height = 0.8
+	s.radial_segments = 8
+	s.rings = 4
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.15, 0.08, 0.06)
+	m.emission_enabled = true
+	m.emission = couleur
+	m.emission_energy_multiplier = 3.0
+	s.material = m
+	b.mesh = s
+	get_parent().add_child(b)
+	b.global_position = lieu + Vector3(4.0, 17.0, 3.0)
+	var a := b.create_tween()
+	a.tween_property(b, "global_position", lieu, duree).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	a.tween_callback(b.queue_free)
+
+
+## Mordgel : des crocs de glace jaillissent en ligne vers le joueur.
+func _crocs(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Sword_Slash", 0.8)
+	_armer(0.6, 0.45)
+	if not await _attendre(0.55, numero) or not is_instance_valid(joueur):
+		return
+	var vers := joueur.global_position - global_position
+	vers.y = 0.0
+	vers = vers.normalized()
+	for i in range(1, 8):
+		for angle in [-0.45, 0.0, 0.45] if phase == 2 else [0.0]:
+			var lieu := _sol(global_position + vers.rotated(Vector3.UP, angle) * (1.0 + 1.9 * i))
+			_impact(lieu, 1.3, 0.6, 1.2, _pousser_croc)
+		await get_tree().create_timer(0.11, false).timeout
+		if mort:
+			return
+
+
+func _pousser_croc(lieu: Vector3) -> void:
+	var croc := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.0
+	c.bottom_radius = 0.6
+	c.height = 3.0
+	c.radial_segments = 5
+	c.rings = 1
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.6, 0.85, 1.0)
+	m.roughness = 0.08
+	m.emission_enabled = true
+	m.emission = couleur
+	m.emission_energy_multiplier = 0.5
+	c.material = m
+	croc.mesh = c
+	get_parent().add_child(croc)
+	croc.rotation = Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2))
+	croc.global_position = lieu + Vector3.DOWN * 1.6
+	var a := croc.create_tween()
+	a.tween_property(croc, "global_position:y", lieu.y + 1.3, 0.1).set_ease(Tween.EASE_OUT)
+	a.tween_interval(1.1)
+	a.tween_property(croc, "global_position:y", lieu.y - 1.7, 0.5)
+	a.tween_callback(croc.queue_free)
+	Effets.eclat(get_parent(), lieu + Vector3.UP * 0.4, couleur, 7, 4.0)
+	Sons.jouer("impact", lieu, -6.0)
+
+
+## Amiral : une bordée de canons fantômes balaie trois couloirs ; en colère, il appelle deux matelots.
+func _bordee(joueur: Node3D, numero: int) -> void:
+	modele.jouer("Idle_Gun_Pointing")
+	Sons.jouer("vent", global_position)
+	if phase == 2 and not renforts:
+		renforts = true
+		_appeler_matelots()
+	var vers := joueur.global_position - global_position
+	vers.y = 0.0
+	vers = vers.normalized()
+	var cote := vers.cross(Vector3.UP)
+	var cible := _sol(joueur.global_position)
+	var duree := 0.95 if phase == 2 else 1.2
+	var couloirs := [-3.4, 0.0, 3.4]
+	for d in couloirs:
+		Sensations.zone(get_parent(), cible + cote * d - vers * 7.0, 1.1, duree, atan2(-vers.x, -vers.z), 14.0)
+	if not await _attendre(duree, numero):
+		return
+	modele.jouer_action("Gun_Shoot", 1.0)
+	for d in couloirs:
+		var bouche: Vector3 = cible + cote * d - vers * 7.0 + Vector3.UP
+		Effets.canon(get_parent(), bouche, vers)
+		for i in 5:
+			Effets.bouffee(get_parent(), bouche + vers * (2.0 + 2.6 * i), Color(couleur, 0.8), 5, 0.6, 0.45, 2.0, Vector3.UP, true)
+		if is_instance_valid(joueur):
+			var ecart: Vector3 = joueur.global_position - bouche
+			var le_long := ecart.dot(vers)
+			if le_long > 0.0 and le_long < 14.0 and absf(ecart.dot(cote)) < 1.3 and absf(ecart.y) < 2.2:
+				joueur.subir_degats(int(degats * 1.4), bouche)
+	Sensations.secouer_depuis(self, cible, 0.8)
+	Sons.jouer("canon", cible)
+
+
+func _appeler_matelots() -> void:
+	for cote in [-1.0, 1.0]:
+		var m: Node3D = load("res://scenes/ennemis/bandit.tscn").instantiate()
+		m.vie_max = 70
+		m.degats = int(degats * 0.5)
+		m.butin = 0
+		m.apparence = load("res://assets/quaternius/pirate-kit/Characters_Skeleton.gltf")
+		m.position = position + Vector3(3.5 * cote, 0.4, 0)
+		get_parent().add_child(m)
+		Effets.explosion(get_parent(), m.global_position + Vector3.UP, couleur, 1.5)
 
 
 func _fente(joueur: Node3D, numero: int) -> void:
@@ -81,6 +328,7 @@ func _fente(joueur: Node3D, numero: int) -> void:
 	_tourner_vers(vers, 1.0)
 	Sensations.zone(get_parent(), global_position, 1.2, duree, atan2(-vers.x, -vers.z), 10.5)
 	modele.jouer("Idle_Sword")
+	_armer(duree)
 	if not await _attendre(duree, numero):
 		return
 	modele.jouer_action("Sword_Slash", 1.3)
@@ -106,7 +354,8 @@ func _onde(joueur: Node3D, numero: int) -> void:
 	temps_action = duree + 0.5
 	var centre := global_position
 	Sensations.zone(get_parent(), centre, rayon, duree)
-	modele.jouer_action("Jump", 0.8)
+	modele.jouer("Idle_Sword")
+	_bondir(duree, 2.4)
 	if not await _attendre(duree, numero):
 		return
 	modele.jouer_action("Sword_Slash", 1.6)
@@ -123,7 +372,8 @@ func _onde(joueur: Node3D, numero: int) -> void:
 func _salve(joueur: Node3D, numero: int) -> void:
 	var nombre := 7 if phase == 2 else 4
 	temps_action = 0.9 + 0.12 * nombre
-	modele.jouer("Idle_Gun_Pointing")
+	modele.jouer("Idle_Sword")
+	_tournoyer(0.65)
 	Sensations.chiffre(get_parent(), global_position + Vector3.UP * 3.4, "!", couleur, true)
 	if not await _attendre(0.7, numero):
 		return
@@ -134,7 +384,7 @@ func _salve(joueur: Node3D, numero: int) -> void:
 		var vers: Vector3 = (joueur.global_position + Vector3.UP - depart).normalized()
 		vers = vers.rotated(Vector3.UP, (i - (nombre - 1) * 0.5) * 0.17)
 		Balle.tirer(get_parent(), depart + vers * 1.3, vers, 14.0, self, int(degats * 0.8), couleur)
-		modele.jouer_action("Punch_Right", 1.8)
+		modele.jouer_action("Sword_Slash", 2.4)
 		Sons.jouer("tir", global_position, -8.0)
 		if not await _attendre(0.12, numero):
 			return

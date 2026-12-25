@@ -229,33 +229,137 @@ func _onglet_pouvoir() -> void:
 	boite.add_child(liste_techniques)
 
 
+## L'atelier : une ligne par règle (◀ valeur ▶), le résultat, les techniques et les stèles à trouver.
 func _remplir_pouvoir() -> void:
 	for enfant in liste_techniques.get_children():
 		enfant.queue_free()
 	if not GameState.has_fruit:
 		texte_pouvoir.text = "Pas encore de fruit. Le premier t'attend au sommet de la colline… et il y en a cent dans l'archipel !"
 		return
-	texte_pouvoir.text = Fruits.decrire(GameState.nom_fruit) + """
-
-Combinaisons :
-· Enchaînement : tire avec une technique, puis une autre (Tab) en moins de 3 s : +15 % par technique enchaînée (jusqu'à +60 %).
-· Contre-attaque : juste après ta défense (clic droit), ton tir ou ton arme fait ×1,5.
-· Lance fine et rapide (taille 0,5, vitesse 30+) : perce les armures. Avec rebond : touche plusieurs fois.
-
-Techniques enregistrées (R) :"""
+	texte_pouvoir.text = Fruits.decrire(GameState.nom_fruit)
 	var joueur := get_tree().get_first_node_in_group("joueur")
-	if joueur == null:
+	if joueur == null or joueur.pouvoir == null:
 		return
+	var p = joueur.pouvoir
+	_titre_pouvoir("Atelier : combine tes règles")
+	# Les réglages à gauche, ce qu'ils donnent à droite.
+	var colonnes := HBoxContainer.new()
+	colonnes.add_theme_constant_override("separation", 26)
+	liste_techniques.add_child(colonnes)
+	var reglages := VBoxContainer.new()
+	colonnes.add_child(reglages)
+	var bilan := VBoxContainer.new()
+	bilan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bilan.add_theme_constant_override("separation", 10)
+	colonnes.add_child(bilan)
+	var touche := 0
+	for id in p.REGLES:
+		touche += 1
+		_ligne_regle(reglages, joueur, id, touche)
+	var resultat := _texte(bilan, 18)
+	resultat.text = "%s\n%d dégâts par tir · un tir toutes les %.2f s%s%s" % [p.nom_technique(), p.degats_de_base(),
+		joueur.DELAI_POUVOIR * p.cout(), " · perce les armures" if p.est_perforant() else "",
+		" · AFFINITÉ +25 %" if p.affinite_active() else ""]
+	resultat.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	var affinite := _texte(bilan, 14)
+	if GameState.drapeaux.get("affinite_" + p.element, false):
+		var a: Array = p.AFFINITES[p.element]
+		affinite.text = "Affinité de ce fruit : %s %s." % [p.REGLES[a[0]]["nom"], p.nom_valeur(a[0], a[1])]
+	else:
+		affinite.text = "Affinité de ce fruit : inconnue. Essaie d'autres règles en combat !"
+	var enregistrer := Button.new()
+	enregistrer.text = "Enregistrer cette technique (R)"
+	enregistrer.pressed.connect(func(): joueur.enregistrer_technique(); _remplir_pouvoir())
+	bilan.add_child(enregistrer)
+	var inconnues := PackedStringArray()
+	for id in p.REGLES:
+		for v in p.REGLES[id]["valeurs"]:
+			if not p.est_connue(v[2]):
+				inconnues.append("%s : %s" % [p.REGLES[id]["nom"], p.ou_trouver(v[2])])
+	if not inconnues.is_empty():
+		var reste := _texte(bilan, 13)
+		reste.text = "Valeurs à découvrir\n" + "\n".join(inconnues)
+		reste.modulate.a = 0.6
+
+	_titre_pouvoir("Techniques (Tab)")
 	for i in joueur.techniques.size():
-		var ligne := HBoxContainer.new()
-		liste_techniques.add_child(ligne)
-		var nom := _texte(ligne, 14)
-		nom.text = ("▶ " if i == joueur.technique_active else "   ") + String(joueur.techniques[i]["nom"])
-		var activer := Button.new()
-		activer.text = "Choisir"
-		activer.pressed.connect(func(): joueur._choisir_technique(i); _remplir_pouvoir())
-		ligne.add_child(activer)
-		var oublier := Button.new()
-		oublier.text = "Oublier"
-		oublier.pressed.connect(func(): joueur.oublier_technique(i); _remplir_pouvoir())
-		ligne.add_child(oublier)
+		_ligne_technique(joueur, i)
+
+	_titre_pouvoir("Règles anciennes")
+	for id in p.DECOUVERTES:
+		var d: Dictionary = p.DECOUVERTES[id]
+		var connue: bool = p.est_connue(id)
+		var l := _texte(liste_techniques, 14)
+		l.text = "%s — %s" % [d["nom"], d["effet"]] if connue else "? ? ? — une stèle t'attend : %s" % d["ile"]
+		l.modulate.a = 1.0 if connue else 0.6
+
+	_titre_pouvoir("Combinaisons")
+	_texte(liste_techniques, 14).text = """· Enchaînement : deux techniques différentes en moins de 3 s, +15 % à chaque fois (jusqu'à +60 %).
+· Contre-attaque : juste après ta défense ou une esquive parfaite, ×1,5.
+· Brisé : un ennemi gelé + 3e coup d'arme, tir perforant ou explosion.
+· Électrocution : foudre sur un ennemi mouillé ou les pieds dans l'eau.
+· Déflagration : feu ou explosion sur un ennemi empoisonné.
+· Vapeur : eau ou glace sur un ennemi en feu.
+· Déferlante (X) : une fois la jauge pleine, tirs plus gros et deux fois plus rapides."""
+
+
+func _titre_pouvoir(texte: String) -> void:
+	var l := _texte(liste_techniques, 20)
+	l.text = "\n" + texte
+	l.add_theme_color_override("font_color", Color(0.95, 0.76, 0.38))
+
+
+func _ligne_regle(parent: Node, joueur: Node, id: String, touche: int) -> void:
+	var p = joueur.pouvoir
+	var ligne := HBoxContainer.new()
+	parent.add_child(ligne)
+	var nom := _texte(ligne)
+	nom.text = "%d  %s" % [touche, p.REGLES[id]["nom"]]
+	nom.size_flags_horizontal = Control.SIZE_FILL
+	nom.custom_minimum_size.x = 150
+	for sens in [-1, 1]:
+		var fleche := Button.new()
+		fleche.text = "<" if sens < 0 else ">"
+		fleche.custom_minimum_size.x = 38
+		fleche.pressed.connect(func(): joueur.changer_regle(id, sens); _remplir_pouvoir())
+		if sens < 0:
+			ligne.add_child(fleche)
+			var valeur := _texte(ligne)
+			valeur.text = p.nom_valeur(id, p.get(id))
+			valeur.size_flags_horizontal = Control.SIZE_FILL
+			valeur.custom_minimum_size.x = 120
+			valeur.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			ligne.add_child(fleche)
+
+
+func _ligne_technique(joueur: Node, i: int) -> void:
+	var t: Dictionary = joueur.techniques[i]
+	var ligne := HBoxContainer.new()
+	liste_techniques.add_child(ligne)
+	# Le joueur peut baptiser sa technique (Entrée pour valider).
+	var nom := LineEdit.new()
+	nom.text = t["nom"]
+	nom.max_length = 40
+	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nom.text_submitted.connect(func(texte: String):
+		if texte.strip_edges() != "":
+			t["nom"] = texte.strip_edges()
+			t["baptisee"] = true
+			if joueur.technique_active == i:
+				joueur._choisir_technique(i)
+		_remplir_pouvoir())
+	ligne.add_child(nom)
+	var maitrise := _texte(ligne, 14)
+	maitrise.text = "maîtrise %d/3" % joueur.niveau_maitrise(i)
+	maitrise.size_flags_horizontal = Control.SIZE_FILL
+	maitrise.custom_minimum_size.x = 95
+	var activer := Button.new()
+	activer.text = "Active" if i == joueur.technique_active else "Choisir"
+	activer.disabled = i == joueur.technique_active
+	activer.pressed.connect(func(): joueur._choisir_technique(i); _remplir_pouvoir())
+	ligne.add_child(activer)
+	var oublier := Button.new()
+	oublier.text = "Oublier"
+	oublier.pressed.connect(func(): joueur.oublier_technique(i); _remplir_pouvoir())
+	ligne.add_child(oublier)

@@ -23,6 +23,10 @@ extends Node3D
 		_construire()
 ## Collision simple (boîte) autour du modèle, pour les décors sur lesquels on bute.
 @export var collision := false
+## Avec `collision` : suit la vraie forme du modèle (épaves, portes, maisons où l'on passe).
+@export var collision_exacte := false
+## Teinte qui vieillit les couleurs vives des packs (blanc = couleurs d'origine).
+@export var patine := Color.WHITE
 ## Si vrai, `longueur` est la hauteur du modèle (arbres) au lieu de sa longueur au sol.
 @export var par_hauteur := false
 ## Modèles possibles : l'un d'eux est choisi selon la position (variété sans hasard).
@@ -61,6 +65,8 @@ func _construire() -> void:
 		return
 	_modele = scene.instantiate()
 	add_child(_modele)
+	if patine != Color.WHITE:
+		_vieillir()
 	_modele.rotation.y = deg_to_rad(rotation_degres)
 	var boite := _boite(_modele, Transform3D(Basis(Vector3.UP, _modele.rotation.y), Vector3.ZERO))
 	var cote: float = boite.size.y if par_hauteur else max(boite.size.x, boite.size.z)
@@ -91,7 +97,31 @@ func _boite(noeud: Node, repere: Transform3D) -> AABB:
 	return resultat
 
 
+## Couleurs un peu grisées puis multipliées par la patine.
+func _vieillir() -> void:
+	for m in _modele.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var matiere := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if matiere == null:
+				continue
+			var copie: StandardMaterial3D = matiere.duplicate()
+			var c := copie.albedo_color
+			var gris := Color(c.v, c.v, c.v)
+			copie.albedo_color = c.lerp(gris, 0.4 if copie.albedo_texture == null else 0.0) * patine
+			copie.roughness = maxf(copie.roughness, 0.8)
+			m.set_surface_override_material(i, copie)
+
+
 func _ajouter_collision() -> void:
+	if collision_exacte:
+		for m in _modele.find_children("*", "MeshInstance3D", true, false):
+			var solide := StaticBody3D.new()
+			solide.add_to_group("modele_solide")
+			var f := CollisionShape3D.new()
+			f.shape = m.mesh.create_trimesh_shape()
+			solide.add_child(f)
+			m.add_child(solide)
+		return
 	var boite := _boite(self, Transform3D.IDENTITY)
 	var corps := StaticBody3D.new()
 	var forme := CollisionShape3D.new()

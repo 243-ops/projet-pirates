@@ -47,11 +47,16 @@ func _maillage() -> ArrayMesh:
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	outil.set_smooth_group(0)
 	outil.add_vertex(Vector3(0, 1, 0))
+	var avant := PackedFloat32Array()
+	avant.resize(COTES)
 	for a in profil.size():
 		for c in COTES:
 			var angle := TAU * c / COTES
 			var p: Vector2 = profil[a]
 			var r := p.x - (_crique(angle) if a >= 2 else 0.0)
+			# Une crique profonde ne doit pas replier le sol sur lui-même.
+			r = maxf(r, avant[c] + 0.4)
+			avant[c] = r
 			outil.add_vertex(Vector3(cos(angle) * r, p.y, sin(angle) * r))
 	for c in COTES:
 		var d := (c + 1) % COTES

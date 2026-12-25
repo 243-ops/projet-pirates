@@ -18,12 +18,16 @@ const PIRATE := "res://assets/kenney/pirate-kit/"
 
 var fiche: Dictionary
 var hasard := RandomNumberGenerator.new()
+## Endroits déjà pris par un gros décor : Vector3(x, z, rayon).
+var occupes: Array[Vector3] = []
 var sols_decor := PackedStringArray(["Plage", "Colline"])
 
 
 const Chef = preload("res://scenes/ennemis/chef.gd")
 const Plage = preload("res://scripts/plage.gd")
 const Herbe = preload("res://scripts/herbe.gd")
+const Lieux = preload("res://scripts/lieux.gd")
+const Faune = preload("res://scripts/faune.gd")
 
 
 func _ready() -> void:
@@ -32,6 +36,9 @@ func _ready() -> void:
 	nom_ile = fiche["nom"]
 	hasard.seed = hash(id)
 	super._ready()
+	# Une clairière pour le combat contre le chef.
+	var arene := _place_du_chef()
+	occupes.append(Vector3(arene.x, arene.z, 9.0))
 	match fiche["theme"]:
 		"champignons": _champignons()
 		"pilotis": _pilotis()
@@ -41,6 +48,15 @@ func _ready() -> void:
 		"epaves": _epaves()
 	_recolte()
 	_bandits()
+	var lieux := Lieux.new()
+	lieux.name = "Lieux"
+	lieux.id = id
+	add_child(lieux)
+	if fiche["theme"] != "pilotis":
+		var faune := Faune.new()
+		faune.name = "Faune"
+		faune.rayon = rayon
+		add_child(faune)
 
 
 # --- Briques communes ---------------------------------------------------------
@@ -116,8 +132,11 @@ func _modele(chemin: String, position_locale: Vector3, taille: float, par_hauteu
 	n.longueur = taille
 	n.position = position_locale
 	n.rotation.y = rotation_y
-	add_child(n)
+	n.collision_exacte = true
+	if fiche["theme"] == "epaves":
+		n.patine = Color(0.52, 0.66, 0.72)  # bois gris, longtemps dans l'eau
 	n.scene = load(chemin)
+	add_child(n)
 	return n
 
 
@@ -139,6 +158,9 @@ func _decor(fichiers: Array, nombre: int, h_min: float, h_max: float, r_min: flo
 	d.graine = hasard.randi()
 	var zones: Array[Vector3] = []
 	for z in libres:
+		zones.append(Vector3(global_position.x + z.x, global_position.z + z.y, z.z))
+	# Rien ne pousse au milieu des hameaux, des camps et des stèles.
+	for z in Lieux.zones(id) + occupes:
 		zones.append(Vector3(global_position.x + z.x, global_position.z + z.y, z.z))
 	d.zones_libres = zones
 	add_child(d)
@@ -300,6 +322,8 @@ func _pilotis() -> void:
 		_modele(PIRATE + drapeaux[i % 4], Vector3(cos(a) * 12.0, 1.45, sin(a) * 12.0), 6.0, true, false)
 	for i in 14:
 		var p := _point_au_hasard(9.0, 33.0)
+		if not _libre(p):
+			continue
 		var f: String = ["barrel.glb", "crate.glb", "crate-bottles.glb"][i % 3]
 		_modele(PIRATE + f, p + Vector3(0, 1.45, 0), 1.0, true, true, hasard.randf() * TAU)
 	_lumiere(Vector3(0, 12, 0), Color(1.0, 0.75, 0.45), 2.0, 40.0)
@@ -392,7 +416,7 @@ func _volcan() -> void:
 	_particules(Vector3(4, 22, -4), 30, Vector3(5, 1, 5), Color(1.0, 0.6, 0.2, 1.0), 0.3,
 		Vector3(0, 5.0, 0), 2.0, 4.0)
 	var libre: Array[Vector3] = [Vector3(4, -4, 29)]
-	_decor([PIRATE + "rocks-a.glb", PIRATE + "rocks-b.glb", PIRATE + "rocks-c.glb"], 22, 1.5, 4.0, 28.0, 42.0, 1.0, libre)
+	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 22, 1.5, 4.0, 28.0, 42.0, 1.0, libre)
 	_decor(["DeadTree_2", "DeadTree_4"], 8, 3.0, 5.0, 28.0, 42.0, 0.3)
 	_decor(["Pebble_Round_3", "Pebble_Square_4"], 20, 0.3, 0.8, 28.0, 42.0)
 
@@ -411,6 +435,9 @@ func _glacier() -> void:
 	glace.metallic_specular = 1.0
 	for i in 20:
 		var p := _point_au_hasard(8.0, 34.0)
+		if not _libre(p):
+			continue
+		occupes.append(Vector3(p.x, p.z, 3.5))
 		var croc := CSGCylinder3D.new()
 		var h := hasard.randf_range(4.0, 13.0)
 		croc.cone = true
@@ -436,15 +463,25 @@ func _epaves() -> void:
 	for i in epaves.size():
 		var a := TAU * i / epaves.size() + 0.3
 		var r := 20.0 if i % 2 == 0 else 27.0
+		# Pas d'épave sur un camp ou une stèle : on la décale le long de la plage.
+		for essai in 20:
+			if _libre(Vector3(cos(a), 0, sin(a)) * r):
+				break
+			a += 0.15
+		occupes.append(Vector3(cos(a) * r, sin(a) * r, 8.0))
 		var e := _modele(PIRATE + epaves[i], Vector3(cos(a) * r, 0.3, sin(a) * r),
 			hasard.randf_range(14.0, 20.0), false, true, a + hasard.randf_range(-0.6, 0.6))
 		e.rotation.z = hasard.randf_range(-0.3, 0.3)
 	for i in 8:
 		var p := _point_au_hasard(6.0, 30.0)
+		if not _libre(p):
+			continue
 		var m := _modele(PIRATE + "mast-ropes.glb", p + Vector3(0, 0.5, 0), hasard.randf_range(5.0, 9.0), true, false, hasard.randf() * TAU)
 		m.rotation.x = hasard.randf_range(0.4, 1.2)
 	for i in 16:
 		var p := _point_au_hasard(4.0, 32.0)
+		if not _libre(p):
+			continue
 		var f: String = ["barrel.glb", "crate.glb", "rocks-sand-a.glb", "rocks-sand-b.glb"][i % 4]
 		_modele(PIRATE + f, p + Vector3(0, 1.0, 0), hasard.randf_range(1.0, 2.5), true, true, hasard.randf() * TAU)
 	var coffre := COFFRE.instantiate()
@@ -471,6 +508,11 @@ func _recolte() -> void:
 	add_child(r)
 
 
+## Faux si ce point est dans un lieu habité ou près d'une stèle.
+func _libre(p: Vector3) -> bool:
+	return (Lieux.zones(id) + occupes).all(func(z): return Vector2(p.x - z.x, p.z - z.y).length() > z.z)
+
+
 func _bandits() -> void:
 	var n: int = fiche["niveau"]
 	for i in fiche.get("bandits", 0):
@@ -485,6 +527,10 @@ func _bandits() -> void:
 		if fiche["theme"] == "epaves":
 			b.apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % ["Characters_Skeleton", "Characters_Skeleton_Headless"][i % 2])
 		var a: float = TAU * i / maxf(1.0, fiche["bandits"]) + 0.5
+		for essai in 24:
+			if _libre(Vector3(cos(a), 0, sin(a)) * rayon * 0.7):
+				break
+			a += 0.25
 		b.position = Vector3(cos(a) * rayon * 0.7, 8.0, sin(a) * rayon * 0.7)
 		add_child(b)
 	_chef(n)
@@ -503,7 +549,12 @@ func _chef(n: int) -> void:
 	c.degats = 8 + 3 * n
 	c.butin = 60 * n
 	c.vitesse = 4.6
-	# Il attend du côté de l'île tourné vers le centre du monde (là où l'on accoste d'habitude).
-	var vers := -global_position.normalized() * rayon * 0.45
-	c.position = Vector3(vers.x, 10.0, vers.z)
+	c.position = _place_du_chef()
 	add_child(c)
+
+
+## Il attend du côté de l'île tourné vers le centre du monde (là où l'on accoste d'habitude) ;
+## au volcan, au pied de la pente, pas dessus.
+func _place_du_chef() -> Vector3:
+	var vers := -global_position.normalized() * rayon * (0.74 if fiche["theme"] == "volcan" else 0.45)
+	return Vector3(vers.x, 10.0, vers.z)

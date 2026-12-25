@@ -160,6 +160,18 @@ func changer_apparence(scene: PackedScene) -> void:
 	charger(scene)
 
 
+## Remplace tout le personnage par une tenue Quaternius « hommes/King,Farmer… » (voir `tenue`).
+func changer_tenue(nouvelle: String) -> void:
+	if modele:
+		remove_child(modele)
+		modele.queue_free()
+	animation_actuelle = ""
+	tenue = nouvelle
+	accessoires_visibles = PackedStringArray()
+	teinte = Color.WHITE
+	charger(scene_modele)
+
+
 ## Le personnage devient blanc un instant (coup reçu).
 func eclairer(couleur := Color(1, 1, 1), duree := 0.16) -> void:
 	if modele == null:

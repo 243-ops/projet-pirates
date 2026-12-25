@@ -29,6 +29,8 @@ func _ready() -> void:
 		var point := global_position + Vector3(cos(angle) * r, 0.0, sin(angle) * r)
 		var requete := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 40.0, point + Vector3.DOWN * 5.0)
 		var touche := espace.intersect_ray(requete)
+		if not touche.is_empty() and touche["collider"].is_in_group("modele_solide"):
+			continue
 		if touche.is_empty() or touche["normal"].y < 0.8 or touche["position"].y < 0.5 \
 				or touche["position"].y > global_position.y + 12.0:
 			continue
