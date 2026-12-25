@@ -6,6 +6,7 @@ const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
 const Projectile = preload("res://scripts/powers/projectile.gd")
 const Objets = preload("res://scripts/objets.gd")
 const Fruits = preload("res://scripts/fruits.gd")
+const Sensations = preload("res://scripts/sensations.gd")
 const Effets = preload("res://scripts/effets.gd")
 ## Nombre de techniques qu'on peut enregistrer.
 const MAX_TECHNIQUES := 4
@@ -29,7 +30,18 @@ const BRAS_DEDANS := 2.4
 
 ## --- Défense (clic droit, selon le fruit), arme (F) et enchaînements ---
 const GARDE_DE_BASE := 100.0
-const DELAI_ARME := 0.6
+## Les trois coups de l'enchaînement à l'arme : attente avant le suivant, instant du coup,
+## rayon, multiplicateur de dégâts, élan vers l'avant.
+const COUPS := [
+	{"attente": 0.34, "frappe": 0.10, "rayon": 1.45, "force": 1.0, "elan": 5.0},
+	{"attente": 0.34, "frappe": 0.10, "rayon": 1.45, "force": 1.15, "elan": 5.0},
+	{"attente": 0.62, "frappe": 0.16, "rayon": 2.3, "force": 1.9, "elan": 7.5},
+]
+## On garde l'enchaînement si on frappe à nouveau avant ce délai (s).
+const DELAI_ENCHAINEMENT := 0.75
+const ACCELERATION := 55.0
+const ACCELERATION_AIR := 22.0
+const CHAMP := 70.0
 var garde := GARDE_DE_BASE
 var en_garde := false
 ## Temps restant : esquive (intouchable), voile (invisible), après la garde (contre-attaque).
@@ -37,6 +49,17 @@ var esquive := 0.0
 var voile := 0.0
 var contre := 0.0
 var recharge_arme := 0.0
+var coup := 0
+var temps_coup := 0.0
+## Une pression pendant un coup est gardée pour le suivant.
+var coup_demande := false
+## Ennemi que la caméra suit (T ou clic molette).
+var verrou: Node3D
+## Petite tolérance pour sauter juste après avoir quitté le bord ou juste avant de toucher le sol.
+var temps_sol := 0.0
+var temps_saut := 0.0
+var _en_l_air := false
+var _pas := 0.0
 var _aura_tick := 0.0
 var _bouclier: MeshInstance3D
 ## Enchaînement : changer de technique entre deux tirs rapprochés augmente les dégâts.
@@ -131,6 +154,9 @@ func _appliquer_tenue() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if en_bateau:
 		return
+	if event.is_action_pressed(&"verrouiller") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE):
+		_verrouiller()
+		return
 	var souris_capturee := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and souris_capturee:
 		pivot.rotation.y -= event.relative.x * SENSIBILITE_SOURIS
@@ -208,20 +234,33 @@ func _physics_process(delta: float) -> void:
 		return
 	recharge_pouvoir = maxf(recharge_pouvoir - delta, 0.0)
 	recharge_arme = maxf(recharge_arme - delta, 0.0)
+	temps_coup = maxf(temps_coup - delta, 0.0)
+	temps_saut = maxf(temps_saut - delta, 0.0)
+	temps_sol = 0.12 if is_on_floor() else maxf(temps_sol - delta, 0.0)
+	if coup_demande and recharge_arme <= 0.0:
+		coup_demande = false
+		attaquer_arme()
 	temps_action = maxf(temps_action - delta, 0.0)
 	_ajuster_camera(delta)
 	_gerer_garde(delta)
 
 	if not is_on_floor():
-		velocity.y -= gravite * delta
+		# On retombe plus vite qu'on ne monte : le saut est plus net.
+		velocity.y -= gravite * delta * (1.6 if velocity.y < 0.0 else 1.15)
+	_atterrissage()
 
 	var bloque := mort or GameState.en_dialogue
 	var direction := Vector3.ZERO
 	var bonus_vitesse := (1.0 + GameState.stat("vitesse")) * (0.5 if en_garde else 1.0)
 	var vitesse := VITESSE_MARCHE * bonus_vitesse
 	if not bloque:
-		if Input.is_action_just_pressed(&"sauter") and is_on_floor():
-			velocity.y = FORCE_SAUT
+		if Input.is_action_just_pressed(&"sauter"):
+			temps_saut = 0.13
+		if temps_saut > 0.0 and temps_sol > 0.0:
+			velocity.y = FORCE_SAUT * 1.12
+			temps_saut = 0.0
+			temps_sol = 0.0
+			Effets.poussiere(get_parent(), global_position, 5)
 		var saisie := Input.get_vector(&"gauche", &"droite", &"avancer", &"reculer")
 		direction = pivot.global_basis * Vector3(saisie.x, 0.0, saisie.y)
 		direction.y = 0.0
@@ -231,20 +270,86 @@ func _physics_process(delta: float) -> void:
 
 	if esquive > 0.0:
 		pass  # le bond de l'esquive garde sa vitesse
+	elif temps_action > 0.0 and temps_coup > 0.0:
+		# Pendant un coup d'arme, l'élan s'amortit.
+		velocity.x = move_toward(velocity.x, 0.0, 28.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 28.0 * delta)
 	elif direction != Vector3.ZERO:
-		velocity.x = direction.x * vitesse
-		velocity.z = direction.z * vitesse
+		var a_plat := Vector2(velocity.x, velocity.z).move_toward(
+			Vector2(direction.x, direction.z) * vitesse, (ACCELERATION if is_on_floor() else ACCELERATION_AIR) * delta)
+		velocity.x = a_plat.x
+		velocity.z = a_plat.y
 		corps.rotation.y = lerp_angle(corps.rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, vitesse)
-		velocity.z = move_toward(velocity.z, 0.0, vitesse)
+		var frein := (ACCELERATION if is_on_floor() else ACCELERATION_AIR * 0.5) * delta
+		var reste := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, frein)
+		velocity.x = reste.x
+		velocity.z = reste.y
 
 	move_and_slide()
 	_animer(direction, vitesse)
+	_poussiere_de_course(delta)
 	_chercher_interaction()
 
 	if global_position.y < NIVEAU_MER - 1.5:
 		_tomber_a_l_eau()
+
+
+func _atterrissage() -> void:
+	if is_on_floor() and _en_l_air:
+		Effets.poussiere(get_parent(), global_position, 7, 0.45)
+		var a := create_tween()
+		a.tween_property(corps, "scale", Vector3(1.1, 0.86, 1.1), 0.06)
+		a.tween_property(corps, "scale", Vector3.ONE, 0.14)
+	_en_l_air = not is_on_floor() and velocity.y < -3.0
+
+
+func _poussiere_de_course(delta: float) -> void:
+	var v := Vector2(velocity.x, velocity.z).length()
+	if is_on_floor() and v > 7.0:
+		_pas -= delta
+		if _pas <= 0.0:
+			_pas = 0.22
+			Effets.poussiere(get_parent(), global_position, 2, 0.3)
+
+
+# --- Verrouillage d'un ennemi ----------------------------------------------------
+
+func _verrouiller() -> void:
+	if verrou:
+		verrou = null
+		return
+	verrou = _ennemi_proche(24.0, -camera.global_basis.z, 0.35)
+	if verrou == null:
+		verrou = _ennemi_proche(12.0)
+
+
+## L'ennemi le plus proche ; « vers » et « ouverture » limitent à ce qui est devant.
+func _ennemi_proche(portee: float, vers := Vector3.ZERO, ouverture := -1.0) -> Node3D:
+	var meilleur: Node3D = null
+	var d_min := portee
+	for e in get_tree().get_nodes_in_group("ennemi"):
+		if e.get("mort"):
+			continue
+		var ecart: Vector3 = e.global_position - global_position
+		if ecart.length() > d_min:
+			continue
+		if vers != Vector3.ZERO and Vector2(ecart.x, ecart.z).normalized().dot(Vector2(vers.x, vers.z).normalized()) < ouverture:
+			continue
+		d_min = ecart.length()
+		meilleur = e
+	return meilleur
+
+
+func _suivre_verrou(delta: float) -> void:
+	if verrou == null:
+		return
+	if not is_instance_valid(verrou) or verrou.get("mort") or mort or global_position.distance_to(verrou.global_position) > 30.0:
+		verrou = null
+		return
+	var vers := verrou.global_position + Vector3.UP * 0.8 - pivot.global_position
+	pivot.rotation.y = lerp_angle(pivot.rotation.y, atan2(-vers.x, -vers.z), 7.0 * delta)
+	pivot.rotation.x = lerp_angle(pivot.rotation.x, clampf(atan2(vers.y, Vector2(vers.x, vers.z).length()) - 0.16, -0.7, 0.3), 5.0 * delta)
 
 
 func _animer(direction: Vector3, vitesse: float) -> void:
@@ -292,6 +397,9 @@ func utiliser_pouvoir() -> void:
 	if a_plat.length() > 0.01:
 		corps.rotation.y = atan2(-a_plat.x, -a_plat.z)
 	modele.jouer_action("Spellcast_Shoot", 1.6)
+	Effets.eclair(get_parent(), depart + direction, pouvoir.couleur, 3.0, 7.0, 0.18)
+	Effets.bouffee(get_parent(), depart + direction * 0.9, Color(pouvoir.couleur * 1.4, 0.9), 8, 0.45, 0.25, 4.0, Vector3.ZERO, true, direction, 40.0)
+	Sensations.secouer(0.16)
 	Sons.jouer("tir", global_position, -6.0)
 	temps_action = 0.4
 	var multiplicateur := (1.0 + GameState.stat("degats_pouvoir")) * GameState.bonus_combat()
@@ -316,6 +424,10 @@ func _lancer_projectile(depart: Vector3, direction: Vector3, multiplicateur: flo
 
 ## Sous un toit, la caméra se rapproche pour rester dans la pièce.
 func _ajuster_camera(delta: float) -> void:
+	_suivre_verrou(delta)
+	Sensations.appliquer(camera, delta)
+	var allure := clampf((Vector2(velocity.x, velocity.z).length() - VITESSE_MARCHE) / 5.0, 0.0, 1.0)
+	camera.fov = lerpf(camera.fov, CHAMP + 9.0 * allure, 5.0 * delta)
 	var tete := global_position + Vector3.UP * 1.6
 	var requete := PhysicsRayQueryParameters3D.create(tete, tete + Vector3.UP * 5.0)
 	requete.exclude = [get_rid()]
@@ -325,6 +437,8 @@ func _ajuster_camera(delta: float) -> void:
 
 ## Ce qui se trouve sous le viseur : { "point": Vector3, "cible": Node ou null }.
 func viser() -> Dictionary:
+	if is_instance_valid(verrou):
+		return {"point": verrou.global_position + Vector3.UP * verrou.corps.scale.y, "cible": verrou}
 	var centre := get_viewport().get_visible_rect().size / 2.0
 	var origine := camera.project_ray_origin(centre)
 	var fin := origine + camera.project_ray_normal(centre) * PORTEE_VISEE
@@ -337,7 +451,10 @@ func viser() -> Dictionary:
 
 
 func subir_degats(degats: int, origine: Vector3) -> void:
-	if mort or en_bateau or esquive > 0.0:
+	if mort or en_bateau:
+		return
+	if esquive > 0.0:
+		_esquive_parfaite()
 		return
 	degats = int(degats * (1.0 - GameState.protection()))
 	if en_garde and pouvoir:
@@ -351,6 +468,9 @@ func subir_degats(degats: int, origine: Vector3) -> void:
 	vie = maxi(vie - degats, 0)
 	GameState.vie_change.emit(vie, vie_max())
 	Sons.jouer("coup_recu")
+	Sensations.secouer(0.35 + minf(degats * 0.012, 0.4))
+	Sensations.chiffre(get_parent(), global_position + Vector3.UP * 2.0, "-%d" % degats, Color(1.0, 0.3, 0.25))
+	modele.eclairer(Color(1.0, 0.25, 0.2), 0.22)
 	var recul := (global_position - origine)
 	recul.y = 0.0
 	velocity += recul.normalized() * 6.0 + Vector3.UP * 2.0
@@ -359,6 +479,18 @@ func subir_degats(degats: int, origine: Vector3) -> void:
 	else:
 		modele.jouer_action("Hit_A", 1.5)
 		temps_action = 0.35
+
+
+## Un coup évité de justesse par une roulade : le temps ralentit et la contre-attaque est prête.
+func _esquive_parfaite() -> void:
+	if contre >= 1.5:
+		return
+	contre = 2.0
+	garde = minf(garde + 30.0, garde_max())
+	Sensations.chiffre(get_parent(), global_position + Vector3.UP * 2.2, "Esquive parfaite !", Color(0.5, 0.9, 1.0))
+	Effets.onde(get_parent(), global_position + Vector3.UP, Color(0.5, 0.85, 1.0), 3.0, 0.5)
+	Sensations.arret(self, 0.45, 0.3)
+	GameState.gagner_competence("defense", 2)
 
 
 func soigner() -> void:
@@ -527,10 +659,9 @@ func _creer_bouclier() -> void:
 	sphere.radius = 1.1
 	sphere.height = 2.2
 	_bouclier.mesh = sphere
-	var matiere := StandardMaterial3D.new()
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.albedo_color = Color(1, 1, 1, 0.25)
+	var matiere := ShaderMaterial.new()
+	matiere.shader = preload("res://scripts/aura.gdshader")
+	matiere.set_shader_parameter("bruit", preload("res://assets/textures/ecume.png"))
 	_bouclier.material_override = matiere
 	_bouclier.position.y = 1.0
 	_bouclier.visible = false
@@ -568,7 +699,7 @@ func _gerer_garde(delta: float) -> void:
 		garde = minf(garde + 18.0 * delta, garde_max())
 	_bouclier.visible = en_garde
 	if en_garde:
-		(_bouclier.material_override as StandardMaterial3D).albedo_color = Color(pouvoir.couleur, 0.28)
+		(_bouclier.material_override as ShaderMaterial).set_shader_parameter("couleur", pouvoir.couleur)
 	GameState.garde_change.emit(garde, garde_max())
 
 
@@ -584,6 +715,8 @@ func roulade() -> void:
 	var elan := Vector3(velocity.x, 0.0, velocity.z)
 	if elan.length() < 0.5:
 		elan = corps.global_basis.z * -1.0
+	Effets.poussiere(get_parent(), global_position, 8, 0.45)
+	coup = 0
 	velocity = elan.normalized() * 13.0 + Vector3.UP * 1.5
 	modele.jouer_action("Dodge_Forward", 1.6)
 	temps_action = 0.35
@@ -635,7 +768,7 @@ func _riposter(montant: int, origine: Vector3) -> void:
 
 
 ## Frappe tout ce qui est autour (aura) ou devant (arme).
-func _frapper_autour(rayon: float, montant: int, avec_effets: bool, devant := false) -> int:
+func _frapper_autour(rayon: float, montant: int, avec_effets: bool, devant := false, poussee := 0.0) -> int:
 	var centre := global_position + Vector3.UP
 	if devant:
 		centre += -corps.global_basis.z * 1.4
@@ -659,28 +792,71 @@ func _frapper_autour(rayon: float, montant: int, avec_effets: bool, devant := fa
 		elif cible.has_method("subir_degats"):
 			cible.subir_degats(montant, global_position)
 			touches += 1
+			if poussee > 0.0 and cible is CharacterBody3D and not cible.get("stable"):
+				var loin: Vector3 = cible.global_position - global_position
+				loin.y = 0.0
+				cible.velocity += loin.normalized() * poussee + Vector3.UP * poussee * 0.35
 	return touches
 
 
 # --- Arme (F) ------------------------------------------------------------------
 
+## Trois coups qui s'enchaînent (F, F, F) ; le dernier est un grand coup circulaire qui repousse.
 func attaquer_arme() -> void:
-	if recharge_arme > 0.0 or mort:
+	if mort or en_garde:
 		return
+	if recharge_arme > 0.0:
+		coup_demande = recharge_arme < 0.3
+		return
+	if temps_coup <= 0.0:
+		coup = 0
+	var c: Dictionary = COUPS[coup]
+	var numero := coup
 	var arme := Objets.infos(GameState.equipes.get("arme", ""))
-	var degats := int(float(arme.get("stats", {}).get("degats_arme", 5)) * GameState.bonus_combat())
-	recharge_arme = DELAI_ARME
-	temps_action = 0.45
-	var cote := "1H_Melee_Attack_Slice_Horizontal" if arme.get("niveau", 0) >= 2 else "1H_Melee_Attack_Chop"
-	modele.jouer_action(cote if not arme.is_empty() else "Unarmed_Melee_Attack_Punch_A", 1.4)
+	var degats := int(ceilf(float(arme.get("stats", {}).get("degats_arme", 5)) * GameState.bonus_combat() * float(c["force"])))
+	coup = (coup + 1) % COUPS.size()
+	recharge_arme = c["attente"]
+	temps_coup = c["attente"] + DELAI_ENCHAINEMENT
+	temps_action = c["attente"] + 0.04
+	# On se tourne vers l'ennemi à portée (ou vers où l'on regarde) et on avance d'un pas.
+	var cible: Node3D = verrou if is_instance_valid(verrou) else _ennemi_proche(4.5)
+	var vers := -camera.global_basis.z
+	if cible:
+		vers = cible.global_position - global_position
+	vers.y = 0.0
+	var loin := vers.length()
+	vers = vers.normalized()
+	corps.rotation.y = atan2(-vers.x, -vers.z)
+	var elan := float(c["elan"]) * (clampf((loin - 1.0) / 1.5, 0.0, 1.4) if cible else 1.0)
+	velocity.x = vers.x * elan
+	velocity.z = vers.z * elan
+	if arme.is_empty():
+		modele.jouer_action(["Punch_Right", "Punch_Left", "Kick_Right"][numero], [1.9, 1.9, 1.5][numero])
+	else:
+		modele.jouer_action("Sword_Slash", [2.0, 2.2, 1.5][numero])
 	Sons.jouer("hache", global_position, -6.0)
 	# Juste après une garde ou une esquive : contre-attaque.
-	if contre > 0.0:
+	var riposte := contre > 0.0
+	if riposte:
 		degats = int(degats * 1.5)
 		contre = 0.0
-		GameState.afficher_message("Contre-attaque !")
-	if _frapper_autour(1.3, degats, false, true) > 0:
+	await get_tree().create_timer(c["frappe"], false).timeout
+	if mort or en_bateau:
+		return
+	var lueur := Color(0.5, 0.9, 1.0) if riposte else (Color(1.0, 0.8, 0.4) if numero == 2 else Color(1.0, 0.95, 0.85))
+	if arme.is_empty() and numero < 2:
+		Effets.bouffee(get_parent(), global_position + Vector3.UP * 1.2 + vers * 1.1, Color(1, 1, 1, 0.6), 1, 0.7, 0.12, 0.01, Vector3.ZERO, true)
+	else:
+		Effets.taillade(corps, lueur, -1.0 if numero == 1 else 1.0, float(c["rayon"]) + 0.4, numero == 2)
+	var touches := _frapper_autour(c["rayon"], degats, false, numero < 2, 9.0 if numero == 2 else 0.0)
+	if touches > 0:
 		GameState.gagner_competence("combat", 1)
+		GameState.coup_porte.emit(touches)
+		Sons.jouer("impact", global_position, -3.0)
+		Sensations.secouer(0.5 if numero == 2 else 0.28)
+		Sensations.arret(self, 0.10 if numero == 2 or riposte else 0.05)
+		if riposte:
+			Sensations.chiffre(get_parent(), global_position + Vector3.UP * 2.3, "Contre-attaque !", Color(0.5, 0.9, 1.0))
 
 
 ## Bonus d'enchaînement et de contre-attaque pour un tir du pouvoir.

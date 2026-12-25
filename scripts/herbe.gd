@@ -27,6 +27,7 @@ static func verdure(x: float, z: float) -> float:
 
 
 func _ready() -> void:
+	add_to_group("herbe")
 	matiere = ShaderMaterial.new()
 	matiere.shader = preload("res://scenes/world/herbe.gdshader")
 	matiere.set_shader_parameter("pied", pied)
@@ -81,6 +82,12 @@ func _semer() -> void:
 	var touffe := _touffe()
 	for cle in carres:
 		var liste: Array = carres[cle]
+		# Mélangé : on peut n'en montrer qu'une partie (réglage des graphismes) sans trou visible.
+		for k in range(liste.size() - 1, 0, -1):
+			var autre := hasard.randi_range(0, k)
+			var garde = liste[k]
+			liste[k] = liste[autre]
+			liste[autre] = garde
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = touffe
@@ -98,6 +105,12 @@ func _semer() -> void:
 		m.visibility_range_end = 85.0
 		m.visibility_range_end_margin = 12.0
 		add_child(m)
+
+
+func regler_densite(part: float) -> void:
+	for m in get_children():
+		if m is MultiMeshInstance3D:
+			m.multimesh.visible_instance_count = int(m.multimesh.instance_count * part)
 
 
 func _libre(x: float, z: float) -> bool:

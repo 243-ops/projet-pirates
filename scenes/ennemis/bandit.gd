@@ -4,8 +4,18 @@ extends CharacterBody3D
 
 signal vaincu(bandit: Node3D)
 
+const Effets = preload("res://scripts/effets.gd")
+const Sensations = preload("res://scripts/sensations.gd")
+const Balle = preload("res://scripts/balle_ennemie.gd")
+const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
 const PieceOr = preload("res://scripts/piece_or.gd")
 
+## Sa façon de se battre :
+## « bretteur » frappe vite de près ; « brute » (grande hache) frappe lentement tout autour et
+## ne se laisse pas interrompre ; « tireur » (pistolet) garde ses distances.
+@export_enum("bretteur", "brute", "tireur") var role := "bretteur"
+## Autre apparence (ex. squelettes du Cimetière des Coques), vide = bandit.
+@export var apparence: PackedScene
 @export var vie_max := 50
 @export var vitesse := 4.5
 @export var degats := 8
@@ -20,6 +30,13 @@ const PieceOr = preload("res://scripts/piece_or.gd")
 ## Part des dégâts arrêtée par l'armure (0 = aucune, 0.5 = moitié). Une attaque perforante l'ignore.
 @export_range(0.0, 0.9, 0.05) var armure := 0.0
 
+## Temps entre l'avertissement (zone rouge) et le coup.
+var preparation := 0.5
+## Vrai : un coup reçu n'interrompt pas son attaque (brutes, chefs).
+var stable := false
+## Change à chaque attaque ou interruption : une vieille attaque sait qu'elle est annulée.
+var _attaque := 0
+var _zone: Node3D
 var lenteur := 0.0
 var brulure := 0.0
 var immobile := 0.0
@@ -44,9 +61,33 @@ var maillage_barre: QuadMesh
 
 func _ready() -> void:
 	add_to_group("ennemi")
+	if apparence:
+		modele.changer_apparence(apparence)
+	_appliquer_role()
 	vie = vie_max
 	point_de_depart = global_position
 	_creer_barre_de_vie()
+
+
+func _appliquer_role() -> void:
+	match role:
+		"brute":
+			vie_max = int(vie_max * 1.7)
+			degats = int(degats * 1.7)
+			vitesse *= 0.75
+			distance_attaque = 2.4
+			delai_attaque = 2.4
+			preparation = 0.95
+			stable = true
+			corps.scale = Vector3.ONE * 1.25
+			modele.tenir(load(DOSSIER_ARMES + "Weapon_DoubleAxe.gltf"), 1.2)
+		"tireur":
+			vie_max = int(vie_max * 0.75)
+			distance_attaque = 13.0
+			distance_detection = maxf(distance_detection, 24.0)
+			delai_attaque = 2.6
+			preparation = 0.75
+			modele.tenir(load(DOSSIER_ARMES + "Weapon_Pistol.gltf"), 0.45)
 
 
 func _physics_process(delta: float) -> void:
@@ -64,7 +105,9 @@ func _physics_process(delta: float) -> void:
 		var vers: Vector3 = joueur.global_position - global_position
 		vers.y = 0.0
 		if vers.length() <= distance_attaque:
-			_tourner_vers(vers, 1.0)
+			_tourner_vers(vers, 12.0 * delta)
+			if role == "tireur" and vers.length() < 6.0 and temps_action <= 0.0:
+				direction = -vers.normalized()  # il recule pour garder ses distances
 			if recharge <= 0.0 and temps_action <= 0.0:
 				_attaquer(joueur)
 		else:
@@ -85,6 +128,13 @@ func _physics_process(delta: float) -> void:
 		velocity.z = direction.z * v
 		if direction != Vector3.ZERO:
 			_tourner_vers(direction, 10.0 * delta)
+	# Les bandits ne se marchent pas dessus.
+	for autre in get_tree().get_nodes_in_group("ennemi"):
+		if autre != self and autre is CharacterBody3D:
+			var ecart: Vector3 = global_position - autre.global_position
+			ecart.y = 0.0
+			if ecart.length() < 1.3 and ecart.length() > 0.01:
+				velocity += ecart.normalized() * (1.3 - ecart.length()) * 3.0
 	move_and_slide()
 	_animer(direction)
 
@@ -116,16 +166,65 @@ func _animer(direction: Vector3) -> void:
 
 
 func _attaquer(joueur: Node3D) -> void:
+	_attaque += 1
+	var numero := _attaque
 	recharge = delai_attaque
-	temps_action = 0.8
-	modele.jouer_action("1H_Melee_Attack_Chop", 1.2)
-	Sons.jouer("hache", global_position, -4.0)
-	# Le coup part au milieu de l'animation : le joueur a le temps de s'écarter.
-	await get_tree().create_timer(0.4).timeout
-	if mort or not is_instance_valid(joueur):
+	temps_action = preparation + 0.45
+	if role == "tireur":
+		await _tirer(joueur, numero)
 		return
-	if global_position.distance_to(joueur.global_position) <= distance_attaque + 0.6:
+	var portee := 2.9 if role == "brute" else distance_attaque + 0.4
+	# L'avertissement : une zone rouge se remplit, le coup part quand elle est pleine.
+	var centre := global_position if role == "brute" else global_position - corps.global_basis.z.normalized() * 1.1
+	var rayon := portee if role == "brute" else 1.5
+	_zone = Sensations.zone(get_parent(), centre, rayon, preparation)
+	modele.jouer("Idle_Sword")
+	if not await _attendre(maxf(preparation - 0.22, 0.05), numero):
+		return
+	modele.jouer_action("Sword_Slash", 1.5)
+	Sons.jouer("hache", global_position, -4.0)
+	if not await _attendre(0.22, numero):
+		return
+	Effets.taillade(corps, Color(1.0, 0.5, 0.35), 1.0, rayon, role == "brute")
+	if role == "brute":
+		Effets.onde(get_parent(), global_position + Vector3.UP * 0.2, Color(1.0, 0.6, 0.3), portee)
+		Effets.poussiere(get_parent(), global_position, 12, 0.7)
+		Sensations.secouer_depuis(self, global_position, 0.45, 18.0)
+	if is_instance_valid(joueur) and _a_plat(joueur.global_position - centre) <= rayon + 0.3 \
+			and absf(joueur.global_position.y - global_position.y) < 2.0:
 		joueur.subir_degats(degats, global_position)
+
+
+## Le tireur vise (il brille), puis tire là où le joueur se trouvait.
+func _tirer(joueur: Node3D, numero: int) -> void:
+	modele.jouer("Idle_Gun_Pointing")
+	var tete := global_position + Vector3.UP * 2.1
+	Sensations.chiffre(get_parent(), tete, "!", Color(1.0, 0.35, 0.2), true)
+	if not await _attendre(preparation, numero) or not is_instance_valid(joueur):
+		return
+	var depart := global_position + Vector3.UP * 1.35 - corps.global_basis.z.normalized() * 0.7
+	var vers: Vector3 = joueur.global_position + Vector3.UP - depart
+	modele.jouer_action("Gun_Shoot", 1.2)
+	Sons.jouer("canon", global_position, -14.0)
+	Effets.bouffee(get_parent(), depart, Color(0.9, 0.88, 0.85, 0.6), 6, 0.4, 0.7, 2.0, Vector3.UP * 0.6)
+	Balle.tirer(get_parent(), depart, vers, 17.0, self, degats)
+
+
+## Attend, puis dit si cette attaque est toujours d'actualité (ni mort, ni interrompu).
+func _attendre(duree: float, numero: int) -> bool:
+	await get_tree().create_timer(duree, false).timeout
+	return not mort and numero == _attaque
+
+
+static func _a_plat(v: Vector3) -> float:
+	return Vector2(v.x, v.z).length()
+
+
+## Annule l'attaque en préparation (coup reçu, mort).
+func _interrompre() -> void:
+	_attaque += 1
+	if is_instance_valid(_zone):
+		_zone.queue_free()
 
 
 ## Un coup de pouvoir : armure, perforation et effets du fruit (voir scripts/fruits.gd).
@@ -182,6 +281,7 @@ func _effets_elements(delta: float) -> void:
 			var dose := int(_poison_accumule)
 			_poison_accumule -= dose
 			vie = maxi(vie - dose, 0)
+			Sensations.chiffre(get_parent(), global_position + Vector3.UP * 1.8, str(dose), Color(0.6, 0.95, 0.35))
 			_mettre_a_jour_barre()
 			if vie <= 0:
 				_mourir()
@@ -192,6 +292,7 @@ func _effets_elements(delta: float) -> void:
 			var feu := int(_feu_accumule)
 			_feu_accumule -= feu
 			vie = maxi(vie - feu, 0)
+			Sensations.chiffre(get_parent(), global_position + Vector3.UP * 1.8, str(feu), Color(1.0, 0.55, 0.2))
 			_mettre_a_jour_barre()
 			if vie <= 0:
 				_mourir()
@@ -202,19 +303,27 @@ func subir_degats(degats_recus: int, origine: Vector3) -> void:
 		return
 	vie = maxi(vie - degats_recus, 0)
 	en_chasse = true
+	var fort := degats_recus >= 30
+	Sensations.chiffre(get_parent(), global_position + Vector3.UP * 2.0, str(degats_recus),
+		Color(1.0, 0.82, 0.3) if fort else Color.WHITE, fort)
+	Effets.eclat(get_parent(), global_position + Vector3.UP * 1.1, Color(1.0, 0.85, 0.6), 8, 4.0)
+	modele.eclairer()
 	_mettre_a_jour_barre()
 	var recul := global_position - origine
 	recul.y = 0.0
-	velocity += recul.normalized() * 5.0
+	velocity += recul.normalized() * (1.5 if stable else 5.0)
 	if vie <= 0:
 		_mourir()
-	else:
+	elif not stable:
+		_interrompre()
 		modele.jouer_action("Hit_A", 1.4)
 		temps_action = 0.4
 
 
 func _mourir() -> void:
 	mort = true
+	_interrompre()
+	remove_from_group("ennemi")
 	velocity = Vector3.ZERO
 	$Collision.set_deferred("disabled", true)
 	$BarreDeVie.hide()
@@ -241,12 +350,14 @@ func _creer_barre_de_vie() -> void:
 	maillage_fond.size = Vector2(1.0, 0.14)
 	fond.mesh = maillage_fond
 	fond.material_override = _matiere_barre(Color(0.1, 0.05, 0.05), 0)
-	fond.position.y = 2.5
+	fond.position.y = 2.5 * corps.scale.y
+	fond.visibility_range_end = 40.0
 	add_child(fond)
 	var barre := MeshInstance3D.new()
 	maillage_barre = QuadMesh.new()
 	barre.mesh = maillage_barre
 	barre.material_override = _matiere_barre(Color(0.9, 0.15, 0.1), 1)
+	barre.visibility_range_end = 40.0
 	fond.add_child(barre)
 	_mettre_a_jour_barre()
 

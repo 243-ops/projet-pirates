@@ -21,6 +21,14 @@ const DUREE_MESSAGE := 5.0
 
 var temps_message := 0.0
 var _anim_or: Tween
+var vignette := ShaderMaterial.new()
+var chef := Control.new()
+var coups: Label
+var total_coups := 0
+var temps_coups := 0.0
+## Éclat rouge au bord de l'écran quand on est touché.
+var choc := 0.0
+var derniere_vie := 0
 
 
 func _ready() -> void:
@@ -39,6 +47,7 @@ func _ready() -> void:
 		$Niveau.text = "Niveau %d · XP %d / %d" % [n, xp, suivant])
 	GameState.technique_change.connect(func(texte: String):
 		$Technique.text = ("Technique " + texte) if texte != "" else "")
+	_habiller()
 	_on_missions_change()
 	_on_or_change(GameState.pieces_or)
 	dialogue.hide()
@@ -46,7 +55,141 @@ func _ready() -> void:
 	message.modulate.a = 0.0
 
 
+## Ce qui est dessiné ou construit en code : vignette, barre d'actions, chef, compteur de coups, aide.
+func _habiller() -> void:
+	var voile := ColorRect.new()
+	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette.shader = preload("res://scenes/ui/vignette.gdshader")
+	voile.material = vignette
+	add_child(voile)
+	move_child(voile, 0)
+	var fond_quete := Panel.new()
+	fond_quete.name = "FondQuete"
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.065, 0.1, 0.55)
+	style.border_color = Color(0.95, 0.76, 0.38)
+	style.border_width_left = 4
+	style.set_corner_radius_all(4)
+	fond_quete.add_theme_stylebox_override("panel", style)
+	fond_quete.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond_quete.show_behind_parent = true
+	fond_quete.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fond_quete.offset_left = -14
+	fond_quete.offset_top = -6
+	fond_quete.offset_right = 10
+	fond_quete.offset_bottom = 8
+	quete.add_child(fond_quete)
+	barre_vie.add_theme_stylebox_override("fill", _plein(Color(0.86, 0.2, 0.17)))
+	var actions := preload("res://scenes/ui/barre_actions.gd").new()
+	actions.name = "Actions"
+	actions.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	actions.offset_top = -92
+	actions.offset_bottom = -20
+	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(actions)
+	var rappel := Label.new()
+	rappel.name = "Rappel"
+	rappel.text = "H : commandes"
+	rappel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	rappel.offset_left = 20
+	rappel.offset_top = -40
+	rappel.add_theme_font_size_override("font_size", 15)
+	rappel.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	rappel.add_theme_constant_override("outline_size", 5)
+	rappel.modulate.a = 0.75
+	add_child(rappel)
+	# Le chef d'une île : son nom et une grande barre.
+	chef.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	chef.offset_left = -260
+	chef.offset_right = 260
+	chef.offset_top = 82
+	chef.offset_bottom = 140
+	chef.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(chef)
+	var nom := _titre("", 30, Color(1.0, 0.86, 0.6))
+	nom.name = "Nom"
+	nom.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	chef.add_child(nom)
+	var barre := ProgressBar.new()
+	barre.name = "Barre"
+	barre.show_percentage = false
+	barre.add_theme_stylebox_override("fill", _plein(Color(0.8, 0.16, 0.22)))
+	barre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	barre.offset_top = 38
+	barre.offset_bottom = -6
+	chef.add_child(barre)
+	chef.hide()
+	GameState.chef_change.connect(_on_chef_change)
+	coups = _titre("", 40, Color(1.0, 0.82, 0.35))
+	coups.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	coups.offset_left = -240
+	coups.offset_right = -30
+	coups.offset_top = -60
+	coups.offset_bottom = 0
+	coups.pivot_offset = Vector2(105, 30)
+	coups.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(coups)
+	GameState.coup_porte.connect(_on_coup_porte)
+	dialogue_nom.add_theme_font_override("font", preload("res://assets/polices/titre.ttf"))
+	dialogue_nom.add_theme_font_size_override("font_size", 30)
+	texte_or.add_theme_font_override("font", preload("res://assets/polices/titre.ttf"))
+	texte_or.add_theme_font_size_override("font_size", 30)
+
+
+func _plein(couleur: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = couleur
+	s.set_corner_radius_all(5)
+	s.border_width_top = 3
+	s.border_color = couleur.lightened(0.25)
+	return s
+
+
+func _titre(texte: String, taille: int, couleur: Color) -> Label:
+	var l := Label.new()
+	l.text = texte
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", preload("res://assets/polices/titre.ttf"))
+	l.add_theme_font_size_override("font_size", taille)
+	l.add_theme_color_override("font_color", couleur)
+	l.add_theme_color_override("font_outline_color", Color(0.06, 0.03, 0.02))
+	l.add_theme_constant_override("outline_size", 8)
+	return l
+
+
+func _on_chef_change(nom: String, vie: int, vie_max: int) -> void:
+	chef.visible = nom != ""
+	chef.get_node("Nom").text = nom
+	chef.get_node("Barre").max_value = vie_max
+	chef.get_node("Barre").value = vie
+
+
+## « 7 coups ! » : le compteur retombe si on ne touche plus rien pendant 2,5 s.
+func _on_coup_porte(nombre: int) -> void:
+	total_coups += nombre
+	temps_coups = 2.5
+	if total_coups >= 2:
+		coups.text = "%d coups !" % total_coups
+		coups.modulate.a = 1.0
+		var a := create_tween()
+		a.tween_property(coups, "scale", Vector2.ONE * 1.25, 0.05)
+		a.tween_property(coups, "scale", Vector2.ONE, 0.12)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"aide"):
+		$Controles.visible = not $Controles.visible
+
+
 func _process(delta: float) -> void:
+	temps_coups -= delta
+	if temps_coups < 0.0:
+		total_coups = 0
+		coups.modulate.a = move_toward(coups.modulate.a, 0.0, 3.0 * delta)
+	choc = move_toward(choc, 0.0, 1.8 * delta)
+	var bas := clampf(1.0 - barre_vie.value / (barre_vie.max_value * 0.35), 0.0, 1.0)
+	vignette.set_shader_parameter("danger", maxf(choc, bas * 0.7))
 	if temps_message > 0.0:
 		temps_message -= delta
 		message.modulate.a = clampf(temps_message, 0.0, 1.0)
@@ -60,6 +203,9 @@ func afficher_message(texte: String) -> void:
 
 func _on_vie_change(vie: int, vie_max: int) -> void:
 	barre_vie.max_value = vie_max
+	if vie < derniere_vie:
+		choc = 1.0
+	derniere_vie = vie
 	var animation := create_tween()
 	animation.tween_property(barre_vie, "value", float(vie), 0.25)
 	texte_vie.text = "Vie %d / %d" % [vie, vie_max]
@@ -71,8 +217,8 @@ func _on_coque_change(coque: int, coque_max: int, montrer: bool) -> void:
 	barre_coque.value = coque
 	texte_coque.text = "Coque %d / %d" % [coque, coque_max]
 	# La quête descend un peu pour laisser la place à la barre de la coque.
-	quete.offset_top = 88.0 if montrer else 56.0
-	quete.offset_bottom = quete.offset_top + 54.0
+	quete.offset_top = 96.0 if montrer else 74.0
+	quete.offset_bottom = quete.offset_top + 24.0
 
 
 func _on_or_change(montant: int) -> void:
@@ -136,7 +282,7 @@ func _creer_barre_garde() -> void:
 	var barre := ProgressBar.new()
 	barre.name = "Garde"
 	barre.show_percentage = false
-	barre.position = Vector2(16, 48)
+	barre.position = Vector2(20, 46)
 	barre.size = Vector2(280, 6)
 	var fond := StyleBoxFlat.new()
 	fond.bg_color = Color(0, 0, 0, 0.5)

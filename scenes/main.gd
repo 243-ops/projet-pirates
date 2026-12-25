@@ -4,9 +4,23 @@ extends Node3D
 ## Au lancement, la partie sauvegardée est rechargée s'il y en a une.
 
 
+const Qualite = preload("res://scripts/qualite.gd")
+const EcranTitre = preload("res://scenes/ui/ecran_titre.gd")
+
+
 func _ready() -> void:
 	_creer_archipel()
-	add_child(preload("res://scenes/ui/carte.gd").new())
+	var carte := preload("res://scenes/ui/carte.gd").new()
+	carte.name = "Carte"
+	add_child(carte)
+	var vie_marine := preload("res://scripts/vie_marine.gd").new()
+	vie_marine.name = "VieMarine"
+	add_child(vie_marine)
+	# Le repaire de la Dévoreuse, sur la route du Marais des Lanternes.
+	var pieuvre := preload("res://scenes/ennemis/pieuvre.gd").new()
+	pieuvre.name = "Pieuvre"
+	pieuvre.position = Vector3(-255, 0, -45)
+	add_child(pieuvre)
 	_demarrer.call_deferred()
 
 
@@ -25,10 +39,34 @@ func _creer_archipel() -> void:
 
 
 func _demarrer() -> void:
-	if GameState.charger():
+	Qualite.appliquer(self)
+	var reprise: bool = GameState.charger()
+	if not GameState.titre_vu:
+		GameState.titre_vu = true
+		await _ecran_titre()
+	if reprise:
 		GameState.afficher_message("Partie reprise. Bon retour, pirate !")
 	else:
 		GameState.afficher_message("Bienvenue, pirate ! Un fruit étrange brille au sommet de la colline…")
 		var fruit := get_node_or_null("FruitMystere") as Node3D
 		if fruit:
 			GameState.definir_objectif(fruit.global_position)
+
+
+## Le jeu attend derrière l'écran titre : pirate immobile, interface et menu pause cachés.
+func _ecran_titre() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	var titre := EcranTitre.new()
+	var en_attente: Array[Node] = [joueur, $HUD, get_node_or_null("MenuPause"), get_node_or_null("Carte")]
+	for n in en_attente:
+		if n:
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+	$HUD.hide()
+	add_child(titre)
+	await titre.termine
+	for n in en_attente:
+		if is_instance_valid(n):
+			n.process_mode = Node.PROCESS_MODE_ALWAYS if n.name == &"MenuPause" or n.name == &"Carte" else Node.PROCESS_MODE_INHERIT
+	$HUD.show()
+	joueur.camera.make_current()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

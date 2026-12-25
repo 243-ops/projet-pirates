@@ -13,6 +13,8 @@ uniform float echelle = 0.17;
 uniform float rayon_vert = 0.0;
 // Éclaircit la texture.
 uniform float eclat = 1.0;
+// 1 = efface la couleur de la texture (neige).
+uniform float blancheur = 0.0;
 uniform float force_relief = 1.0;
 
 varying vec3 monde;
@@ -41,7 +43,8 @@ void fragment() {
 	// Deux tailles de texture mélangées par taches : on ne voit plus le carrelage.
 	float melange = smoothstep(-0.3, 0.3, verdure(monde.xz * 1.9));
 	vec2 uv2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.63;
-	vec3 c = mix(texture(couleur, uv).rgb, texture(couleur, uv2).rgb, melange) * teinte * eclat;
+	vec3 brut = mix(texture(couleur, uv).rgb, texture(couleur, uv2).rgb, melange) * eclat;
+	vec3 c = mix(brut, vec3(0.86 + 0.12 * brut.g), blancheur) * teinte;
 	vec3 n = mix(texture(relief, uv).rgb, texture(relief, uv2).rgb, melange);
 	c *= 1.0 + 0.16 * tache;
 	float rugosite = 0.92;

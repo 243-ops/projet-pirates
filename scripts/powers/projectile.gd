@@ -61,6 +61,27 @@ func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0) -> 
 	matiere.emission = pouvoir.couleur
 	matiere.emission_energy_multiplier = 2.0
 	visuel.material_override = matiere
+	# Cœur presque blanc, halo d'énergie autour, et une vraie lumière.
+	matiere.albedo_color = pouvoir.couleur.lightened(0.6)
+	matiere.emission = pouvoir.couleur.lightened(0.35)
+	matiere.emission_energy_multiplier = 2.6
+	var halo := MeshInstance3D.new()
+	halo.mesh = visuel.mesh
+	halo.scale = Vector3.ONE * 1.7
+	var m_halo := ShaderMaterial.new()
+	m_halo.shader = preload("res://scripts/aura.gdshader")
+	m_halo.set_shader_parameter("couleur", pouvoir.couleur)
+	m_halo.set_shader_parameter("force", 1.6)
+	m_halo.set_shader_parameter("bruit", preload("res://assets/textures/ecume.png"))
+	halo.material_override = m_halo
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visuel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visuel.add_child(halo)
+	var lampe := OmniLight3D.new()
+	lampe.light_color = pouvoir.couleur
+	lampe.light_energy = 2.2
+	lampe.omni_range = 6.0 + 2.0 * t
+	add_child(lampe)
 	add_child(visuel)
 	add_child(collision)
 
@@ -109,6 +130,10 @@ func _on_touche(corps: Node) -> void:
 
 ## Un coup : avec perforation et élément si la cible sait les gérer.
 func frapper(corps: Node, montant: int) -> void:
+	if corps.is_in_group("ennemi"):
+		GameState.coup_porte.emit(1)
+		preload("res://scripts/sensations.gd").arret(get_parent(), 0.04)
+		preload("res://scripts/sensations.gd").secouer(0.22)
 	if corps.has_method("subir_attaque"):
 		corps.subir_attaque({"degats": montant, "origine": global_position,
 			"perforant": perforant, "element": element, "effets": effets})
@@ -176,17 +201,11 @@ func _ajouter_trainee(t: float) -> void:
 	trainee.amount = 40
 	trainee.lifetime = 0.5
 	trainee.local_coords = false
-	var maillage := SphereMesh.new()
-	maillage.radius = 0.12 * t
-	maillage.height = 0.24 * t
-	maillage.radial_segments = 6
-	maillage.rings = 3
-	var matiere := StandardMaterial3D.new()
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.vertex_color_use_as_albedo = true
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	maillage.material = matiere
+	var maillage := QuadMesh.new()
+	maillage.size = Vector2.ONE * 0.75 * t
+	maillage.material = Effets.matiere_particule(true)
 	trainee.mesh = maillage
+	trainee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	trainee.gravity = Vector3.ZERO
 	trainee.spread = 180.0
 	trainee.initial_velocity_min = 0.2

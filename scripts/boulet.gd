@@ -35,7 +35,8 @@ func _physics_process(delta: float) -> void:
 		var centre: Vector3 = navire.global_position + Vector3.UP * 1.0
 		if global_position.distance_to(centre) < navire.rayon_coque:
 			navire.subir_degats(degats, global_position)
-			Effets.eclat(get_parent(), global_position, Color(0.5, 0.3, 0.15), 16, 7.0)
+			Effets.explosion(get_parent(), global_position, Color(1.0, 0.55, 0.2), 1.6)
+			Effets.bouffee(get_parent(), global_position, Color(0.42, 0.27, 0.15), 22, 0.3, 1.2, 9.0, Vector3(0, -11, 0))
 			Sons.jouer("bois_brise", global_position)
 			queue_free()
 			return
@@ -56,5 +57,5 @@ static func tirer(parent: Node, depart: Vector3, direction: Vector3, force: floa
 	boulet.degats = combien
 	parent.add_child(boulet)
 	boulet.global_position = depart
-	Effets.eclat(parent, depart, Color(0.9, 0.9, 0.85), 10, 3.0)
+	Effets.canon(parent, depart, direction)
 	Sons.jouer("canon", depart)

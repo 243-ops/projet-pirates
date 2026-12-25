@@ -46,6 +46,10 @@ const KAYKIT_VERS_TENUES := {
 		"hommes/Adventurer,Beach,Farmer", "hommes/Beach,Farmer,Farmer,Adventurer"],
 }
 ## Accessoire KayKit tenu en main → arme du pack pirate.
+## Les personnages du Pirate Kit (squelettes, hommes-requins…) ont d'autres noms d'animations.
+const ALIAS_PIRATE := {"Sword_Slash": "Sword", "HitRecieve": "HitReact", "HitRecieve_2": "HitReact", "Idle_Sword": "Idle",
+	"Idle_Neutral": "Idle", "Idle_Gun_Pointing": "Idle", "Gun_Shoot": "Punch", "Punch_Right": "Punch", "Punch_Left": "Punch",
+	"Kick_Right": "Punch", "Kick_Left": "Punch", "Roll": "Duck"}
 const ARMES_KAYKIT := {"1H_Axe": "Weapon_Axe", "2H_Axe": "Weapon_DoubleAxe", "1H_Sword": "Weapon_Cutlass",
 	"2H_Sword": "Weapon_Sword_2", "Dagger": "Weapon_Dagger", "1H_Crossbow": "Weapon_Pistol"}
 
@@ -55,6 +59,10 @@ var squelette: Skeleton3D
 var animation_actuelle := ""
 ## Vrai pour un modèle Quaternius modulaire (os « Hips »), faux pour KayKit.
 var modulaire := false
+## Vrai pour un personnage du Pirate Kit Quaternius.
+var kit_pirate := false
+var _lueur: Tween
+var _matiere_lueur: StandardMaterial3D
 static var _cache: Dictionary = {}
 
 
@@ -86,6 +94,7 @@ func charger(scene: PackedScene) -> void:
 	add_child(modele)
 	animations = modele.find_child("AnimationPlayer", true, false)
 	squelette = modele.find_child("Skeleton3D", true, false)
+	kit_pirate = scene.resource_path.contains("pirate-kit/Characters_")
 	modulaire = squelette != null and squelette.find_bone("Hips") >= 0
 	if modulaire:
 		# Les modèles Quaternius sont déjà à taille humaine (1,85 m).
@@ -108,10 +117,13 @@ func charger(scene: PackedScene) -> void:
 
 func _traduire(nom: String) -> String:
 	if animations and not animations.has_animation(nom):
-		if ALIAS.has(nom):
-			return ALIAS[nom]
+		nom = ALIAS.get(nom, nom)
+		if kit_pirate:
+			nom = ALIAS_PIRATE.get(nom, nom)
+		if animations.has_animation(nom):
+			return nom
 		if nom.contains("Melee_Attack") or nom.contains("Slice") or nom.contains("Chop") or nom.contains("Stab"):
-			return "Sword_Slash"
+			return "Sword" if kit_pirate else "Sword_Slash"
 	return nom
 
 
@@ -136,6 +148,38 @@ func jouer_action(nom: String, vitesse := 1.0) -> void:
 	animations.speed_scale = vitesse
 	animations.seek(0.0, true)
 	animation_actuelle = nom
+
+
+## Remplace tout le personnage par un autre modèle.
+func changer_apparence(scene: PackedScene) -> void:
+	if modele:
+		remove_child(modele)
+		modele.queue_free()
+	animation_actuelle = ""
+	tenue = ""
+	charger(scene)
+
+
+## Le personnage devient blanc un instant (coup reçu).
+func eclairer(couleur := Color(1, 1, 1), duree := 0.16) -> void:
+	if modele == null:
+		return
+	if _matiere_lueur == null:
+		_matiere_lueur = StandardMaterial3D.new()
+		_matiere_lueur.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_matiere_lueur.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var parties := modele.find_children("*", "MeshInstance3D", true, false)
+	for m in parties:
+		m.material_overlay = _matiere_lueur
+	if _lueur:
+		_lueur.kill()
+	_matiere_lueur.albedo_color = Color(couleur, 0.75)
+	_lueur = create_tween()
+	_lueur.tween_property(_matiere_lueur, "albedo_color:a", 0.0, duree)
+	_lueur.tween_callback(func():
+		for m in parties:
+			if is_instance_valid(m):
+				m.material_overlay = null)
 
 
 func teindre(couleur: Color) -> void:
@@ -201,6 +245,8 @@ func retirer_chapeau() -> void:
 
 
 func _trier_accessoires() -> void:
+	if kit_pirate:
+		return
 	if modulaire:
 		for maillage in modele.find_children("*", "MeshInstance3D", true, false):
 			var nom := String(maillage.name)
@@ -277,7 +323,7 @@ func _teindre_buste(couleur: Color) -> void:
 
 ## Quaternius : met un objet (arme) dans la main droite ; null pour l'enlever.
 func tenir(scene: PackedScene, longueur := 0.8) -> void:
-	if not modulaire:
+	if not modulaire or squelette == null:
 		return
 	if squelette.has_node("MainDroite"):
 		var ancien := squelette.get_node("MainDroite")
@@ -290,7 +336,7 @@ func tenir(scene: PackedScene, longueur := 0.8) -> void:
 
 ## Comme tenir(), avec un objet déjà construit (ex. bâton fait en code).
 func tenir_objet(objet: Node3D, longueur := 0.8) -> void:
-	if not modulaire:
+	if not modulaire or squelette == null:
 		return
 	if squelette.has_node("MainDroite"):
 		var ancien := squelette.get_node("MainDroite")

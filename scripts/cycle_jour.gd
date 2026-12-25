@@ -10,8 +10,8 @@ const Iles = preload("res://scripts/iles.gd")
 
 ## Couleurs selon la hauteur du soleil : nuit, aube/crépuscule, plein jour.
 const CIEL := {
-	"zenith": [Color(0.012, 0.025, 0.075), Color(0.13, 0.22, 0.50), Color(0.055, 0.25, 0.68)],
-	"horizon": [Color(0.05, 0.085, 0.17), Color(0.92, 0.58, 0.42), Color(0.55, 0.78, 0.94)],
+	"zenith": [Color(0.018, 0.038, 0.11), Color(0.13, 0.22, 0.50), Color(0.055, 0.25, 0.68)],
+	"horizon": [Color(0.07, 0.125, 0.24), Color(0.92, 0.58, 0.42), Color(0.55, 0.78, 0.94)],
 	"halo": [Color(0.2, 0.3, 0.5), Color(1.0, 0.5, 0.2), Color(1.0, 0.9, 0.7)],
 	"nuage_clair": [Color(0.10, 0.13, 0.21), Color(1.0, 0.68, 0.52), Color(1.0, 1.0, 1.0)],
 	"nuage_sombre": [Color(0.03, 0.045, 0.09), Color(0.42, 0.28, 0.42), Color(0.52, 0.63, 0.78)],
@@ -120,7 +120,7 @@ func _appliquer() -> void:
 	soleil.global_basis = Basis.looking_at(-vers.normalized(), Vector3.UP if absf(vers.normalized().y) < 0.99 else Vector3.FORWARD)
 	soleil.light_color = _melange(LUMIERE, h)
 	var jour := smoothstep(-0.05, 0.16, h) * 1.45
-	var lune := smoothstep(-0.04, -0.25, h) * 0.32
+	var lune := smoothstep(-0.04, -0.25, h) * 0.75
 	soleil.light_energy = (jour + lune) * (1.0 - force * 0.35)
 	var horizon := _melange(CIEL["horizon"], h)
 	horizon = horizon.lerp(teinte * horizon.get_luminance() * 1.25, force)
@@ -128,10 +128,11 @@ func _appliquer() -> void:
 	environnement.fog_depth_end = vue
 	environnement.fog_depth_begin = vue * 0.12
 	environnement.ambient_light_color = Color(0.32, 0.42, 0.68).lerp(Color(0.75, 0.82, 0.95), 1.0 - nuit)
-	environnement.ambient_light_energy = lerpf(0.75, 0.62, nuit) + 0.55 * exp(-pow((h - 0.02) * 6.0, 2.0))
+	environnement.ambient_light_sky_contribution = lerpf(0.75, 0.15, nuit)
+	environnement.ambient_light_energy = lerpf(0.75, 1.0, nuit) + 0.55 * exp(-pow((h - 0.02) * 6.0, 2.0))
 	for lampe in lampes:
 		if is_instance_valid(lampe):
-			lampe.light_energy = 2.6 * smoothstep(0.18, -0.02, h)
+			lampe.light_energy = 4.0 * smoothstep(0.18, -0.02, h)
 			lampe.visible = lampe.light_energy > 0.01
 
 
@@ -140,7 +141,7 @@ func _allumer_les_lampadaires() -> void:
 	for lanterne in get_parent().find_children("Lanterne*", "Node3D", true, false):
 		var lampe := OmniLight3D.new()
 		lampe.light_color = Color(1.0, 0.68, 0.34)
-		lampe.omni_range = 11.0
+		lampe.omni_range = 13.0
 		lampe.omni_attenuation = 1.3
 		lampe.position.y = -0.25
 		lampe.distance_fade_enabled = true
@@ -198,6 +199,10 @@ func _changer_flocons() -> void:
 			flocons.emission_box_extents = Vector3(26, 1, 26)
 			maille.size = Vector2.ONE * 9.0
 			m.albedo_color = Color(0.75, 0.82, 0.78, 0.07)
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+			m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+			m.distance_fade_min_distance = 2.0
+			m.distance_fade_max_distance = 12.0
 			m.proximity_fade_enabled = true
 			m.proximity_fade_distance = 3.0
 			flocons.initial_velocity_min = 0.5

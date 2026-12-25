@@ -205,13 +205,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2, 1, 4)
 
 [node name="Bandit2" parent="Bandits" instance=ExtResource("3_bandit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 1, 3)
+role = "tireur"
 
 [node name="Bandit3" parent="Bandits" instance=ExtResource("3_bandit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 16, 1, 14)
 
 [node name="Chef" parent="Bandits" instance=ExtResource("3_bandit")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, -0, 0, 1.3, 7, 1, 15)
-vie_max = 120
+role = "brute"
+vie_max = 90
 vitesse = 4.0
 degats = 14
 butin = 40

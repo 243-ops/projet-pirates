@@ -66,6 +66,9 @@ const PORTEE_PAR_DEFAUT := 40.0
 
 var pilote: Node3D = null
 var vitesse := 0.0
+## Orientation de la caméra (souris), par rapport au bateau.
+var lacet := 0.0
+var tangage := 0.0
 var temps := 0.0
 var invite_actuelle := ""
 var niveau := 1
@@ -134,6 +137,11 @@ func _appliquer_niveau() -> void:
 	modele.name = "Modele"
 	add_child(modele)
 	_habiller(modele, infos)
+	# Plus le bateau est grand, plus la caméra recule et monte (on voit par-dessus les voiles).
+	var longueur: float = infos["habillage"][1]
+	pivot_camera.position.y = 2.2 + longueur * 0.28
+	$PivotCamera/SpringArm3D.spring_length = 5.0 + longueur * 1.35
+	camera.h_offset = longueur * 0.16
 	pont = modele.get_node("Pont")
 	rayon_coque = infos["rayon"]
 	# Les grands bateaux sont amarrés un peu plus loin, pour ne pas toucher la plage.
@@ -216,7 +224,8 @@ func interagir(joueur: Node3D) -> void:
 	pilote = joueur
 	vitesse = 0.0
 	remove_from_group("interactif")
-	pivot_camera.rotation.y = 0.0
+	lacet = 0.0
+	tangage = 0.0
 	joueur.embarquer(pont)
 	camera.make_current()
 	GameState.coque_change.emit(coque, coque_max, true)
@@ -237,7 +246,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var souris_capturee := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and souris_capturee:
-		pivot_camera.rotation.y -= event.relative.x * SENSIBILITE_SOURIS
+		lacet -= event.relative.x * SENSIBILITE_SOURIS
+		tangage = clampf(tangage - event.relative.y * SENSIBILITE_SOURIS, -0.5, 0.3)
 	elif event is InputEventMouseButton and event.pressed and not souris_capturee:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interagir"):
@@ -252,6 +262,10 @@ func _physics_process(delta: float) -> void:
 	temps += delta
 	var longueur: float = _infos()["habillage"][1]
 	Mer.flotter(self, longueur, longueur * 0.4, delta)
+	if pilote:
+		preload("res://scripts/sensations.gd").appliquer(camera, delta)
+		# L'horizon reste droit même quand le bateau roule.
+		pivot_camera.global_basis = Basis(Vector3.UP, global_rotation.y + lacet) * Basis(Vector3.RIGHT, tangage)
 	embruns.regler(absf(vitesse) / 12.0 if pilote else 0.0, longueur)
 	recharge_canon = maxf(recharge_canon - delta, 0.0)
 	if pilote == null:
@@ -390,9 +404,8 @@ func subir_degats(degats: int, _origine: Vector3) -> void:
 		return
 	coque = maxi(coque - degats, 0)
 	GameState.coque_change.emit(coque, coque_max, true)
-	var secousse := create_tween()
-	secousse.tween_property(self, "rotation:x", 0.08, 0.08)
-	secousse.tween_property(self, "rotation:x", 0.0, 0.25)
+	preload("res://scripts/sensations.gd").secouer(0.7)
+	rotation.x += 0.08
 	if coque <= 0:
 		_couler()
 

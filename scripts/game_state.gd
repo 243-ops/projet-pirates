@@ -8,6 +8,8 @@ extends Node
 ## est enregistré automatiquement (sous le chemin du nœud dans la scène).
 ## Pour un simple oui/non (coffre ouvert…), utiliser drapeaux : GameState.drapeaux["coffre_ouvert"] = true.
 
+## Un coup d'arme ou de pouvoir a touché (pour le compteur de coups).
+signal coup_porte(nombre: int)
 signal fruit_obtained(nom: String)
 signal message_affiche(texte: String)
 signal quete_change(texte: String)
@@ -20,6 +22,8 @@ signal bateau_pret
 signal coque_change(vie: int, vie_max: int, visible: bool)
 ## Le joueur est revenu à la plage (chute à l'eau, K.O., naufrage).
 signal joueur_reapparu
+## Combat contre un chef : nom (vide = fini), vie, vie maximale.
+signal chef_change(nom: String, vie: int, vie_max: int)
 signal partie_chargee
 ## Les choix proposés à la fin d'un dialogue (touches 1, 2, 3…).
 signal choix_affiches(choix: PackedStringArray)
@@ -43,6 +47,8 @@ signal garde_change(valeur: float, maximum: float)
 
 const FICHIER_SAUVEGARDE := "user://sauvegarde.json"
 
+## L'écran titre ne s'affiche qu'au lancement du jeu.
+var titre_vu := false
 var has_fruit := false
 var pieces_or := 0
 var bateau_debloque := false
@@ -564,6 +570,8 @@ func _creer_touches() -> void:
 	_touche(&"attaque_arme", [KEY_F])
 	_touche(&"roulade", [KEY_CTRL, KEY_V])
 	_touche(&"carte", [KEY_M])
+	_touche(&"verrouiller", [KEY_T])
+	_touche(&"aide", [KEY_F1, KEY_H])
 	if not InputMap.has_action(&"defendre"):
 		InputMap.add_action(&"defendre")
 		var clic_droit := InputEventMouseButton.new()

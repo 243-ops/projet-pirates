@@ -1,0 +1,84 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/polices/texte.ttf" id="1"]
+
+[sub_resource type="FontVariation" id="Texte"]
+base_font = ExtResource("1")
+spacing_glyph = 0
+spacing_space = 3
+
+[sub_resource type="StyleBoxFlat" id="Panneau"]
+bg_color = Color(0.07, 0.085, 0.13, 0.93)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8, 0.62, 0.3, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="Bouton"]
+content_margin_left = 18.0
+content_margin_top = 7.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(0.14, 0.17, 0.25, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8, 0.62, 0.3, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Bouton_survol"]
+content_margin_left = 18.0
+content_margin_top = 7.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(0.62, 0.2, 0.15, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.82, 0.45, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Barre_fond"]
+bg_color = Color(0.04, 0.05, 0.08, 0.75)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="Barre_plein"]
+bg_color = Color(0.85, 0.66, 0.3, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[resource]
+default_font = SubResource("Texte")
+default_font_size = 18
+Button/colors/font_color = Color(0.96, 0.92, 0.84, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/font_sizes/font_size = 19
+Button/styles/normal = SubResource("Bouton")
+Button/styles/hover = SubResource("Bouton_survol")
+Button/styles/pressed = SubResource("Bouton_survol")
+Button/styles/focus = SubResource("Bouton_survol")
+PanelContainer/styles/panel = SubResource("Panneau")
+Panel/styles/panel = SubResource("Panneau")
+ProgressBar/styles/background = SubResource("Barre_fond")
+ProgressBar/styles/fill = SubResource("Barre_plein")

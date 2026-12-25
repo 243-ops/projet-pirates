@@ -7,11 +7,13 @@ const COULEUR := Color(1, 1, 1, 0.85)
 const COULEUR_CIBLE := Color(1, 0.3, 0.25, 0.95)
 
 var sur_une_cible := false
+var verrou: Node3D
 
 
 func _process(_delta: float) -> void:
 	var joueur := get_tree().get_first_node_in_group("joueur")
-	visible = joueur != null and GameState.has_fruit and not joueur.en_bateau \
+	verrou = joueur.verrou if joueur and is_instance_valid(joueur.verrou) else null
+	visible = joueur != null and (GameState.has_fruit or verrou != null) and not joueur.en_bateau \
 		and not joueur.mort and not GameState.en_dialogue
 	if visible:
 		var cible = joueur.viser()["cible"]
@@ -21,6 +23,11 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var centre := size / 2.0
+	var camera := get_viewport().get_camera_3d()
+	if verrou and camera and not camera.is_position_behind(verrou.global_position):
+		centre = camera.unproject_position(verrou.global_position + Vector3.UP * verrou.corps.scale.y) - global_position
+		for i in 4:
+			draw_arc(centre, 24.0, TAU * i / 4.0 + 0.25 + Time.get_ticks_msec() * 0.001, TAU * i / 4.0 + 1.1 + Time.get_ticks_msec() * 0.001, 10, Color(1, 0.75, 0.3), 3.0)
 	var couleur := COULEUR_CIBLE if sur_une_cible else COULEUR
 	var ecart := 5.0 if sur_une_cible else 7.0
 	var ombre := Color(0, 0, 0, 0.5)

@@ -21,6 +21,7 @@ var hasard := RandomNumberGenerator.new()
 var sols_decor := PackedStringArray(["Plage", "Colline"])
 
 
+const Chef = preload("res://scenes/ennemis/chef.gd")
 const Plage = preload("res://scripts/plage.gd")
 const Herbe = preload("res://scripts/herbe.gd")
 
@@ -184,6 +185,16 @@ func _particules(position_locale: Vector3, nombre: int, boite: Vector3, couleur:
 	rond.fill_from = Vector2(0.5, 0.5)
 	rond.fill_to = Vector2(1.0, 0.5)
 	m.albedo_texture = rond
+	if taille > 2.0:
+		# Fumée et brume : éclairées par le soleil ou la lune, et sans coupure nette contre le sol.
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		m.emission_enabled = false
+		m.proximity_fade_enabled = true
+		m.proximity_fade_distance = 3.0
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		m.distance_fade_min_distance = 2.0
+		m.distance_fade_max_distance = 12.0
+		m.albedo_texture = preload("res://scripts/cycle_jour.gd")._rond_doux()
 	carre.material = m
 	p.mesh = carre
 	var fondu := Gradient.new()
@@ -348,7 +359,6 @@ func _marais() -> void:
 
 
 func _volcan() -> void:
-	var roche := _matiere("res://assets/materiaux/roche.tres", Color(0.38, 0.33, 0.32))
 	_plage(_matiere("res://assets/materiaux/sable.tres", Color(0.42, 0.38, 0.36)))
 	# Le cône du volcan, avec son cratère.
 	var cone := CSGPolygon3D.new()
@@ -360,7 +370,12 @@ func _volcan() -> void:
 	cone.spin_degrees = 360.0
 	cone.spin_sides = 40
 	cone.position = Vector3(4, 0, -4)
-	cone.material = roche
+	var coulees := ShaderMaterial.new()
+	coulees.shader = preload("res://scenes/world/volcan.gdshader")
+	coulees.set_shader_parameter("couleur", load("res://assets/polyhaven/textures/roche_couleur.jpg"))
+	coulees.set_shader_parameter("relief", load("res://assets/polyhaven/textures/roche_normale.jpg"))
+	coulees.set_shader_parameter("bruit", load("res://assets/textures/ecume.png"))
+	cone.material = coulees
 	add_child(cone)
 	var lave := CSGCylinder3D.new()
 	lave.radius = 6.5
@@ -369,6 +384,9 @@ func _volcan() -> void:
 	lave.material = _unie(Color(1.0, 0.35, 0.05), 6.0)
 	add_child(lave)
 	_lumiere(Vector3(4, 26, -4), Color(1.0, 0.45, 0.15), 6.0, 60.0)
+	for i in 5:
+		var a := TAU * i / 5.0
+		_lumiere(Vector3(4 + cos(a) * 24.0, 6.5, -4 + sin(a) * 24.0), Color(1.0, 0.4, 0.12), 3.0, 18.0)
 	_particules(Vector3(4, 30, -4), 40, Vector3(4, 2, 4), Color(0.3, 0.28, 0.27, 0.5), 8.0,
 		Vector3(0.6, 3.0, 0), 10.0)
 	_particules(Vector3(4, 22, -4), 30, Vector3(5, 1, 5), Color(1.0, 0.6, 0.2, 1.0), 0.3,
@@ -380,8 +398,11 @@ func _volcan() -> void:
 
 
 func _glacier() -> void:
-	var neige := _unie(Color(0.93, 0.96, 1.0))
-	neige.roughness = 0.55
+	# Neige : la texture du sable, très claire et bleutée (relief et ombres douces).
+	var neige := _matiere("res://assets/materiaux/sable.tres", Color(0.66, 0.78, 0.98))
+	neige.set_shader_parameter("eclat", 2.0)
+	neige.set_shader_parameter("force_relief", 0.5)
+	neige.set_shader_parameter("blancheur", 0.85)
 	_plage(neige)
 	_colline("Colline", Vector3(5, -22, -5), 30.0, neige)
 	# Crocs de glace bleue.
@@ -459,6 +480,30 @@ func _bandits() -> void:
 		b.armure = clampf(0.1 * (n - 2), 0.0, 0.4)
 		b.butin = 8 * n
 		b.vitesse = 4.3 + 0.2 * n
+		# Un groupe varié : bretteurs, une brute, un tireur… (squelettes au Cimetière des Coques).
+		b.role = ["bretteur", "tireur", "brute", "bretteur", "tireur"][(i + n) % 5]
+		if fiche["theme"] == "epaves":
+			b.apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % ["Characters_Skeleton", "Characters_Skeleton_Headless"][i % 2])
 		var a: float = TAU * i / maxf(1.0, fiche["bandits"]) + 0.5
 		b.position = Vector3(cos(a) * rayon * 0.7, 8.0, sin(a) * rayon * 0.7)
 		add_child(b)
+	_chef(n)
+
+
+## Le chef de l'île (scenes/ennemis/chef.gd), sauf s'il est déjà vaincu.
+func _chef(n: int) -> void:
+	await get_tree().process_frame  # la sauvegarde est rechargée après la construction des îles
+	await get_tree().process_frame
+	if not Chef.CHEFS.has(id) or GameState.drapeaux.get("chef_" + id, false):
+		return
+	var c := BANDIT.instantiate()
+	c.set_script(Chef)
+	c.id = id
+	c.vie_max = 160 + 90 * n
+	c.degats = 8 + 3 * n
+	c.butin = 60 * n
+	c.vitesse = 4.6
+	# Il attend du côté de l'île tourné vers le centre du monde (là où l'on accoste d'habitude).
+	var vers := -global_position.normalized() * rayon * 0.45
+	c.position = Vector3(vers.x, 10.0, vers.z)
+	add_child(c)

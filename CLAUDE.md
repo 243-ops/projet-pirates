@@ -118,7 +118,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   visitées (`drapeaux["visite_<id>"]`, message + XP).
 - Palais royal (`palais.tscn`, (-28, 1, -38)) : la reine Ysaline (`reine.gd`) vend un autre fruit 1500 or.
 
-- Visuels : ciel HDRI et textures PBR de Poly Haven (`assets/polyhaven/`, `outils/telecharger_polyhaven.py`),
+- Visuels : textures PBR de Poly Haven (`assets/polyhaven/`, `outils/telecharger_polyhaven.py`),
   matériaux partagés triplanaires `assets/materiaux/{sable,herbe,bois,roche}.tres`. Modèles importés via
   `scripts/modele_importe.gd` (`scene`, `longueur`, `fond`, `rotation_degres`, `collision`, `remplace` = nœuds CSG à cacher).
   Blender (portable, non versionné) allège un modèle : `blender -b -P outils/optimiser_modele.py -- entree.gltf sortie.glb 0.1 512`.
@@ -129,9 +129,27 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Bâtiments : `scripts/batisseur.gd` habille `maison.gd` et `boutique.gd` (export `modulaire`) avec le Medieval
   Village MegaKit (murs 2 m, porte au milieu de +Z, toit `Roof_RoundTiles_LxP`, pignons) ; les CSG cachés gardent les collisions.
   Bateaux : `barque.gd` `NIVEAUX[n]["habillage"]` = [modèle, longueur, rotation, fond] (barque Quaternius Ship_Small,
-  sloop/brick/frégate Kenney ship-pirate-*) ; navire bandit = Quaternius Ship_Large. Éclairage : SSAO, glow, brume légère. Palais : `tours = true` (`Batisseur.tour`). Accessoires : nœud `Decor` de main.tscn.
-  Plages = `CSGPolygon3D` en rotation (pente douce sous l’eau) ; pavés `assets/materiaux/paves.tres` (rue, places).
+  sloop/brick/frégate Kenney ship-pirate-*) ; navires bandits = Kenney ship-pirate-* et ship-ghost (`MODELES` de `flotte_bandits.gd`). Éclairage : SSAO, glow, brume légère. Palais : `tours = true` (`Batisseur.tour`). Accessoires : nœud `Decor` de main.tscn.
+  Plages = `scripts/plage.gd` (côte découpée : `criques`, `cotes_droites` près du port, pente sous l’eau); pavés `assets/materiaux/paves.tres` (rue, places).
   Kenney (403 aux robots) et Quaternius (Google Drive) : Momo envoie les packs en ZIP complets, Claude les décompresse dans `assets/kenney/<pack>/` ou `assets/quaternius/<pack>/`.
+
+- Mer : `scripts/mer.gd` (`VAGUES`, `hauteur()`, `flotter()` pour les bateaux, `laisser_trace()` = sillage) et
+  `scenes/world/ocean.gdshader` utilisent les mêmes formules : changer les deux ensemble. `scenes/world/ocean.gd` = nappe
+  qui suit la caméra. Textures faites par `outils/generer_textures.py`.
+- Ciel `scenes/world/ciel.gdshader` + `scripts/cycle_jour.gd` (nœud CycleJour) : heure (sauvegardée), soleil/lune, lampadaires,
+  climat de chaque mer (`CLIMATS` : brume, cendre, neige, pluie). Une journée = 24 min.
+- Sols `scenes/world/sol.gdshader` (sable.tres, sable_vert.tres, herbe.tres) et brins d'herbe `scripts/herbe.gd` (MultiMesh) :
+  `verdure()` est la même formule dans les deux. Volcan : `volcan.gdshader`.
+- Graphismes Légers/Moyens/Élevés : `scripts/qualite.gd` (écran titre et menu pause, `user://reglages.cfg`).
+- Ressenti : `scripts/sensations.gd` (`secouer`, `arret`, `chiffre`, `zone` = avertissement rouge au sol) et `scripts/effets.gd`
+  (`bouffee`, `explosion`, `canon`, `taillade`, `onde`…).
+- Combat : F = 3 coups (`COUPS` dans player.gd, le 3e est circulaire), roulade au bon moment = esquive parfaite (ralenti +
+  contre-attaque), T ou molette = suivre un ennemi. Bandits : `role` bretteur / brute / tireur, `apparence` (squelettes) ;
+  frapper un bretteur interrompt son attaque, pas une brute (`stable`).
+- Chefs d'île : `scenes/ennemis/chef.gd` (`CHEFS`, 3 attaques, 2 phases, drapeau `chef_<id>`, signal `chef_change` pour la barre).
+  Monstre marin `scenes/ennemis/pieuvre.gd` en (-255, 0, -45). Butin flottant et requins : `scripts/vie_marine.gd`.
+- Interface : thème `scenes/ui/theme_pirate.tres` (polices OFL dans `assets/polices/`), barre d'actions `barre_actions.gd`,
+  écran titre `ecran_titre.gd` (`GameState.titre_vu = true` pour le sauter dans un test), H ou F1 = commandes.
 
 - Roulade pour tous (Ctrl ou V, 20 de garde, intouchable 0,35 s) : `player.gd` `roulade()`.
 
@@ -151,6 +169,9 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 - Modèles 3D : uniquement CC0 (KayKit, Kenney, Quaternius, Poly Haven) dans `assets/`, avec leur licence.
 
 ## Tester sans écran
+
+`tests/test_combat.gd` et `tests/test_naval.gd` (28 et 11 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash
 godot --headless --path . --import            # importer les assets

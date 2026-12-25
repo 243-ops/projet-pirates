@@ -66,10 +66,10 @@ float ecume_sillage(vec2 p, float motif) {
 		float f = mix(sillage[i].w, sillage[i + 1].w, t) * exp(-age * 0.35);
 		float large = 1.1 + age * 0.75;
 		float bords = exp(-pow((d - large) * 1.6, 2.0));
-		float milieu = (1.0 - smoothstep(0.0, large, d)) * exp(-age * 0.7);
-		total = max(total, f * (bords * 0.8 + milieu));
+		float milieu = (1.0 - smoothstep(0.0, large, d)) * exp(-age * 0.8) * 0.55;
+		total = max(total, f * (bords * 0.6 + milieu));
 	}
-	return total * smoothstep(0.15, 0.62, motif + total * 0.35);
+	return total * smoothstep(0.42, 0.78, motif + total * 0.28);
 }
 
 float distance_scene(vec2 uv, mat4 inverse_projection) {

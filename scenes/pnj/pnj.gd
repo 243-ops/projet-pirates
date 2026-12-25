@@ -52,7 +52,7 @@ func _ready() -> void:
 	etiquette.no_depth_test = true
 	etiquette.position.y = hauteur_nom
 	# Les noms s'effacent de loin, pour ne pas encombrer l'écran.
-	etiquette.visibility_range_end = 22.0
+	etiquette.visibility_range_end = 15.0
 	etiquette.visibility_range_end_margin = 4.0
 	etiquette.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(etiquette)

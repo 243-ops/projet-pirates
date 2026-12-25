@@ -4,8 +4,8 @@
 *.tmp
 
 # Scripts de test temporaires
-_test.gd
-_test.gd.uid
+_test*.gd
+_test*.gd.uid
 _apercu.gd
 _apercu.gd.uid
 _apercu2.gd
