@@ -11,8 +11,14 @@ const PARTIES_PAR_NIVEAU := {
 	"jambes": ["Beach", "Casual_2", "Farmer", "Adventurer", "Adventurer", "King"],
 	"pieds": ["Beach", "Beach", "Farmer", "Adventurer", "King", "King"],
 }
+## Même chose pour la silhouette féminine.
+const PARTIES_FEMMES := {
+	"torse": ["Casual", "Soldier", "Adventurer", "Adventurer", "Medieval", "Medieval"],
+	"jambes": ["Punk", "Casual", "Worker", "Soldier", "Medieval", "Medieval"],
+	"pieds": ["Formal", "Casual", "Worker", "Witch", "Medieval", "Medieval"],
+}
 const PARTIE_DU_CORPS := {"torse": "Body", "jambes": "Legs", "pieds": "Feet"}
-const DOSSIER := "res://assets/quaternius/hommes-modulaires/"
+const DOSSIER := "res://assets/quaternius/%s-modulaires/"
 const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
 ## Armes du pack pirate par niveau (0 et 1 : bâton et gourdin faits en code).
 const ARMES := ["", "", "Weapon_Dagger", "Weapon_Cutlass", "Weapon_Sword_1", "Weapon_Sword_2"]
@@ -26,18 +32,19 @@ const COULEURS := {
 
 
 ## e : emplacement → id d'objet (GameState.equipes). objets : script objets.gd.
-static func appliquer(perso: Node3D, e: Dictionary, objets) -> void:
+static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "hommes") -> void:
 	var sq: Skeleton3D = perso.squelette
 	for enfant in sq.get_children():
 		if String(enfant.name).begins_with("Habit_"):
 			sq.remove_child(enfant)
 			enfant.queue_free()
 	perso.retirer_chapeau()
+	var parties: Dictionary = PARTIES_FEMMES if silhouette == "femmes" else PARTIES_PAR_NIVEAU
 	for emplacement in ["torse", "jambes", "pieds"]:
 		var infos: Dictionary = objets.infos(e.get(emplacement, ""))
 		var n: int = clampi(infos.get("niveau", 0), 0, 5)
 		var partie: String = PARTIE_DU_CORPS[emplacement]
-		perso.porter(partie, load(DOSSIER + PARTIES_PAR_NIVEAU[emplacement][n] + ".gltf"))
+		perso.porter(partie, load(DOSSIER % silhouette + parties[emplacement][n] + ".gltf"))
 		var couleur: Color = infos.get("couleur", Color(0.85, 0.75, 0.65))
 		if emplacement == "torse":
 			perso.teindre(couleur)

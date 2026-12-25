@@ -202,6 +202,7 @@ func _placer_equipage() -> void:
 		# Les marins regardent vers l'avant du bateau.
 		marin.rotation.y = PI
 		places[i].add_child(marin)
+		preload("res://scripts/apparence.gd").peupler(marin, preload("res://scripts/peuples.gd").HABITANTS.get(infos["nom"], ""), String(infos["nom"]).hash())
 
 
 func donnees_sauvegarde() -> Dictionary:

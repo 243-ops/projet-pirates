@@ -40,6 +40,7 @@ signal technique_change(texte: String)
 signal inventaire_change
 ## La tenue portée a changé.
 signal tenue_change
+signal apparence_change
 ## Une compétence a gagné de l'expérience.
 signal competence_change
 ## L'énergie de garde (défense du clic droit) a changé.
@@ -49,6 +50,10 @@ const FICHIER_SAUVEGARDE := "user://sauvegarde.json"
 
 ## L'écran titre ne s'affiche qu'au lancement du jeu.
 var titre_vu := false
+## Apparence du pirate (voir scripts/apparence.gd) ; vide = apparence par défaut.
+var apparence: Dictionary = {}
+## Vrai après « Nouvelle partie » : l'écran de création s'ouvre au rechargement.
+var creation_a_faire := false
 var has_fruit := false
 var pieces_or := 0
 var bateau_debloque := false
@@ -218,7 +223,7 @@ func xp_suivant() -> int:
 func gagner_xp(quantite: int) -> void:
 	if niveau >= NIVEAU_MAX:
 		return
-	experience += quantite
+	experience += int(ceil(quantite * (1.0 + stat("xp"))))
 	while experience >= xp_suivant() and niveau < NIVEAU_MAX:
 		experience -= xp_suivant()
 		niveau += 1
@@ -321,9 +326,14 @@ func stat(nom: String) -> float:
 	var total := 0.0
 	for emplacement in equipes:
 		total += float(Objets.infos(equipes[emplacement]).get("stats", {}).get(nom, 0.0))
+	total += float(preload("res://scripts/peuples.gd").infos(apparence.get("peuple", "")).get("stats", {}).get(nom, 0.0))
 	if nom == "garde":
 		total += 10.0 * (niveau_competence("defense") - 1)
 	return total
+
+
+func nom_pirate() -> String:
+	return apparence.get("nom", "Pirate")
 
 
 ## Part des dégâts reçus arrêtée par la tenue (0 à 0,75).
@@ -398,6 +408,7 @@ func sauvegarder(discret := false) -> void:
 		"possedes": possedes,
 		"equipes": equipes,
 		"competences": competences,
+		"apparence": apparence,
 		"missions": missions,
 		"drapeaux": drapeaux,
 		"noeuds": noeuds,
@@ -435,6 +446,7 @@ func charger() -> bool:
 	possedes = donnees.get("possedes", possedes)
 	equipes = donnees.get("equipes", equipes)
 	competences = donnees.get("competences", {})
+	apparence = preload("res://scripts/apparence.gd").completer(donnees.get("apparence", {}))
 	# Anciennes sauvegardes : les achats de la forge deviennent des tenues.
 	var anciens := {"equip_bottes": "pieds_2", "equip_veste": "torse_2", "equip_gants": "mains_2"}
 	for ancien in anciens:
@@ -480,6 +492,8 @@ func nouvelle_partie() -> void:
 	niveau = 1
 	experience = 0
 	xp_equipage = {}
+	apparence = {}
+	creation_a_faire = true
 	_tenue_de_depart()
 	a_un_objectif = false
 	en_dialogue = false

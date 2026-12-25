@@ -37,7 +37,7 @@ func _initialize():
 	for c in get_nodes_in_group("ennemi").filter(func(x): return x.get("renforts") != null):
 		for b in get_nodes_in_group("ennemi"):
 			if b != c and b.global_position.distance_to(c.global_position) < 60.0: b.queue_free()
-		j.global_position = c.global_position + Vector3(6, 1.0, 0); j.velocity = Vector3.ZERO; j.vie = 100
+		j.global_position = c.global_position + Vector3(6, 1.0, 0); j.velocity = Vector3.ZERO; j.vie = 900  # assez pour ne pas mourir et réapparaître pendant la mesure
 		c.set_physics_process(false); await t(0.2)
 		var avant: int = j.vie; c.phase = 2; c._attaque += 1
 		c._signature(j, c._attaque); await t(3.4)

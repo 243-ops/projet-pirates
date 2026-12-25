@@ -55,22 +55,30 @@ func _creer_archipel() -> void:
 func _demarrer() -> void:
 	Qualite.appliquer(self)
 	var reprise: bool = GameState.charger()
+	var creer := GameState.creation_a_faire
+	GameState.creation_a_faire = false
 	if not GameState.titre_vu:
 		GameState.titre_vu = true
-		await _ecran_titre()
+		creer = not reprise
+		await _ecran_titre(EcranTitre.new())
+	if creer:
+		var creation := preload("res://scenes/ui/creation_personnage.gd").new()
+		creation.joueur = get_tree().get_first_node_in_group("joueur")
+		await _ecran_titre(creation)
 	if reprise:
-		GameState.afficher_message("Partie reprise. Bon retour, pirate !")
+		GameState.afficher_message("Partie reprise. Bon retour, %s !" % GameState.nom_pirate())
 	else:
-		GameState.afficher_message("Bienvenue, pirate ! Un fruit étrange brille au sommet de la colline…")
+		GameState.afficher_message("Bienvenue, %s ! Un fruit étrange brille au sommet de la colline…" % GameState.nom_pirate())
 		var fruit := get_node_or_null("FruitMystere") as Node3D
 		if fruit:
 			GameState.definir_objectif(fruit.global_position)
+		if creer:
+			GameState.sauvegarder(true)
 
 
-## Le jeu attend derrière l'écran titre : pirate immobile, interface et menu pause cachés.
-func _ecran_titre() -> void:
+## Le jeu attend derrière l'écran titre ou la création du personnage : pirate immobile, interface et menu pause cachés.
+func _ecran_titre(titre: CanvasLayer) -> void:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	var titre := EcranTitre.new()
 	var en_attente: Array[Node] = [joueur, $HUD, get_node_or_null("MenuPause"), get_node_or_null("Carte")]
 	for n in en_attente:
 		if n:

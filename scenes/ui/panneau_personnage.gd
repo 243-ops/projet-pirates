@@ -36,6 +36,7 @@ func _ready() -> void:
 	lignes.add_child(haut)
 	var titre := Label.new()
 	titre.text = "Personnage"
+	visibility_changed.connect(func(): titre.text = "%s · %s" % [GameState.nom_pirate(), preload("res://scripts/peuples.gd").infos(GameState.apparence.get("peuple", ""))["nom"]])
 	titre.add_theme_font_size_override("font_size", 24)
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	haut.add_child(titre)

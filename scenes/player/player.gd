@@ -119,6 +119,7 @@ func _ready() -> void:
 	bras.add_excluded_object(get_rid())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	GameState.tenue_change.connect(_appliquer_tenue)
+	GameState.apparence_change.connect(_appliquer_tenue)
 	_appliquer_tenue.call_deferred()
 	_creer_bouclier()
 	_boule_charge = _creer_aura(0.5)
@@ -152,12 +153,12 @@ func soigner_de(montant: int) -> void:
 
 ## Personnage Quaternius : chaque objet équipé se voit (voir scripts/habillage.gd).
 func _appliquer_tenue_modulaire(e: Dictionary) -> void:
-	Habillage.appliquer(modele, e, Objets)
+	Apparence.appliquer(modele, GameState.apparence, e, Objets)
 	modele._trier_accessoires()
 	GameState.vie_change.emit(vie, vie_max())
 
 
-const Habillage := preload("res://scripts/habillage.gd")
+const Apparence := preload("res://scripts/apparence.gd")
 
 
 ## La tenue se voit : couleur du haut, chapeau, cape, arme à la main.

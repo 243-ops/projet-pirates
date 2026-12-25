@@ -177,6 +177,13 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Réglages du joueur : `scripts/reglages.gd` (sensibilité, volumes, plein écran, secousses…) + `scenes/ui/panneau_reglages.gd`
   (écran titre et pause). Manette : `GameState._creer_manette()`.
 
+- Création du pirate (nouvelle partie) : `scenes/ui/creation_personnage.gd` (Peuple / Visage / Allure, nom, hasard ; le vrai joueur pose
+  sur la plage). `GameState.apparence` (dictionnaire sauvegardé), `nom_pirate()`, signal `apparence_change`, `creation_a_faire`.
+  `scripts/apparence.gd` : `TETES`, `MARQUES`, `appliquer()` (joueur, après chaque tenue), `peupler(perso, peuple, graine)` (habitants,
+  bandits), signes des peuples construits en code (`_traits_*`), pupilles. `scripts/peuples.gd` : 7 peuples originaux (Alizéens,
+  Lanternois, Cendreux, Givrins, Mycéliens, Corallins, Aigrettes) avec avantage (`stats`), `HABITANTS` (nom → peuple), `BANDITS` (par thème).
+  Silhouette féminine : `Habillage.PARTIES_FEMMES`.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
@@ -194,7 +201,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd` et `test_nage.gd` (28, 11, 30, 22 et 19 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd` et `test_apparence.gd` (28, 11, 30, 22, 19 et 21 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

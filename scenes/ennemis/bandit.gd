@@ -16,6 +16,8 @@ const PieceOr = preload("res://scripts/piece_or.gd")
 @export_enum("bretteur", "brute", "tireur") var role := "bretteur"
 ## Autre apparence (ex. squelettes du Cimetière des Coques), vide = bandit.
 @export var apparence: PackedScene
+## Peuple du bandit (voir scripts/peuples.gd), vide = Alizéen.
+@export var peuple := ""
 @export var vie_max := 50
 @export var vitesse := 4.5
 @export var degats := 8
@@ -67,6 +69,8 @@ func _ready() -> void:
 	add_to_group("ennemi")
 	if apparence:
 		modele.changer_apparence(apparence)
+	elif peuple != "":
+		preload("res://scripts/apparence.gd").peupler(modele, peuple, str(get_path()).hash())
 	_appliquer_role()
 	vie = vie_max
 	point_de_depart = global_position

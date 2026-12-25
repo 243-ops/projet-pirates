@@ -524,6 +524,8 @@ func _bandits() -> void:
 		b.vitesse = 4.3 + 0.2 * n
 		# Un groupe varié : bretteurs, une brute, un tireur… (squelettes au Cimetière des Coques).
 		b.role = ["bretteur", "tireur", "brute", "bretteur", "tireur"][(i + n) % 5]
+		if i % 3 != 2:
+			b.peuple = preload("res://scripts/peuples.gd").BANDITS.get(fiche["theme"], "")
 		if fiche["theme"] == "epaves":
 			b.apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % ["Characters_Skeleton", "Characters_Skeleton_Headless"][i % 2])
 		var a: float = TAU * i / maxf(1.0, fiche["bandits"]) + 0.5

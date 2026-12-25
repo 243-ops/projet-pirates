@@ -5,6 +5,8 @@ extends StaticBody3D
 ## sur le signal « va_parler » et remplir « lignes » (et « choix ») juste avant.
 ## Avec des choix, la réponse est dans GameState.dernier_choix quand « dialogue_termine » arrive.
 
+const Peuples := preload("res://scripts/peuples.gd")
+
 signal va_parler(pnj: Node3D)
 signal dialogue_termine(pnj: Node3D)
 
@@ -24,6 +26,8 @@ signal dialogue_termine(pnj: Node3D)
 @export var teinte := Color.WHITE
 ## Tenue Quaternius « hommes/Farmer » ou « femmes/Medieval,Adventurer » (vide = automatique).
 @export var tenue := ""
+## Peuple (voir scripts/peuples.gd) ; vide = d'après le nom, sinon Alizéen.
+@export var peuple := ""
 @export var chapeau_de_pirate := false
 
 var interlocuteur: Node3D = null
@@ -41,6 +45,9 @@ func _ready() -> void:
 	modele.teinte = teinte
 	modele.tenue = tenue
 	modele.charger(modele_3d)
+	var origine: String = peuple if peuple != "" else Peuples.HABITANTS.get(nom, "")
+	if origine != "":
+		preload("res://scripts/apparence.gd").peupler(modele, origine, nom.hash())
 	if chapeau_de_pirate:
 		modele.ajouter_chapeau()
 	var etiquette := Label3D.new()
