@@ -53,8 +53,6 @@ func _ready() -> void:
 	for k in 4:
 		_boite(self, Vector3(0.42, 0.055, 0.3), Vector3(2.4, 0.68 + 0.058 * k, -1.2), tissu if k % 2 else _matiere(Color(0.35, 0.5, 0.62), 0.95), Vector3(0, 4.0 * k - 6.0, 0))
 	_boite(self, Vector3(0.6, 0.6, 0.45), Vector3(2.4, 0.36, -1.2), BOIS)
-	var tapis := Tourneur.objet(self, [Vector2(0, 0.012), Vector2(1.18, 0.012), Vector2(1.22, 0.0)], _matiere(Color(0.24, 0.3, 0.42), 1.0), Vector3(0, 0.062, -0.6), 32)
-	tapis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for k in 14:
 		var meche := _boite(self, Vector3(0.1, 0.008, 0.02), Vector3(g.randf_range(-0.9, 0.9), 0.08, g.randf_range(-1.4, 0.2)), _matiere([Color(0.3, 0.17, 0.09), Color(0.75, 0.55, 0.25), Color(0.12, 0.1, 0.1)][k % 3], 0.6))
 		meche.rotation.y = g.randf() * TAU

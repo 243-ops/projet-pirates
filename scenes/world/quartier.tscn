@@ -72,6 +72,7 @@ material = ExtResource("mat_paves")
 [node name="Taverne" type="Node3D" parent="."]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -10, 0, 7)
 script = ExtResource("1_boutique")
+ambiance = "taverne"
 enseigne = "Taverne du Hareng Joyeux"
 largeur = 11.0
 profondeur = 8.0
@@ -90,28 +91,28 @@ size = Vector3(5, 2.2, 0.4)
 material = ExtResource("mat_bois")
 
 [node name="Bouteille1" type="CSGCylinder3D" parent="Taverne"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 1.35, -3.55)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 1.57, -3.55)
 radius = 0.12
 height = 0.45
 sides = 8
 material = SubResource("Matiere_fioles")
 
 [node name="Bouteille2" type="CSGCylinder3D" parent="Taverne"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.35, -3.55)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.57, -3.55)
 radius = 0.12
 height = 0.45
 sides = 8
 material = SubResource("Matiere_fioles")
 
 [node name="Bouteille3" type="CSGCylinder3D" parent="Taverne"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.35, -3.55)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.57, -3.55)
 radius = 0.12
 height = 0.45
 sides = 8
 material = SubResource("Matiere_fioles")
 
 [node name="Bouteille4" type="CSGCylinder3D" parent="Taverne"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 1.35, -3.55)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 1.57, -3.55)
 radius = 0.12
 height = 0.45
 sides = 8
@@ -217,6 +218,7 @@ teinte = Color(1, 0.75, 0.8, 1)
 [node name="Forge" type="Node3D" parent="."]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 7, 0, 7)
 script = ExtResource("1_boutique")
+ambiance = "forge"
 enseigne = "Forge de Brutus"
 largeur = 9.0
 profondeur = 7.0
@@ -254,17 +256,17 @@ size = Vector3(3, 0.9, 0.8)
 material = ExtResource("mat_bois")
 
 [node name="Lame1" type="CSGBox3D" parent="Forge"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.6, -3.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.6, -3.05)
 size = Vector3(0.1, 1.2, 0.05)
 material = SubResource("Matiere_fer")
 
 [node name="Lame2" type="CSGBox3D" parent="Forge"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.6, -3.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.6, -3.05)
 size = Vector3(0.1, 1.2, 0.05)
 material = SubResource("Matiere_fer")
 
 [node name="Lame3" type="CSGBox3D" parent="Forge"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 1.6, -3.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 1.6, -3.05)
 size = Vector3(0.1, 1.2, 0.05)
 material = SubResource("Matiere_fer")
 
@@ -284,6 +286,7 @@ teinte = Color(0.9, 0.75, 0.6, 1)
 [node name="Herboristerie" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -9)
 script = ExtResource("1_boutique")
+ambiance = "herboristerie"
 enseigne = "Herboristerie"
 largeur = 8.0
 profondeur = 7.0
@@ -303,32 +306,32 @@ size = Vector3(6, 2.4, 0.4)
 material = ExtResource("mat_bois")
 
 [node name="Pot1" type="CSGSphere3D" parent="Herboristerie"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 1.05, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.88, -3)
 radius = 0.22
 material = SubResource("Matiere_feuilles")
 
 [node name="Pot2" type="CSGSphere3D" parent="Herboristerie"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.75, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.67, -3)
 radius = 0.22
 material = SubResource("Matiere_feuilles")
 
 [node name="Pot3" type="CSGSphere3D" parent="Herboristerie"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.05, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.88, -3)
 radius = 0.22
 material = SubResource("Matiere_feuilles")
 
 [node name="Pot4" type="CSGSphere3D" parent="Herboristerie"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.75, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.67, -3)
 radius = 0.22
 material = SubResource("Matiere_feuilles")
 
 [node name="Pot5" type="CSGSphere3D" parent="Herboristerie"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 1.05, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.88, -3)
 radius = 0.22
 material = SubResource("Matiere_feuilles")
 
 [node name="Pot6" type="CSGSphere3D" parent="Herboristerie"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.75, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.67, -3)
 radius = 0.22
 material = SubResource("Matiere_feuilles")
 
@@ -386,6 +389,7 @@ couleur_toit = Color(0.6, 0.25, 0.3, 1)
 [node name="Barbier" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -9)
 script = ExtResource("1_boutique")
+ambiance = "barbier"
 enseigne = "Au Fil du Rasoir"
 largeur = 7.0
 profondeur = 7.0

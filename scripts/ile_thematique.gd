@@ -6,6 +6,7 @@ extends "res://scripts/ile.gd"
 const Iles := preload("res://scripts/iles.gd")
 const Decor := preload("res://scripts/decor.gd")
 const Recolte := preload("res://scripts/recolte.gd")
+const Navire = preload("res://scripts/navire.gd")
 const ModeleImporte := preload("res://scripts/modele_importe.gd")
 const BANDIT := preload("res://scenes/ennemis/bandit.tscn")
 const PNJ := preload("res://scenes/pnj/pnj.tscn")
@@ -248,6 +249,21 @@ func _place(r_min: float, r_max: float, large := 1.0, pente := 0.8, y_min := 0.8
 	return Vector3.INF
 
 
+## Navire amarré, voiles au vent, avec une coque solide.
+func _navire_a_quai(genre: String, lieu: Vector3, cap: float) -> void:
+	var n: Node3D = Navire.construire(genre)
+	n.position = lieu
+	n.rotation.y = cap
+	add_child(n)
+	var infos: Dictionary = Navire.TYPES[genre]
+	var corps := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	c.shape.size = Vector3(infos["B"] * 1.8, infos["H"] * 2.0, infos["L"] * 0.9)
+	corps.add_child(c)
+	n.add_child(corps)
+
+
 func _modele(chemin: String, position_locale: Vector3, taille: float, par_hauteur := true,
 		collision := true, rotation_y := 0.0) -> Node3D:
 	var n := Node3D.new()
@@ -469,9 +485,9 @@ func _pilotis() -> void:
 	var port := Lieux._direction(id, PORT.x)
 	var large := port.rotated(PI / 2.0)
 	var cap := atan2(-port.x, -port.y)
-	for d in [[-3.6, 35.0, "ship-small.glb", 11.0], [3.4, 34.5, "ship-medium.glb", 12.5]]:
+	for d in [[-3.6, 35.0, "sloop"], [3.4, 34.5, "marchand"]]:
 		var q: Vector2 = port * d[1] + large * d[0]
-		_modele(PIRATE + d[2], Vector3(q.x, -0.5, q.y), d[3], false, true, cap)
+		_navire_a_quai(d[2], Vector3(q.x, 0.0, q.y), cap)
 	# Maisons à étages autour de la place, de toutes les tailles.
 	var toits: Array[Vector3] = []
 	var murs := [Color(0.93, 0.85, 0.68), Color(0.72, 0.82, 0.8), Color(0.9, 0.68, 0.52), Color(0.86, 0.84, 0.78), Color(0.8, 0.75, 0.55)]

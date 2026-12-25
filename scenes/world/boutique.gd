@@ -49,6 +49,13 @@ const BOIS := Color(0.42, 0.28, 0.16)
 		tours = valeur
 		_reconstruire()
 
+## Décor intérieur (scripts/interieur.gd) : taverne, forge, herboristerie, barbier, palais, ou vide.
+@export var ambiance := "":
+	set(valeur):
+		ambiance = valeur
+		_reconstruire()
+
+const Interieur := preload("res://scripts/interieur.gd")
 const Batisseur := preload("res://scripts/batisseur.gd")
 
 
@@ -115,7 +122,7 @@ func _reconstruire() -> void:
 	# Lumière chaude à l'intérieur.
 	var lumiere := OmniLight3D.new()
 	lumiere.light_color = couleur_lumiere
-	lumiere.light_energy = 1.6
+	lumiere.light_energy = 1.6 if ambiance == "" else 0.35
 	lumiere.omni_range = maxf(largeur, profondeur) * 0.9
 	lumiere.position = Vector3(0, hauteur_murs - 0.6, 0)
 	_ajouter(lumiere)
@@ -124,10 +131,13 @@ func _reconstruire() -> void:
 	if modulaire:
 		murs.visible = false
 		toit.visible = false
-		Batisseur.construire(self, largeur, profondeur, hauteur_murs, couleur_murs.get_luminance() < 0.8)
+		Batisseur.construire(self, largeur, profondeur, hauteur_murs, couleur_murs.get_luminance() < 0.8, Color.WHITE, ambiance != "" and ambiance != "forge")
 		if tours:
 			for c in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-				Batisseur.tour(self, Vector3(c.x * (largeur / 2.0 + 1.0), 0, c.y * (profondeur / 2.0 + 1.0)), 3, true)
+				Batisseur.tour(self, Vector3(c.x * (largeur / 2.0 + 1.9), 0, c.y * (profondeur / 2.0 + 1.9)), 3, true)
+	if modulaire and ambiance != "":
+		plancher.hide()
+		_ajouter(Interieur.amenager(ambiance, largeur, profondeur, hauteur_murs, self))
 
 
 func _creux(parent: Node, taille: Vector3, position_locale: Vector3) -> void:

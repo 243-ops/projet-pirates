@@ -16,35 +16,31 @@ const Equipement = preload("res://scripts/equipement.gd")
 const Effets = preload("res://scripts/effets.gd")
 const Mer = preload("res://scripts/mer.gd")
 const Embruns = preload("res://scripts/embruns.gd")
-const ModeleImporte = preload("res://scripts/modele_importe.gd")
+const Navire = preload("res://scripts/navire.gd")
 
 ## Ce qui change d'un bateau à l'autre.
 const NIVEAUX := {
 	1: {
 		"nom": "barque", "article": "la barque", "possessif": "Ta barque",
-		"modele": "res://scenes/bateaux/modeles/barque.tscn",
-		"habillage": ["res://assets/quaternius/pirate-kit/Ship_Small.gltf", 6.0, -90.0, -0.45],
+		"type": "barque", "longueur": 6.0,
 		"coque": 100, "vitesse": 12.0, "canons": 1, "delai": 1.5,
 		"rayon": 3.0, "marge": 2.0,
 	},
 	2: {
 		"nom": "sloop", "article": "le sloop", "possessif": "Ton sloop",
-		"modele": "res://scenes/bateaux/modeles/sloop.tscn",
-		"habillage": ["res://assets/kenney/pirate-kit/ship-pirate-small.glb", 10.0, 180.0, -0.9],
+		"type": "sloop", "longueur": 10.0,
 		"coque": 200, "vitesse": 14.0, "canons": 2, "delai": 1.2,
 		"rayon": 4.0, "marge": 3.0,
 	},
 	3: {
 		"nom": "brick", "article": "le brick", "possessif": "Ton brick", "prix": 900,
-		"modele": "res://scenes/bateaux/modeles/brick.tscn",
-		"habillage": ["res://assets/kenney/pirate-kit/ship-pirate-medium.glb", 13.0, 180.0, -1.0],
+		"type": "brick", "longueur": 13.0,
 		"coque": 320, "vitesse": 13.5, "canons": 3, "delai": 1.3,
 		"rayon": 5.0, "marge": 3.0, "decalage_port": 1.0,
 	},
 	4: {
 		"nom": "frégate", "article": "la frégate", "possessif": "Ta frégate", "prix": 1800,
-		"modele": "res://scenes/bateaux/modeles/fregate.tscn",
-		"habillage": ["res://assets/kenney/pirate-kit/ship-pirate-large.glb", 17.0, 180.0, -1.1],
+		"type": "fregate", "longueur": 17.0,
 		"coque": 500, "vitesse": 13.0, "canons": 4, "delai": 1.2,
 		"rayon": 6.5, "marge": 3.0, "decalage_port": 3.5,
 	},
@@ -134,12 +130,11 @@ func _appliquer_niveau() -> void:
 	var infos := _infos()
 	if modele:
 		modele.free()
-	modele = load(infos["modele"]).instantiate()
+	modele = Navire.construire(infos["type"])
 	modele.name = "Modele"
 	add_child(modele)
-	_habiller(modele, infos)
 	# Plus le bateau est grand, plus la caméra recule et monte (on voit par-dessus les voiles).
-	var longueur: float = infos["habillage"][1]
+	var longueur: float = infos["longueur"]
 	pivot_camera.position.y = 2.2 + longueur * 0.28
 	$PivotCamera/SpringArm3D.spring_length = 5.0 + longueur * 1.35
 	camera.h_offset = longueur * 0.16
@@ -267,7 +262,7 @@ func _physics_process(delta: float) -> void:
 		tangage = clampf(tangage - stick.y, -0.5, 0.3)
 	# La barque se balance doucement sur les vagues.
 	temps += delta
-	var longueur: float = _infos()["habillage"][1]
+	var longueur: float = _infos()["longueur"]
 	Mer.flotter(self, longueur, longueur * 0.4, delta)
 	if pilote:
 		preload("res://scripts/sensations.gd").appliquer(camera, delta)
@@ -285,7 +280,7 @@ func _physics_process(delta: float) -> void:
 	var vitesse_voulue := -saisie.y * (_vitesse_max() if saisie.y < 0.0 else VITESSE_RECUL)
 	vitesse = move_toward(vitesse, vitesse_voulue, ACCELERATION * delta)
 	if vitesse > 1.5:
-		Mer.laisser_trace(global_position - _avant() * float(_infos()["habillage"][1]) * 0.35, clampf(vitesse / 9.0, 0.0, 1.0))
+		Mer.laisser_trace(global_position - _avant() * float(_infos()["longueur"]) * 0.35, clampf(vitesse / 9.0, 0.0, 1.0))
 	# La caméra recule et s'ouvre avec la vitesse.
 	camera.fov = lerpf(camera.fov, 68.0 + 12.0 * clampf(vitesse / 14.0, 0.0, 1.0), 2.0 * delta)
 	# On tourne mieux quand on avance, mais on peut pivoter sur place doucement.
@@ -469,20 +464,3 @@ func _mettre_a_jour_invite() -> void:
 		invite_actuelle = texte
 		GameState.invite_change.emit(texte)
 
-
-## Remplace les formes simples du modèle par un vrai modèle 3D (Kenney, Quaternius) :
-## « habillage » = [chemin, longueur (m), rotation (degrés, proue vers -Z), hauteur du fond].
-## Les nœuds Pont et Place… restent : ils placent le joueur et l'équipage.
-func _habiller(m: Node3D, infos: Dictionary) -> void:
-	if not infos.has("habillage"):
-		return
-	var h: Array = infos["habillage"]
-	for n in m.find_children("*", "GeometryInstance3D", true, false):
-		n.visible = false
-	var habit: Node3D = ModeleImporte.new()
-	habit.name = "Habillage"
-	habit.longueur = h[1]
-	habit.rotation_degres = h[2]
-	habit.fond = h[3]
-	habit.scene = load(h[0])
-	m.add_child(habit)

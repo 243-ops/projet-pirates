@@ -10,11 +10,14 @@ const Navigation = preload("res://scripts/navigation.gd")
 const Boulet = preload("res://scripts/boulet.gd")
 const Mer = preload("res://scripts/mer.gd")
 const Embruns = preload("res://scripts/embruns.gd")
+const Navire = preload("res://scripts/navire.gd")
 const BarreDeVie3D = preload("res://scripts/barre_de_vie_3d.gd")
 
 enum Etat { PATROUILLE, CHASSE, NAUFRAGE }
 
 @export var nom_navire := "La Murène Noire"
+## Modèle construit par scripts/navire.gd : murene, pillard, corsaire, fantome.
+@export var type_navire := "murene"
 @export var vie_max := 150
 @export var vitesse_patrouille := 5.0
 ## Moins rapide que la barque (12) : on peut toujours s'enfuir.
@@ -50,11 +53,12 @@ func _ready() -> void:
 	add_to_group("navire")
 	centre_patrouille = global_position
 	global_position = centre_patrouille + Vector3(rayon_patrouille, 0, 0)
+	add_child(Navire.construire(type_navire))
 	embruns = Embruns.new()
 	add_child(embruns)
 	barre = BarreDeVie3D.new()
 	barre.largeur = 3.0
-	barre.position.y = 13.0
+	barre.position.y = 14.6
 	add_child(barre)
 	var etiquette := Label3D.new()
 	etiquette.text = nom_navire
@@ -62,7 +66,7 @@ func _ready() -> void:
 	etiquette.outline_size = 12
 	etiquette.modulate = Color(1.0, 0.6, 0.5)
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiquette.position.y = 13.8
+	etiquette.position.y = 15.4
 	add_child(etiquette)
 	if drapeau_coule != "":
 		if GameState.drapeaux.get(drapeau_coule, false):

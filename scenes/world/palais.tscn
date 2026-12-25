@@ -19,6 +19,7 @@ albedo_color = Color(0.85, 0.83, 0.78, 1)
 [node name="Palais" type="Node3D"]
 script = ExtResource("1_boutique")
 enseigne = "Palais royal"
+ambiance = "palais"
 largeur = 14.0
 profondeur = 11.0
 hauteur_murs = 5.0

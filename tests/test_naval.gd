@@ -29,7 +29,8 @@ func _initialize():
 	v("butin ramasse", gs.pieces_or > or0 or str(gs.inventaire) != inv0)
 	# canons sur un pillard Kenney
 	var n = m.get_node("NavireBandit")
-	v("murene kenney", n.get_node("Habillage").scene.resource_path.contains("kenney"))
+	var coque: MeshInstance3D = n.find_child("Habillage", true, false)
+	v("murene dessinee en code, seule dans la scene", coque != null and coque.mesh.get_surface_count() > 8 and n.get_node_or_null("ModeleNavire") == null)
 	# pieuvre
 	var p = m.get_node("Pieuvre")
 	b.vitesse = 0.0; b.global_position = p.global_position + Vector3(10, 0, 0); await t(0.3)

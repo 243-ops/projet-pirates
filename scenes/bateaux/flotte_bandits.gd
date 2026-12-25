@@ -5,12 +5,8 @@ extends Node3D
 ## Ils n'arrivent qu'une fois que le joueur a pris la mer une première fois.
 
 const NavireBandit = preload("res://scenes/bateaux/navire_bandit.tscn")
-## Navires Kenney des pillards : modèle et longueur (m).
-const MODELES := [
-	["res://assets/kenney/pirate-kit/ship-pirate-small.glb", 11.0],
-	["res://assets/kenney/pirate-kit/ship-pirate-medium.glb", 13.5],
-	["res://assets/kenney/pirate-kit/ship-ghost.glb", 13.5],
-]
+## Allures des pillards (scripts/navire.gd).
+const MODELES := ["pillard", "corsaire", "fantome"]
 const NOMS := ["Le Requin Gris", "La Sardine Rouge", "Le Crabe Noir", "La Raie Furieuse", "Le Barracuda"]
 
 @export var nombre_max := 2
@@ -71,9 +67,6 @@ func _faire_apparaitre(centre: Vector3) -> void:
 	navire.recompense_or = 60
 	navire.rayon_patrouille = rayon_patrouille
 	navire.position = centre
-	var apparence: Array = MODELES.pick_random()
-	var habit := navire.get_node("Habillage")
-	habit.longueur = apparence[1]
-	habit.scene = load(apparence[0])
+	navire.type_navire = MODELES.pick_random()
 	navire.coule.connect(func(_n): GameState.ajouter_compteur("pillards_coules"))
 	add_child(navire)

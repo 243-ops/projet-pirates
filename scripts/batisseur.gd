@@ -8,7 +8,7 @@ const KIT := "res://assets/quaternius/village-megakit/"
 const TOITS := {4: [4, 6, 8], 6: [4, 6, 8, 10, 12, 14], 8: [8, 10, 12, 14]}
 
 
-static func construire(parent: Node3D, largeur: float, profondeur: float, hauteur: float, brique: bool, teinte := Color.WHITE) -> Node3D:
+static func construire(parent: Node3D, largeur: float, profondeur: float, hauteur: float, brique: bool, teinte := Color.WHITE, fond_plein := false) -> Node3D:
 	# Largeur impaire en morceaux (4 ou 6 m → 2 ou 3 morceaux) : 6 m dès que possible pour centrer la porte.
 	var l := 6 if largeur >= 5.0 else 4
 	var p: int = TOITS[l][0]
@@ -35,8 +35,8 @@ static func construire(parent: Node3D, largeur: float, profondeur: float, hauteu
 			if devant == "Window_Wide_Round":
 				_morceau(groupe, "Window_Wide_Round1", Vector3(x, y, p / 2.0), 0.0)
 				_morceau(groupe, "WindowShutters_Wide_Round_Open", Vector3(x, y, p / 2.0), 0.0)
-			_morceau(groupe, pan + ("Window_Wide_Round" if i == porte else "Straight"), Vector3(x, y, -p / 2.0), PI)
-			if i == porte:
+			_morceau(groupe, pan + ("Window_Wide_Round" if i == porte and not fond_plein else "Straight"), Vector3(x, y, -p / 2.0), PI)
+			if i == porte and not fond_plein:
 				_morceau(groupe, "Window_Wide_Round1", Vector3(x, y, -p / 2.0), PI)
 		for j in p / 2:
 			var z := -p / 2.0 + 1.0 + 2.0 * j

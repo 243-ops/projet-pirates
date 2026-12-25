@@ -133,8 +133,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   `assets/quaternius/{pirate-kit,nature-megakit,hommes-modulaires,femmes-modulaires}` (Nature MegaKit incomplet : 36/115).
   Bâtiments : `scripts/batisseur.gd` habille `maison.gd` et `boutique.gd` (export `modulaire`) avec le Medieval
   Village MegaKit (murs 2 m, porte au milieu de +Z, toit `Roof_RoundTiles_LxP`, pignons) ; les CSG cachés gardent les collisions.
-  Bateaux : `barque.gd` `NIVEAUX[n]["habillage"]` = [modèle, longueur, rotation, fond] (barque Quaternius Ship_Small,
-  sloop/brick/frégate Kenney ship-pirate-*) ; navires bandits = Kenney ship-pirate-* et ship-ghost (`MODELES` de `flotte_bandits.gd`). Éclairage : SSAO, glow, brume légère. Palais : `tours = true` (`Batisseur.tour`). Accessoires : nœud `Decor` de main.tscn.
+  Bateaux : tous dessinés en code par `scripts/navire.gd` (`Navire.construire(type)` : joueur, bandits, navires à quai d'Escale),
+  shaders `scenes/bateaux/{bordage,voile}.gdshader`. Intérieurs : `scripts/interieur.gd` (`amenager`, table `STYLES`), choisi par
+  l'export `ambiance` de `boutique.gd` (taverne, forge, herboristerie, barbier, palais) ; shaders `scenes/world/{etoffe,marbre}.gdshader`.
+  Les deux héritent de `scripts/atelier.gd` (formes, matières, tout fondu par matière) ; les CSG cachés gardent les collisions. Éclairage : SSAO, glow, brume légère. Palais : `tours = true` (`Batisseur.tour`). Accessoires : nœud `Decor` de main.tscn.
   Plages = `scripts/plage.gd` (côte découpée : `criques`, `cotes_droites` près du port, pente sous l’eau); pavés `assets/materiaux/paves.tres` (rue, places).
   Kenney (403 aux robots) et Quaternius (Google Drive) : Momo envoie les packs en ZIP complets, Claude les décompresse dans `assets/kenney/<pack>/` ou `assets/quaternius/<pack>/`.
 
@@ -226,3 +228,13 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path .
 
 Le rendu logiciel (xvfb) tourne à ~5 images/s : prévoir de longs délais. Effacer la sauvegarde avant un test :
 `rm -f "$HOME/.local/share/godot/app_userdata/Projet Pirates (prototype)/sauvegarde.json"`.
+
+## GodotPrompter
+
+Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règles :
+
+- Les conventions de ce CLAUDE.md passent toujours avant celles du plugin : tout en français,
+  pas de `class_name`, `preload()`, effets construits en code.
+- Consulter un skill godot-prompter seulement pour créer un nouveau système, pas pour modifier un système existant.
+- La version utilisée est Godot 4.7.2, même si `project.godot` indique 4.6. Ne pas utiliser les nouveautés de Godot 4.8.
+- GDScript uniquement, jamais de C#.

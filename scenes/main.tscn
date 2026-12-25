@@ -32,7 +32,6 @@
 [ext_resource type="PackedScene" path="res://scenes/world/palais.tscn" id="21_palais"]
 [ext_resource type="Script" path="res://scenes/pnj/chantier.gd" id="22_chantier"]
 [ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
-[ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/navire_hollandais.glb" id="mi_navire"]
 [ext_resource type="PackedScene" path="res://assets/fabrique/fut.scn" id="mi_tonneau"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/canon.glb" id="mi_canon"]
 [ext_resource type="Shader" path="res://scenes/world/ciel.gdshader" id="23_ciel"]
@@ -213,15 +212,6 @@ tenue = "hommes/Farmer"
 teinte = Color(0.9, 0.8, 0.65, 1)
 parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
 
-[node name="ModeleNavire" type="Node3D" parent="NavireBandit"]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 0, 0.3)
-script = ExtResource("mi_script")
-scene = ExtResource("mi_navire")
-longueur = 13.0
-fond = -0.8
-rotation_degres = 90.0
-remplace = Array[NodePath]([NodePath("../Coque"), NodePath("../Pont"), NodePath("../MatAvant"), NodePath("../MatArriere"), NodePath("../CanonGauche"), NodePath("../CanonDroit")])
-
 [node name="Tonneau1" type="Node3D" parent="."]
 transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, -6, 1, 49)
 script = ExtResource("mi_script")
@@ -337,14 +327,14 @@ longueur = 0.9
 collision = true
 
 [node name="CaisseRue1" type="Node3D" parent="Decor"]
-transform = Transform3D(0.9397, 0, 0.3420, 0, 1, 0, -0.3420, 0, 0.9397, -31.0, 1, 34.6)
+transform = Transform3D(0.9397, 0, 0.3420, 0, 1, 0, -0.3420, 0, 0.9397, -34.7, 1, 32)
 script = ExtResource("mi_script")
 scene = ExtResource("acc2")
 longueur = 0.9
 collision = true
 
 [node name="CaisseRue2" type="Node3D" parent="Decor"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -9.5, 1, 34.4)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -9, 1, 32)
 script = ExtResource("mi_script")
 scene = ExtResource("acc0")
 longueur = 0.9
