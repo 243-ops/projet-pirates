@@ -238,3 +238,16 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
 - Consulter un skill godot-prompter seulement pour créer un nouveau système, pas pour modifier un système existant.
 - La version utilisée est Godot 4.7.2, même si `project.godot` indique 4.6. Ne pas utiliser les nouveautés de Godot 4.8.
 - GDScript uniquement, jamais de C#.
+
+## Dépôt GitHub
+
+Tout ce qui est fait sur le jeu doit figurer sur le dépôt (demande de Momo) : à la fin de chaque séance de travail,
+commit puis push, sans rien laisser seulement en local.
+
+## Skills Blender
+
+22 skills de https://github.com/arjun988/blender-skills (licence MIT) dans `.claude/skills/`, à utiliser avec ces règles :
+
+- Les conventions de ce CLAUDE.md passent toujours avant celles des skills (univers original, style réaliste stylisé,
+  licences des modèles, tout en français).
+- `.mcp.json` relie Claude Code à Blender (extension « MCP for Blender » + uv) ; il faut que Blender soit ouvert.
