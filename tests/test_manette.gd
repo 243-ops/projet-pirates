@@ -18,6 +18,9 @@ func bouton(b: int, bas: bool):
 	for i in 3: await process_frame
 	await physics_frame
 
+func hud_visible() -> bool:
+	return current_scene.get_node("HUD").visible and get_first_node_in_group("joueur").can_process()
+
 func appui(b: int):
 	await bouton(b, true)
 	await bouton(b, false)
@@ -39,9 +42,23 @@ func _initialize():
 	await process_frame
 	M = load("res://scripts/manette.gd")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://sauvegarde.json"))
-	var gs = root.get_node("GameState"); gs.titre_vu = true
+	var gs = root.get_node("GameState"); gs.titre_vu = false
 	change_scene_to_file("res://scenes/main.tscn")
-	for i in 40: await physics_frame
+	for i in 40: await process_frame
+	# Du bureau au jeu, sans clavier ni souris.
+	v("titre : bouton choisi", root.gui_get_focus_owner() != null and root.gui_get_focus_owner().text == "Prendre le large", root.gui_get_focus_owner())
+	await appui(JOY_BUTTON_A)
+	for i in 80: await process_frame
+	var creation = current_scene.find_children("*", "CanvasLayer", true, false).filter(func(n): return n.has_method("_valider"))
+	v("création ouverte", creation.size() == 1)
+	for i in 9: await appui(JOY_BUTTON_DPAD_DOWN)
+	v("le champ du nom ne retient pas la manette", root.gui_get_focus_owner() is Button, root.gui_get_focus_owner())
+	await appui(JOY_BUTTON_START)
+	for i in 80: await process_frame
+	v("Options : prendre la mer", not is_instance_valid(creation[0]) and hud_visible() and gs.a_une_sauvegarde())
+	M.active = false
+	gs.get_node("Manette")._rafraichir_textes()
+	for i in 10: await physics_frame
 	var j = get_first_node_in_group("joueur")
 	var hud = current_scene.find_children("*", "CanvasLayer", true, false).filter(func(n): return n.has_method("afficher_message"))[0]
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -52,7 +69,7 @@ func _initialize():
 	v("clavier au départ", not M.active and hud.invite.text == "E : ouvrir le coffre", hud.invite.text)
 	await axe(JOY_AXIS_LEFT_Y, -1.0)
 	v("manette repérée", M.active)
-	v("invite traduite", hud.invite.text == "Y : ouvrir le coffre", hud.invite.text)
+	v("invite traduite", hud.invite.text == "RB : ouvrir le coffre", hud.invite.text)
 	var z: float = j.global_position.z
 	var x0: Vector3 = j.global_position
 	for i in 30: await physics_frame
@@ -66,7 +83,7 @@ func _initialize():
 	v("retour au clavier", not M.active and hud.invite.text == "E : ouvrir le coffre", hud.invite.text)
 	# Aucune touche du clavier ne doit rester dans les phrases types.
 	M.active = true
-	for t in [["Monte à bord avec E. ZQSD pour naviguer, clic gauche pour tirer au canon, E près d'une côte pour débarquer.", "Monte à bord avec Y. Stick gauche pour naviguer, RT pour tirer au canon, Y près d'une côte pour débarquer."],
+	for t in [["Monte à bord avec E. ZQSD pour naviguer, clic gauche pour tirer au canon, E près d'une côte pour débarquer.", "Monte à bord avec RB. Stick gauche pour naviguer, Y pour tirer au canon, RB près d'une côte pour débarquer."],
 			["Règle (touche 2)", "Règle (LB + B)"], ["sur ta carte (M).", "sur ta carte (Affichage)."], ["Tu découvres l'ÎLE : Touche la stèle", "Tu découvres l'ÎLE : Touche la stèle"]]:
 		v("traduction", M.traduire(t[0]) == t[1], M.traduire(t[0]))
 	# LB maintenu : les règles du pouvoir.
@@ -149,6 +166,42 @@ func _initialize():
 	v("cap fixé", gs.a_un_objectif and Vector2(gs.objectif.x, gs.objectif.z).distance_to(Vector2(170, -230)) < 5.0, gs.objectif)
 	await appui(JOY_BUTTON_B)
 	v("B ferme la carte", not carte.fond.visible and not paused)
+	# Une seule action par bouton (hors dialogues et menus), et chaque bouton sert.
+	var usages := {}
+	for action in InputMap.get_actions():
+		if not String(action).begins_with("ui_") and not String(action).begins_with("choix"):
+			for ev in InputMap.action_get_events(action):
+				if ev is InputEventJoypadButton: usages[ev.button_index] = usages.get(ev.button_index, []) + [action]
+	v("un rôle par bouton", usages.values().all(func(l): return l.size() == 1), usages)
+	for b in M.NOMS:
+		v("bouton utile : " + M.NOMS[b][1], usages.has(b) or b == JOY_BUTTON_LEFT_SHOULDER)
+	for t in [[JOY_BUTTON_A, &"sauter"], [JOY_BUTTON_X, &"attaque_arme"], [JOY_BUTTON_B, &"roulade"], [JOY_BUTTON_Y, &"pouvoir"], [JOY_BUTTON_RIGHT_SHOULDER, &"interagir"]]:
+		v("choix de Momo : %s" % t[1], usages.get(t[0]) == [t[1]], usages.get(t[0]))
+	# Assistant : une copie de manette PS4, lue brute, donne le plan PS4.
+	var essai = load("res://scenes/ui/essai_manette.gd").new()
+	root.add_child(essai)
+	essai.regler()
+	for r in [1, 2, 0, 3, 4, 5, [3, 6], [4, 7], 8, 9, 10, 11, [0], [1], [2], [5]]:
+		if r is Array:
+			await axe(r[0], 1.0)
+			await axe(r[0], 0.0)
+		if r is int or r.size() == 2:
+			await appui(r if r is int else r[1])
+		var e0: int = essai.etape
+		for i in 200:
+			if essai.etape != e0: break
+			await process_frame
+	var voulu: Array = Array(M.PLAN_PS4.split(","))
+	voulu.sort()
+	var obtenu: Array = Array(essai.plan)
+	obtenu.sort()
+	v("plan PS4 retrouvé", obtenu == voulu, obtenu)
+	await bouton(JOY_BUTTON_B, true)
+	for i in 80: await process_frame
+	v("Rond maintenu ferme l'essai", not is_instance_valid(essai))
+	await bouton(JOY_BUTTON_B, false)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(M.FICHIER))
+	v("manette PS4 nommée", M.famille_de("Wireless Controller") == 1 and M.famille_de("@Play PS4") == 1)
 	# Débranchement.
 	gs.get_node("Manette")._brancher(0, false)
 	await process_frame

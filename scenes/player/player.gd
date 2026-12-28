@@ -279,6 +279,12 @@ func _numero_de_choix(event: InputEvent) -> int:
 	return -1
 
 
+## Le stick droit tourne la caméra à chaque image affichée : plus fluide que 60 fois par seconde.
+func _process(delta: float) -> void:
+	if not en_bateau:
+		_tourner_camera(Reglages.stick(delta))
+
+
 func _physics_process(delta: float) -> void:
 	if en_bateau:
 		return
@@ -293,7 +299,6 @@ func _physics_process(delta: float) -> void:
 		coup_demande = false
 		attaquer_arme()
 	temps_action = maxf(temps_action - delta, 0.0)
-	_tourner_camera(Reglages.stick(delta))
 	_ajuster_camera(delta)
 	_gerer_garde(delta)
 

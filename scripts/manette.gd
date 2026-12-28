@@ -22,11 +22,11 @@ const REGLES := {&"regle_forme": JOY_BUTTON_A, &"regle_taille": JOY_BUTTON_B, &"
 	&"regle_trajectoire": JOY_BUTTON_DPAD_DOWN, &"regle_trace": JOY_BUTTON_DPAD_LEFT, &"regle_declencheur": JOY_BUTTON_RIGHT_SHOULDER}
 ## Façons de citer une touche dans les textes du jeu → ce qui la remplace à la manette ({X} = bouton).
 const TRADUCTIONS := [
-	["\\bE : ", "{Y} : "], ["\\(E\\)", "({Y})"], ["avec E\\b", "avec {Y}"], ["\\bE près", "{Y} près"],
-	["\\(M\\)", "({BACK})"], ["\\(C\\)", "({HAUT})"], ["\\(R\\)", "({BAS})"], ["\\(X\\)", "({RB})"], ["\\(Tab\\b", "({DROITE}"],
+	["\\bE : ", "{RB} : "], ["\\(E\\)", "({RB})"], ["avec E\\b", "avec {RB}"], ["\\bE près", "{RB} près"],
+	["\\(M\\)", "({BACK})"], ["\\(C\\)", "({HAUT})"], ["\\(R\\)", "({BAS})"], ["\\(X\\)", "({GAUCHE})"], ["\\(Tab\\b", "({DROITE}"],
 	["\\(touche F\\)", "({X})"], ["\\bR pour enregistrer", "{BAS} pour enregistrer"], ["1 à 9 pour ses règles", "{LB} maintenu + un bouton pour ses règles"],
-	["ZQSD", "Stick gauche"], ["[Cc]lic gauche", "{RT}"], ["[Cc]lic droit", "{LT}"], ["\\bclic : ", "{RT} : "], ["le clic enfoncé", "{RT} enfoncé"],
-	["Touche 1, 2… : choisir", "Croix : choisir"], ["\\bH : commandes", "{GAUCHE} : commandes"], ["Clique encore", "Appuie encore"],
+	["ZQSD", "Stick gauche"], ["[Cc]lic gauche", "{Y}"], ["[Cc]lic droit", "{LT}"], ["\\bclic : ", "{Y} : "], ["le clic enfoncé", "{Y} enfoncé"],
+	["Touche 1, 2… : choisir", "Croix : choisir"], ["\\bH : commandes", "{START} : pause et commandes"], ["Clique encore", "Appuie encore"],
 	["Survole une île pour la décrire · Clic : fixer le cap · M ou Échap : fermer", "Stick gauche : viser une île · {A} : fixer le cap · {B} : fermer"],
 	["Glisser : tourner   ·   Molette : approcher", "Stick droit : tourner et approcher   ·   {LB} / {RB} : onglets"],
 ]
@@ -36,41 +36,54 @@ const JETONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "X": JOY_BUTTON_X, "Y": J
 const AIDE_COURTE := """Stick gauche : marcher · {L3} : courir · {A} : sauter
 {X} : arme (3 coups) · {B} : roulade
 {R3} : suivre un ennemi · Stick droit : caméra
-{RT} : pouvoir · {LT} : défense · {RB} : déferlante
+{Y} ou {RT} : pouvoir · {LT} : défense · {GAUCHE} : déferlante
 {LB} maintenu + un bouton : règles du pouvoir
 {BAS} : enregistrer la technique · {DROITE} : changer
-{Y} : parler · {HAUT} : personnage
+{RB} : parler, ouvrir · {HAUT} : personnage
 {BACK} : carte · {START} : pause"""
 const AIDE_LONGUE := """Stick gauche : se déplacer (ou naviguer) · Stick droit : caméra
 {L3} : courir · {A} : sauter (ou se hisser hors de l'eau)
-{Y} : parler, monter à bord, débarquer, ouvrir
-{RT} : pouvoir (ou canon en bateau) · {LT} : défense du fruit
+{RB} : parler, monter à bord, débarquer, ouvrir
+{Y} ou {RT} : pouvoir (ou canon en bateau) · {LT} : défense du fruit
 {X} : frapper avec son arme · {R3} : suivre un ennemi
 {B} : roulade (esquive, 20 de garde)
 {LB} maintenu : règles du pouvoir
    {A} forme · {B} taille · {X} vitesse · {Y} rebond
    {HAUT} explosion · {DROITE} éventail
    {BAS} trajectoire · {GAUCHE} trace · {RB} détente
-{RB} : déferlante, quand sa jauge est pleine
+{GAUCHE} : déferlante, quand sa jauge est pleine
 {BAS} : enregistrer la technique · {DROITE} : suivante
 {A} : suite d'un dialogue · Croix : choisir une réponse
 {HAUT} : personnage · {BACK} : carte · {START} : pause
 Menus : {A} valider · {B} retour · {LB} / {RB} onglets"""
 
+## Boutons réglés par le joueur avec l'assistant (essai_manette.gd), une ligne par modèle de manette.
+const FICHIER := "user://manettes.cfg"
+## Manette inconnue de Godot : presque toujours une copie de manette PS4, dont voici l'ordre des boutons.
+## Sans cela, Croix ferait « retour », Carré « valider », et les gâchettes pousseraient la caméra.
+const PLAN_PS4 := "a:b1,b:b2,x:b0,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftstick:b10,rightstick:b11,dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8,leftx:a0,lefty:a1,rightx:a2,righty:a5"
+
+static var a_regler := false        ## Manette inconnue jamais réglée : l'écran titre propose l'assistant.
+static var _derniere_action := -9999 ## Quand on a touché la manette pour la dernière fois (ms).
 static var active := false          ## Vrai si le dernier appareil utilisé est une manette.
 static var appareil := 0            ## Son numéro (la dernière manette touchée).
 static var famille := 0             ## Indice dans FAMILLES.
+static var famille_voulue := 0      ## 0 = automatique, sinon indice dans FAMILLES + 1.
 static var regles_tenues := false   ## LB maintenu : les boutons changent les règles.
 static var _gachettes := {}         ## Gâchettes enfoncées.
 static var _front := false
 static var _motifs: Array[RegEx] = []
 var _retires: Array = []
+var _direction := &""
+var _attente_direction := 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Input.joy_connection_changed.connect(_brancher)
 	var liste := Input.get_connected_joypads()
+	for n in liste:
+		_poser_plan(n)
 	if not liste.is_empty():
 		_utiliser(liste[0])
 
@@ -79,12 +92,13 @@ func _ready() -> void:
 
 func _brancher(numero: int, branchee: bool) -> void:
 	if branchee:
+		_poser_plan(numero)
 		_utiliser(numero)
-		if Input.is_joy_known(numero):
-			GameState.afficher_message("Manette prête ! %s : voir les commandes." % nom_bouton(JOY_BUTTON_DPAD_LEFT))
+		if not a_regler:
+			GameState.afficher_message("Manette prête ! %s : pause et commandes." % nom_bouton(JOY_BUTTON_START))
 			Input.start_joy_vibration(numero, 0.3, 0.3, 0.15)
 		else:
-			GameState.afficher_message("Cette manette n'est pas reconnue. Si elle a un bouton « mode », passe-la en mode Xbox (XInput).")
+			GameState.afficher_message("Manette inconnue : si un bouton se trompe, ouvre Réglages puis « Essayer ma manette ».")
 	elif numero == appareil:
 		_poser_regles(false)
 		_gachettes.clear()
@@ -97,9 +111,42 @@ func _brancher(numero: int, branchee: bool) -> void:
 				menu.ouvrir()
 
 
+## Range les boutons dans le bon ordre : réglage du joueur, sinon ce que Godot connaît, sinon plan PS4.
+static func _poser_plan(numero: int) -> void:
+	if not Input.get_connected_joypads().has(numero):
+		return
+	var guid := Input.get_joy_guid(numero)
+	var f := ConfigFile.new()
+	f.load(FICHIER)
+	var plan: String = f.get_value("plans", guid, "")
+	a_regler = plan == "" and not Input.is_joy_known(numero)
+	if a_regler:
+		plan = PLAN_PS4
+	if plan != "":
+		appliquer_plan(numero, plan)
+
+
+static func appliquer_plan(numero: int, plan: String) -> void:
+	var guid := Input.get_joy_guid(numero)
+	var nom := Input.get_joy_name(numero).replace(",", " ")
+	Input.remove_joy_mapping(guid)
+	Input.add_joy_mapping("%s,%s,%s,platform:%s," % [guid, nom if nom != "" else "Manette", plan, OS.get_name()], true)
+
+
+static func garder_plan(numero: int, plan: String) -> void:
+	var f := ConfigFile.new()
+	f.load(FICHIER)
+	f.set_value("plans", Input.get_joy_guid(numero), plan)
+	f.save(FICHIER)
+	a_regler = false
+	appliquer_plan(numero, plan)
+
+
 static func famille_de(nom: String) -> int:
-	nom = nom.to_lower()
-	for mot in ["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony"]:
+	nom = nom.to_lower().strip_edges()
+	if nom == "wireless controller":
+		return 1 # le nom que donne une manette de PS4 ou PS5 en Bluetooth
+	for mot in ["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony", "@play"]:
 		if nom.contains(mot):
 			return 1
 	for mot in ["nintendo", "switch", "joy-con", "joycon"]:
@@ -108,12 +155,34 @@ static func famille_de(nom: String) -> int:
 	return 0
 
 
+## Marque de la manette : réglage du joueur (« Boutons affichés »), sinon fabricant, sinon nom.
+static func _choisir_famille() -> void:
+	if famille_voulue > 0:
+		famille = famille_voulue - 1
+		return
+	if a_regler:
+		famille = 1
+		return
+	if not Input.get_connected_joypads().has(appareil):
+		famille = 0
+		return
+	var fabricant := int(Input.get_joy_info(appareil).get("vendor_id", 0))
+	famille = {0x054c: 1, 0x057e: 2, 0x045e: 0}.get(fabricant, famille_de(Input.get_joy_name(appareil)))
+
+
+## Appelé par Reglages quand le joueur choisit les noms de boutons.
+func choisir_noms(voulue: int) -> void:
+	famille_voulue = voulue
+	_choisir_famille()
+	_rafraichir_textes()
+
+
 func _utiliser(numero: int) -> void:
 	if active and numero == appareil:
 		return
 	active = true
 	appareil = numero
-	famille = famille_de(Input.get_joy_name(numero))
+	_choisir_famille()
 	_rafraichir_textes()
 
 
@@ -126,6 +195,7 @@ func _lacher() -> void:
 func _input(e: InputEvent) -> void:
 	_front = false
 	if e is InputEventJoypadButton:
+		_derniere_action = Time.get_ticks_msec()
 		if e.pressed:
 			_utiliser(e.device)
 			_donner_le_focus()
@@ -133,6 +203,7 @@ func _input(e: InputEvent) -> void:
 			_poser_regles(e.pressed and _peut_regler())
 	elif e is InputEventJoypadMotion:
 		if absf(e.axis_value) > 0.5:
+			_derniere_action = Time.get_ticks_msec()
 			_utiliser(e.device)
 			_donner_le_focus()
 		if GACHETTES.has(e.axis):
@@ -141,11 +212,33 @@ func _input(e: InputEvent) -> void:
 			_gachettes[e.axis] = e.axis_value > (0.25 if tenue else 0.4)
 	elif (e is InputEventKey or e is InputEventMouseButton) and e.pressed:
 		_lacher()
-	elif e is InputEventMouseMotion and e.relative.length() > 6.0:
+	elif e is InputEventMouseMotion and e.relative.length() > 6.0 and Time.get_ticks_msec() - _derniere_action > 1000:
+		# Une table qui tremble ne doit pas rendre la main à la souris en pleine action.
 		_lacher()
 
 
-func _process(_delta: float) -> void:
+## Dans les menus, une direction maintenue continue d'avancer (Godot ne répète pas les manettes).
+func _repeter_direction(delta: float) -> void:
+	var tenue := &""
+	if active and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_viewport().gui_get_focus_owner() != null:
+		for d in [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]:
+			if Input.is_action_pressed(d):
+				tenue = d
+	if tenue != _direction:
+		_direction = tenue
+		_attente_direction = 0.4
+	elif tenue != &"":
+		_attente_direction -= delta
+		if _attente_direction <= 0.0:
+			_attente_direction = 0.1
+			var e := InputEventAction.new()
+			e.action = tenue
+			e.pressed = true
+			get_viewport().push_input(e)
+
+
+func _process(delta: float) -> void:
+	_repeter_direction(delta)
 	if regles_tenues and not _peut_regler():
 		_poser_regles(false)
 	# La flèche de la souris ne traîne pas au milieu des menus quand on joue à la manette.

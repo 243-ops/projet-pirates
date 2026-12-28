@@ -26,10 +26,12 @@ func _draw() -> void:
 		{"touche": Manette.nom_bouton(JOY_BUTTON_X) if Manette.active else "F", "icone": "arme", "attente": j.recharge_arme / 0.6, "actif": true, "texte": "%d/3" % (j.coup + 1) if j.temps_coup > 0.0 else ""},
 		{"touche": Manette.nom_bouton(JOY_BUTTON_B) if Manette.active else "Ctrl", "icone": "roulade", "attente": 0.0, "actif": j.garde >= 20.0, "texte": ""},
 	]
+	if p and Manette.active:
+		cases.append({"touche": Manette.nom_bouton(JOY_BUTTON_Y), "icone": ["boule", "lance", "vague", "couronne", "pluie"][p.forme], "attente": j.recharge_pouvoir / j.recharge_totale, "actif": true, "texte": "Pouvoir"})
 	if p:
 		cases.append({"touche": Manette.nom_gachette(JOY_AXIS_TRIGGER_LEFT) if Manette.active else "Droit", "icone": "defense", "attente": 0.0, "actif": j.garde >= 25.0, "texte": String(p.defense)})
 		cases.append({"espace": true})
-		cases.append({"touche": Manette.nom_bouton(JOY_BUTTON_RIGHT_SHOULDER) if Manette.active else "X", "icone": "deferlante", "valeur": j.deferlante / 100.0 if j.deferlante_active <= 0.0 else j.deferlante_active / j.DUREE_DEFERLANTE,
+		cases.append({"touche": "Gauche" if Manette.active else "X", "icone": "deferlante", "valeur": j.deferlante / 100.0 if j.deferlante_active <= 0.0 else j.deferlante_active / j.DUREE_DEFERLANTE,
 			"actif": j.deferlante >= 100.0 or j.deferlante_active > 0.0, "texte": "Déferl."})
 		cases.append({"espace": true, "regles": true})
 		var touche := 0

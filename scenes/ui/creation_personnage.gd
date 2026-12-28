@@ -160,6 +160,7 @@ func _construire() -> void:
 	ligne_nom.add_theme_constant_override("separation", 8)
 	ligne_nom.add_child(_texte("Nom", 19))
 	champ_nom.max_length = 24
+	champ_nom.focus_mode = Control.FOCUS_CLICK # à la manette on resterait coincé dans le texte
 	champ_nom.placeholder_text = "Pirate"
 	champ_nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	champ_nom.text_changed.connect(func(t: String): apparence["nom"] = t.strip_edges())
@@ -183,6 +184,11 @@ func _construire() -> void:
 		bouton.pressed.connect(b[1])
 		bas.add_child(bouton)
 		_bouton_payer = bouton
+	if not fauteuil:
+		Manette.ecrire(_bouton_payer, "Prendre la mer", "Prendre la mer ({START})")
+		# Tout en haut, « haut » mène directement au départ.
+		for corps in boutons_sexe:
+			boutons_sexe[corps].focus_neighbor_top = boutons_sexe[corps].get_path_to(_bouton_payer)
 	# Fiche du peuple, en bas à droite.
 	var cadre := PanelContainer.new()
 	cadre.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -196,7 +202,7 @@ func _construire() -> void:
 	cadre.add_child(_marges(fiche, 18))
 	fiche.add_theme_constant_override("separation", 6)
 	var aide := _texte("Glisser : tourner   ·   Molette : approcher", 15, Color(1, 1, 1, 0.75))
-	Manette.ecrire(aide, aide.text, "Stick droit : tourner et approcher" + ("" if fauteuil else "   ·   {LB} / {RB} : onglets"))
+	Manette.ecrire(aide, aide.text, "Stick droit : tourner et approcher" + ("" if fauteuil else "   ·   {LB} / {RB} : onglets   ·   {START} : prendre la mer"))
 	aide.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	aide.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	aide.offset_right = -28
@@ -236,9 +242,13 @@ func _texte(t: String, taille := 19, couleur := Color(0.93, 0.92, 0.88)) -> Labe
 	return l
 
 
-## LB / RB : onglet voisin ; B : quitter le fauteuil du barbier sans payer.
+## Options : prendre la mer ; LB / RB : onglet voisin ; B : quitter le fauteuil du barbier sans payer.
 func _input(e: InputEvent) -> void:
 	if parti:
+		return
+	if not fauteuil and e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
+		get_viewport().set_input_as_handled()
+		_valider()
 		return
 	var sens := Manette.sens_onglet(e)
 	if sens != 0 and not fauteuil:

@@ -3,10 +3,15 @@ extends CanvasLayer
 
 signal termine
 
+const Manette = preload("res://scripts/manette.gd")
+
 var camera := Camera3D.new()
 var angle := 0.9
 var fond := Control.new()
 var parti := false
+var colonne: VBoxContainer
+var premier: Button
+var propose := false
 
 
 func _ready() -> void:
@@ -27,7 +32,7 @@ func _ready() -> void:
 	ombre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ombre.anchor_right = 0.62
 	fond.add_child(ombre)
-	var colonne := VBoxContainer.new()
+	colonne = VBoxContainer.new()
 	colonne.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	colonne.offset_left = 80
 	colonne.offset_right = 420
@@ -52,12 +57,12 @@ func _ready() -> void:
 	vide.custom_minimum_size.y = 26
 	colonne.add_child(vide)
 	var sauvegarde: bool = GameState.a_une_sauvegarde()
-	var premier := _bouton(colonne, "Continuer l'aventure" if sauvegarde else "Prendre le large", _partir)
+	premier = _bouton(colonne, "Continuer l'aventure" if sauvegarde else "Prendre le large", _partir)
 	if sauvegarde:
 		var b := _bouton(colonne, "Nouvelle partie", func(): pass)
 		b.pressed.connect(func():
 			if not b.has_meta("texte_clavier"):
-				preload("res://scripts/manette.gd").ecrire(b, "Effacer l'ancienne ? Clique encore")
+				Manette.ecrire(b, "Effacer l'ancienne ? Clique encore")
 			else:
 				GameState.nouvelle_partie())
 	var reglages: Control = preload("res://scenes/ui/panneau_reglages.gd").new()
@@ -79,7 +84,12 @@ func _ready() -> void:
 		cadre.hide()
 		colonne.show()
 		bouton_reglages.grab_focus())
+	_bouton(colonne, "Ma manette", _essayer_manette.bind(false))
 	_bouton(colonne, "Quitter", get_tree().quit)
+	var aide := Label.new()
+	aide.add_theme_font_size_override("font_size", 17)
+	Manette.ecrire(aide, " ", "{A} : valider   ·   {START} : jouer")
+	colonne.add_child(aide)
 	premier.grab_focus()
 	fond.modulate.a = 0.0
 	create_tween().tween_property(fond, "modulate:a", 1.0, 1.0)
@@ -95,7 +105,25 @@ func _bouton(parent: Node, texte: String, action: Callable) -> Button:
 	return b
 
 
+func _essayer_manette(regler: bool) -> void:
+	var ecran := preload("res://scenes/ui/essai_manette.gd").new()
+	ecran.regler_tout_de_suite = regler
+	ecran.ferme.connect(premier.grab_focus)
+	add_child(ecran)
+
+
+## Options lance ou reprend la partie tout de suite.
+func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START and colonne.visible:
+		get_viewport().set_input_as_handled()
+		_partir()
+
+
 func _process(delta: float) -> void:
+	# Manette inconnue : on vérifie ses boutons avant de jouer.
+	if Manette.a_regler and not propose and not parti and colonne.visible:
+		propose = true
+		_essayer_manette(true)
 	angle += delta * 0.025
 	var centre := Vector3(0, 7, 6)
 	var lieu := centre + Vector3(sin(angle) * 92.0, 15.0, cos(angle) * 92.0)

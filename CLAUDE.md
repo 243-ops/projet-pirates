@@ -217,6 +217,9 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 
 - Manette : `scripts/manette.gd` (nœud de GameState) repère l'appareil utilisé, nomme les boutons (Xbox / PlayStation / Nintendo). Tout texte
   qui cite une touche s'écrit avec `Manette.ecrire(label, "E : parler")` (table `TRADUCTIONS`). LB maintenu = les 9 règles (`REGLES`).
+  Boutons choisis par Momo : Croix saute, Carré frappe, Rond roule, Triangle (et R2) pouvoir, R1 parler, L2 défense, flèche gauche déferlante.
+  Sa manette est une @Play filaire (copie PS4) : manette inconnue de Godot = plan `PLAN_PS4` posé tout seul, puis assistant `scenes/ui/essai_manette.gd`
+  (écran titre « Ma manette », réglages) qui demande chaque bouton et garde le plan dans `user://manettes.cfg`. Options = jouer / prendre la mer.
   Une action lancée par une gâchette dans `_unhandled_input` : ignorer `Manette.est_une_repetition(event)`.
 - Personnages lisses : `scripts/import_lisse.gd` (script d'import des tenues modulaires : soudure, subdivision, plis en UV2, LOD). Le modifier
   ne relance pas l'import : effacer les `.md5` de ces modèles dans `.godot/imported`. Tissus : `assets/textures/tissus/` (`outils/generer_tissus.py`)
@@ -239,7 +242,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd` et `test_manette.gd` (28, 11, 30, 22, 19, 21, 26, 8, 36, 17 et 45 vérifications ; le dernier avec `--fixed-fps 60` ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd` et `test_manette.gd` (28, 11, 30, 22, 19, 21, 26, 8, 36, 17 et 72 vérifications ; le dernier avec `--fixed-fps 60` ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

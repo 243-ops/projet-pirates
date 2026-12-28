@@ -5,7 +5,7 @@ extends RefCounted
 const Manette = preload("res://scripts/manette.gd")
 const FICHIER := "user://reglages.cfg"
 const DEFAUTS := {"sensibilite": 1.0, "inverser_y": false, "volume": 0.8, "volume_musique": 0.7,
-	"plein_ecran": false, "vibrations": true, "secousses": true}
+	"plein_ecran": false, "vibrations": true, "secousses": true, "noms_boutons": 0}
 static var _valeurs := {}
 
 
@@ -31,6 +31,9 @@ static func definir(nom: String, v: Variant) -> void:
 
 ## Volume général, volume de la musique (bus « Musique ») et plein écran.
 static func appliquer() -> void:
+	var manette := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameState/Manette")
+	if manette and Manette.famille_voulue != valeur("noms_boutons"):
+		manette.choisir_noms(valeur("noms_boutons"))
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(valeur("volume"), 0.0001)))
 	var bus := bus_musique()
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(valeur("volume_musique"), 0.0001) / DEFAUTS["volume_musique"]))

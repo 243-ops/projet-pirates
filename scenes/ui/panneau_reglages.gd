@@ -19,6 +19,20 @@ func _ready() -> void:
 	_case("Plein écran", "plein_ecran")
 	_case("Secousses de l'écran", "secousses")
 	_case("Vibrations de la manette", "vibrations")
+	var noms := Button.new()
+	var ecrire_noms := func(): noms.text = "Boutons affichés : " + ["automatique", "Xbox", "PlayStation", "Nintendo"][Reglages.valeur("noms_boutons")]
+	ecrire_noms.call()
+	noms.pressed.connect(func():
+		Reglages.definir("noms_boutons", (Reglages.valeur("noms_boutons") + 1) % 4)
+		ecrire_noms.call())
+	add_child(noms)
+	var essai := Button.new()
+	essai.text = "Essayer ma manette"
+	essai.pressed.connect(func():
+		var ecran := preload("res://scenes/ui/essai_manette.gd").new()
+		ecran.ferme.connect(essai.grab_focus)
+		get_tree().root.add_child(ecran))
+	add_child(essai)
 	var g := Button.new()
 	g.text = Qualite.texte()
 	g.pressed.connect(func():
