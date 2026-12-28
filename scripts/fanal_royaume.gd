@@ -86,7 +86,7 @@ func _allumer() -> void:
 	var halo := MeshInstance3D.new()
 	halo.name = "Halo"
 	var plan := QuadMesh.new()
-	plan.size = Vector2.ONE * 26.0
+	plan.size = Vector2.ONE * 34.0
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -98,8 +98,11 @@ func _allumer() -> void:
 	rond.fill_from = Vector2(0.5, 0.5)
 	rond.fill_to = Vector2(1.0, 0.5)
 	rond.gradient = Gradient.new()
-	rond.gradient.set_color(0, Color(1.0, 0.62, 0.25, 0.75))
-	rond.gradient.set_color(1, Color(1.0, 0.4, 0.1, 0.0))
+	# Additif : c'est la couleur qui s'éteint vers le bord, en douceur.
+	rond.gradient.set_color(0, Color(0.6, 0.36, 0.14))
+	rond.gradient.set_color(1, Color(0, 0, 0))
+	for palier in [[0.12, 0.34], [0.3, 0.13], [0.55, 0.035], [0.8, 0.006]]:
+		rond.gradient.add_point(palier[0], Color(palier[1], palier[1] * 0.52, palier[1] * 0.18))
 	m.albedo_texture = rond
 	plan.material = m
 	halo.mesh = plan

@@ -126,6 +126,8 @@ func _afficher_terrain3d() -> void:
 		t.call("set_camera", camera)
 	var coin := global_position + Vector3(-512, 0, -512)
 	t.get("data").call("import_images", [_image, null, null] as Array[Image], coin, global_position.y, 1.0)
+	# Sans texture à lui, Terrain3D rallume son damier de contrôle, qui casse notre shader.
+	m.set("show_checkered", false)
 	m.set("shader_override", load(SHADER_TERRAIN3D))
 	m.set("shader_override_enabled", true)
 	var reglages := _reglages()
@@ -136,6 +138,12 @@ func _afficher_terrain3d() -> void:
 		await get_tree().process_frame
 		images += 1
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMOIN))
+
+
+## Jeu fermé normalement : rien n'a planté, on retire le témoin.
+func _exit_tree() -> void:
+	if rendu == "terrain3d" and FileAccess.file_exists(TEMOIN):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMOIN))
 
 
 func _process(_delta: float) -> void:

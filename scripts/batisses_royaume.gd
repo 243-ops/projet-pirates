@@ -550,6 +550,28 @@ func _abbaye(_r: Dictionary) -> void:
 	_tour(_unie(Color(0.09, 0.11, 0.17), 0.4, 0.2), [Vector2(0, -0.66), Vector2(1.3, -0.66), Vector2(1.3, 0.66), Vector2(0, 0.66)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 7.6, 12.5)), 16)
 	for k in 4:
 		_boite(_pierre_claire(), Vector3(0.14, 2.6, 1.4), Transform3D(Basis(Vector3.BACK, PI * k / 4.0), Vector3(0, 7.6, 12.5)))
+	# Contreforts à deux étages, bandeau, soubassement et voussures du portail.
+	for x in [-6.5, -3.5, 3.5, 6.5]:
+		var gros := absf(x) > 5.0
+		for etage in 2:
+			var haut_c: float = (3.6 if etage == 0 else 7.0) + (0.6 if gros else 0.0)
+			var fond := 1.5 if etage == 0 else 0.8
+			_bloc(m, Vector3(1.15, haut_c + 1.5, fond), Vector3(x, -1.5, 13.05 + fond * 0.5))
+			_boite(_pierre_claire(), Vector3(1.35, 0.22, fond * 1.25), Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(x, haut_c + 0.1, 13.05 + fond * 0.5)))
+	_boite(_pierre_claire(), Vector3(14.6, 0.3, 1.7), _ici(Vector3(0, 5.45, 12.5)))
+	for s in [-1.0, 1.0]:
+		_boite(_pierre_claire(), Vector3(4.6, 1.9, 1.6), _ici(Vector3(s * 4.9, -0.25, 12.5)))
+		for k in 3:  # colonnettes du portail
+			_tube(_pierre_claire(), Vector3(s * (1.98 + 0.3 * k), 0, 13.12 + 0.08 * k), Vector3(s * (1.98 + 0.3 * k), 2.55, 13.12 + 0.08 * k), 0.13, 0.11, 8)
+		for y in [6.5, 6.9]:  # petites baies aveugles de chaque côté de la rosace
+			_boite(_unie(Color(0.09, 0.11, 0.17), 0.4, 0.2), Vector3(0.62, 1.5 if y < 6.6 else 1.1, 1.3), _ici(Vector3(s * 2.55, y + 0.4, 12.5)))
+	# Mousse et lierre sur les arêtes brisées.
+	var lierre := _unie(Color(0.16, 0.27, 0.09), 1.0, 0.0)
+	for i in 90:
+		var s := -1.0 if i % 2 == 0 else 1.0
+		var y := h.randf_range(0.2, 6.5)
+		var c := h.randf_range(0.22, 0.5) * (1.15 - y / 9.0)
+		_boite(lierre, Vector3(c, c * 1.1, 0.07), _ici(Vector3(s * h.randf_range(4.2, 5.9) + (y - 3.0) * 0.12, y, 13.16 + h.randf() * 0.08), Vector3(h.randf_range(-0.4, 0.4), h.randf_range(-0.5, 0.5), h.randf() * TAU)))
 	# Piliers de la nef, plus ou moins entiers.
 	for i in 5:
 		for s in [-1.0, 1.0]:
