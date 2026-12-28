@@ -246,7 +246,7 @@ commit puis push, sans rien laisser seulement en local.
 
 ## Skills Blender
 
-22 skills de https://github.com/arjun988/blender-skills (licence MIT) dans `.claude/skills/`, à utiliser avec ces règles :
+24 skills de https://github.com/arjun988/blender-skills (licence MIT) dans `.claude/skills/`, à utiliser avec ces règles :
 
 - Les conventions de ce CLAUDE.md passent toujours avant celles des skills (univers original, style réaliste stylisé,
   licences des modèles, tout en français).
