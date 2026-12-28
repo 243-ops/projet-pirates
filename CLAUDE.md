@@ -153,6 +153,8 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Combat : F = 3 coups (`COUPS` dans player.gd, le 3e est circulaire), roulade au bon moment = esquive parfaite (ralenti +
   contre-attaque), T ou molette = suivre un ennemi. Bandits : `role` bretteur / brute / tireur, `apparence` (squelettes) ;
   frapper un bretteur interrompt son attaque, pas une brute (`stable`).
+- Chemins des ennemis : `scripts/chemins.gd` (nœud « Chemins » créé par main.gd) calcule en arrière-plan un maillage de navigation par île
+  quand le joueur approche ; `bandit.gd` `_cap(but)` suit la route (tout droit si l'île n'est pas prête), `_voit()` = pas d'attaque à travers un mur (sauf chefs).
 - Chefs d'île : `scenes/ennemis/chef.gd` (`CHEFS`, 3 attaques, 2 phases, drapeau `chef_<id>`, signal `chef_change` pour la barre).
   Monstre marin `scenes/ennemis/pieuvre.gd` en (-255, 0, -45). Butin flottant et requins : `scripts/vie_marine.gd`.
 - Interface : thème `scenes/ui/theme_pirate.tres` (polices OFL dans `assets/polices/`), barre d'actions `barre_actions.gd`,
@@ -215,7 +217,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd` et `test_animations.gd` (28, 11, 30, 22, 19, 21 et 26 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd` et `test_chemins.gd` (28, 11, 30, 22, 19, 21, 26 et 8 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

@@ -16,6 +16,9 @@ func _ready() -> void:
 	var vie_marine := preload("res://scripts/vie_marine.gd").new()
 	vie_marine.name = "VieMarine"
 	add_child(vie_marine)
+	var chemins := preload("res://scripts/chemins.gd").new()
+	chemins.name = "Chemins"
+	add_child(chemins)
 	# Le repaire de la Dévoreuse, sur la route du Marais des Lanternes.
 	var pieuvre := preload("res://scenes/ennemis/pieuvre.gd").new()
 	pieuvre.name = "Pieuvre"

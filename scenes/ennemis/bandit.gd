@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## Un bandit simple : il repère le joueur, lui court après et frappe à la hache.
 ## S'il perd le joueur de vue, il rentre à son point de départ.
+## Il contourne murs et rochers grâce aux chemins de scripts/chemins.gd.
 
 signal vaincu(bandit: Node3D)
 
@@ -9,6 +10,8 @@ const Sensations = preload("res://scripts/sensations.gd")
 const Balle = preload("res://scripts/balle_ennemie.gd")
 const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
 const PieceOr = preload("res://scripts/piece_or.gd")
+
+const DELAI_ROUTE := 0.35
 
 ## Sa façon de se battre :
 ## « bretteur » frappe vite de près ; « brute » (grande hache) frappe lentement tout autour et
@@ -60,6 +63,11 @@ var temps_action := 0.0
 var point_de_depart := Vector3.ZERO
 var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var maillage_barre: QuadMesh
+## Route à suivre (points au sol), point visé, et temps avant de la recalculer.
+var _route := PackedVector3Array()
+var _etape := 0
+var _attente_route := randf() * DELAI_ROUTE
+var _vue_libre := false
 
 @onready var corps: Node3D = $Corps
 @onready var modele = $Corps/Modele
@@ -111,22 +119,27 @@ func _physics_process(delta: float) -> void:
 
 	var direction := Vector3.ZERO
 	var joueur = _chercher_joueur()
+	_attente_route -= delta
 	if joueur:
 		var vers: Vector3 = joueur.global_position - global_position
 		vers.y = 0.0
-		if vers.length() <= distance_attaque:
+		if _attente_route <= 0.0:
+			_vue_libre = _voit(joueur)
+		if vers.length() <= distance_attaque and _vue_libre:
+			if _attente_route <= 0.0:
+				_attente_route = DELAI_ROUTE
 			_tourner_vers(vers, 12.0 * delta)
 			if role == "tireur" and vers.length() < 6.0 and temps_action <= 0.0:
 				direction = -vers.normalized()  # il recule pour garder ses distances
 			if recharge <= 0.0 and temps_action <= 0.0:
 				_attaquer(joueur)
 		else:
-			direction = vers.normalized()
+			direction = _cap(joueur.global_position)
 	else:
 		var retour := point_de_depart - global_position
 		retour.y = 0.0
 		if retour.length() > 1.0:
-			direction = retour.normalized()
+			direction = _cap(point_de_depart)
 
 	if temps_action > 0.0:
 		# Pendant une attaque ou un coup reçu : il glisse un peu puis s'arrête.
@@ -147,6 +160,35 @@ func _physics_process(delta: float) -> void:
 				velocity += ecart.normalized() * (1.3 - ecart.length()) * 3.0
 	move_and_slide()
 	_animer(direction)
+
+
+## Direction (à plat) à prendre pour aller à « but » en contournant les obstacles.
+func _cap(but: Vector3) -> Vector3:
+	if _attente_route <= 0.0:
+		_attente_route = DELAI_ROUTE
+		_etape = 1
+		_route = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, but, true)
+		# Île pas encore prête : le point le plus proche est sur une autre île.
+		if not _route.is_empty() and _plan(_route[0] - global_position).length() > 3.0:
+			_route.clear()
+	while _etape < _route.size() and _plan(_route[_etape] - global_position).length() < 0.35:
+		_etape += 1
+	# Pas de route, ou route finie : tout droit.
+	var vise := _route[_etape] if _etape < _route.size() else but
+	return _plan(vise - global_position).normalized()
+
+
+static func _plan(d: Vector3) -> Vector3:
+	return Vector3(d.x, 0.0, d.z)
+
+
+## Faux si un mur ou un rocher le sépare du joueur (les personnages ne comptent pas).
+func _voit(joueur: Node3D) -> bool:
+	var haut := Vector3.UP * 1.2
+	var rayon := PhysicsRayQueryParameters3D.create(global_position + haut, joueur.global_position + haut)
+	rayon.exclude = [get_rid()]
+	var touche := get_world_3d().direct_space_state.intersect_ray(rayon)
+	return touche.is_empty() or touche["collider"] is CharacterBody3D
 
 
 func _chercher_joueur():

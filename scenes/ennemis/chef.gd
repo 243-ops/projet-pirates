@@ -68,6 +68,11 @@ func _exit_tree() -> void:
 		GameState.chef_change.emit("", 0, 1)
 
 
+## Un chef attaque même si un rocher le gêne.
+func _voit(_joueur: Node3D) -> bool:
+	return true
+
+
 func _attaquer(joueur: Node3D) -> void:
 	_attaque += 1
 	var numero := _attaque
