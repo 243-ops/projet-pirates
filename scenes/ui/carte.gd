@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Survoler une île affiche sa fiche ; cliquer fixe le cap (objectif de la boussole).
 ## Elle note aussi les îles visitées (drapeaux « visite_<id> »), même fermée.
 
+const Manette = preload("res://scripts/manette.gd")
 const Iles := preload("res://scripts/iles.gd")
 ## Tout le monde connu, en mètres (x, z).
 const MONDE := Rect2(-620, -620, 2260, 1240)
@@ -19,6 +20,8 @@ var survolee := ""
 var _attente := 0.0
 var _vignette: ImageTexture
 var _lieu := ""
+## Viseur déplacé au stick quand on joue à la manette.
+var viseur := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -47,7 +50,7 @@ func _ready() -> void:
 	dangers = _label(lignes, 15, Color(1.0, 0.6, 0.5))
 	etat = _label(lignes, 15, Color(0.6, 1.0, 0.6))
 	var aide := _label(lignes, 13, Color(0.7, 0.7, 0.7))
-	aide.text = "Survole une île pour la décrire · Clic : fixer le cap · M ou Échap : fermer"
+	Manette.ecrire(aide, "Survole une île pour la décrire · Clic : fixer le cap · M ou Échap : fermer")
 	_remplir_fiche("")
 	get_viewport().size_changed.connect(_placer)
 	_placer()
@@ -81,9 +84,13 @@ func _input(event: InputEvent) -> void:
 			fermer()
 		elif not get_tree().paused and not GameState.en_dialogue:
 			ouvrir()
-	elif fond.visible and event.is_action_pressed(&"pause"):
+	elif fond.visible and (event.is_action_pressed(&"pause") or Manette.est_retour(event)):
 		get_viewport().set_input_as_handled()
 		fermer()
+	elif fond.visible and event is InputEventJoypadButton:
+		get_viewport().set_input_as_handled()
+		if event.pressed and event.button_index == JOY_BUTTON_A:
+			_fixer_le_cap()
 
 
 func ouvrir() -> void:
@@ -91,6 +98,22 @@ func ouvrir() -> void:
 	_preparer_vignette()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur:
+		viseur = _vers_carte(Vector2(joueur.global_position.x, joueur.global_position.z)).clamp(Vector2.ZERO, zone.size)
+	zone.queue_redraw()
+
+
+## Le stick gauche (ou la croix) promène le viseur ; il ralentit sur les îles pour les attraper facilement.
+func _promener_viseur(delta: float) -> void:
+	var s := Vector2(Manette.axe(JOY_AXIS_LEFT_X), Manette.axe(JOY_AXIS_LEFT_Y))
+	for b in [[JOY_BUTTON_DPAD_LEFT, Vector2.LEFT], [JOY_BUTTON_DPAD_RIGHT, Vector2.RIGHT], [JOY_BUTTON_DPAD_UP, Vector2.UP], [JOY_BUTTON_DPAD_DOWN, Vector2.DOWN]]:
+		if Input.is_joy_button_pressed(Manette.appareil, b[0]):
+			s += b[1] * 0.7
+	if s.length() < 0.2:
+		return
+	viseur = (viseur + s.limit_length() * zone.size.x * (0.22 if survolee != "" else 0.5) * delta).clamp(Vector2.ZERO, zone.size)
+	_survoler(viseur)
 	zone.queue_redraw()
 
 
@@ -102,6 +125,8 @@ func fermer() -> void:
 
 ## Note les îles où le joueur met le pied (vérifié deux fois par seconde).
 func _process(delta: float) -> void:
+	if fond.visible and Manette.active:
+		_promener_viseur(delta)
 	_attente -= delta
 	if _attente > 0.0 or get_tree().paused:
 		return
@@ -230,6 +255,11 @@ func _dessiner() -> void:
 		zone.draw_circle(j, 7.0, Color.WHITE)
 		zone.draw_circle(j, 5.0, Color(0.9, 0.2, 0.2))
 		_texte(police, "Toi", j + Vector2(0, -12), 13, Color.WHITE)
+	if Manette.active:
+		for t in [[5.0, Color(0, 0, 0, 0.6)], [2.5, Color(1.0, 0.92, 0.6)]]:
+			zone.draw_arc(viseur, 13.0, 0, TAU, 32, t[1], t[0], true)
+			for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				zone.draw_line(viseur + d * 8.0, viseur + d * 19.0, t[1], t[0])
 
 
 func _texte(police: Font, texte: String, centre: Vector2, taille: int, couleur: Color) -> void:
@@ -250,14 +280,23 @@ func _ile_sous(p: Vector2) -> String:
 
 func _clic_zone(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		var id := _ile_sous(event.position)
-		var lieu := _lieu_sous(event.position) if id == "orvelane" and GameState.drapeaux.get("visite_orvelane", false) else ""
-		if id != survolee or lieu != _lieu:
-			survolee = id
-			_lieu = lieu
-			_remplir_fiche(id)
-			zone.queue_redraw()
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and survolee != "":
+		_survoler(event.position)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_fixer_le_cap()
+
+
+func _survoler(p: Vector2) -> void:
+	var id := _ile_sous(p)
+	var lieu := _lieu_sous(p) if id == "orvelane" and GameState.drapeaux.get("visite_orvelane", false) else ""
+	if id != survolee or lieu != _lieu:
+		survolee = id
+		_lieu = lieu
+		_remplir_fiche(id)
+		zone.queue_redraw()
+
+
+func _fixer_le_cap() -> void:
+	if survolee != "":
 		var ile: Dictionary = Iles.ILES[survolee]
 		var but: Vector2 = ile["position"]
 		var nom: String = ile["nom"]

@@ -118,6 +118,9 @@ var dernier_choix := -1
 
 func _ready() -> void:
 	_creer_touches()
+	var manette := preload("res://scripts/manette.gd").new()
+	manette.name = "Manette"
+	add_child(manette)
 	_tenue_de_depart()
 
 
@@ -604,6 +607,7 @@ func _creer_touches() -> void:
 
 
 ## Manette (façon Xbox) : sticks, A sauter, B roulade, X arme, Y agir, gâchettes défense et pouvoir.
+## LB maintenu change les règles du pouvoir : voir scripts/manette.gd.
 func _creer_manette() -> void:
 	for a in [[&"gauche", JOY_AXIS_LEFT_X, -1.0], [&"droite", JOY_AXIS_LEFT_X, 1.0], [&"avancer", JOY_AXIS_LEFT_Y, -1.0],
 			[&"reculer", JOY_AXIS_LEFT_Y, 1.0], [&"pouvoir", JOY_AXIS_TRIGGER_RIGHT, 1.0], [&"defendre", JOY_AXIS_TRIGGER_LEFT, 1.0]]:
@@ -614,11 +618,15 @@ func _creer_manette() -> void:
 		axe.device = -1
 		InputMap.action_add_event(a[0], axe)
 	for b in [[&"sauter", JOY_BUTTON_A], [&"roulade", JOY_BUTTON_B], [&"attaque_arme", JOY_BUTTON_X], [&"interagir", JOY_BUTTON_Y],
-			[&"technique_suivante", JOY_BUTTON_LEFT_SHOULDER], [&"deferlante", JOY_BUTTON_RIGHT_SHOULDER],
+			[&"technique_suivante", JOY_BUTTON_DPAD_RIGHT], [&"enregistrer_technique", JOY_BUTTON_DPAD_DOWN],
+			[&"aide", JOY_BUTTON_DPAD_LEFT], [&"deferlante", JOY_BUTTON_RIGHT_SHOULDER],
 			[&"courir", JOY_BUTTON_LEFT_STICK], [&"verrouiller", JOY_BUTTON_RIGHT_STICK], [&"pause", JOY_BUTTON_START],
 			[&"carte", JOY_BUTTON_BACK], [&"personnage", JOY_BUTTON_DPAD_UP], [&"choix_1", JOY_BUTTON_DPAD_LEFT],
 			[&"choix_2", JOY_BUTTON_DPAD_DOWN], [&"choix_3", JOY_BUTTON_DPAD_RIGHT]]:
 		_bouton_manette(b[0], b[1])
+	# Godot ne donne pas de bouton de manette à « valider » et « retour » dans les menus.
+	_bouton_manette(&"ui_accept", JOY_BUTTON_A)
+	_bouton_manette(&"ui_cancel", JOY_BUTTON_B)
 
 
 func _bouton_manette(action: StringName, bouton: Variant) -> void:

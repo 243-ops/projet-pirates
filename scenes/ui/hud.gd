@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Interface du jeu : vie, or, quête, messages, invite « E : … » et boîte de dialogue.
 ## Elle écoute seulement les signaux de GameState : aucun autre script n'y touche.
 
+const Manette = preload("res://scripts/manette.gd")
 const DUREE_MESSAGE := 5.0
 
 @onready var barre_vie: ProgressBar = $Vie
@@ -36,7 +37,7 @@ func _ready() -> void:
 	_creer_barre_garde()
 	GameState.or_change.connect(_on_or_change)
 	GameState.coque_change.connect(_on_coque_change)
-	GameState.quete_change.connect(func(texte: String): quete.text = texte)
+	GameState.quete_change.connect(func(texte: String): Manette.ecrire(quete, texte))
 	GameState.message_affiche.connect(afficher_message)
 	GameState.invite_change.connect(_on_invite_change)
 	GameState.dialogue_affiche.connect(_on_dialogue_affiche)
@@ -48,6 +49,7 @@ func _ready() -> void:
 	GameState.technique_change.connect(func(texte: String):
 		$Technique.text = ("Technique " + texte) if texte != "" else "")
 	_habiller()
+	Manette.ecrire($Controles, $Controles.text, Manette.AIDE_COURTE)
 	_on_missions_change()
 	_on_or_change(GameState.pieces_or)
 	dialogue.hide()
@@ -90,7 +92,7 @@ func _habiller() -> void:
 	add_child(actions)
 	var rappel := Label.new()
 	rappel.name = "Rappel"
-	rappel.text = "H : commandes"
+	Manette.ecrire(rappel, "H : commandes")
 	rappel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	rappel.offset_left = 20
 	rappel.offset_top = -40
@@ -178,7 +180,7 @@ func _on_coup_porte(nombre: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"aide"):
+	if event.is_action_pressed(&"aide") and not GameState.en_dialogue:
 		$Controles.visible = not $Controles.visible
 
 
@@ -196,7 +198,7 @@ func _process(delta: float) -> void:
 
 
 func afficher_message(texte: String) -> void:
-	message.text = texte
+	Manette.ecrire(message, texte)
 	message.modulate.a = 1.0
 	temps_message = DUREE_MESSAGE
 
@@ -235,15 +237,15 @@ func _on_or_change(montant: int) -> void:
 
 
 func _on_invite_change(texte: String) -> void:
-	invite.text = texte
+	Manette.ecrire(invite, texte)
 	invite.visible = texte != "" and not GameState.en_dialogue
 
 
 func _on_dialogue_affiche(nom: String, texte: String) -> void:
 	dialogue_nom.text = nom
-	dialogue_texte.text = texte
+	Manette.ecrire(dialogue_texte, texte)
 	dialogue_choix.hide()
-	dialogue_suite.text = "E : continuer"
+	Manette.ecrire(dialogue_suite, "E : continuer", "{A} : continuer")
 	dialogue.show()
 	invite.hide()
 
@@ -265,11 +267,13 @@ func _on_missions_change() -> void:
 ## Les réponses possibles : touches 1, 2, 3… (E pour partir sans choisir).
 func _on_choix_affiches(choix: PackedStringArray) -> void:
 	var lignes := PackedStringArray()
+	var a_la_manette := PackedStringArray()
 	for i in choix.size():
 		lignes.append("%d : %s" % [i + 1, choix[i]])
-	dialogue_choix.text = "\n".join(lignes)
+		a_la_manette.append("%s : %s" % [["{GAUCHE}", "{BAS}", "{DROITE}"][mini(i, 2)], choix[i]])
+	Manette.ecrire(dialogue_choix, "\n".join(lignes), "\n".join(a_la_manette))
 	dialogue_choix.show()
-	dialogue_suite.text = "Touche 1, 2… : choisir · E : partir"
+	Manette.ecrire(dialogue_suite, "Touche 1, 2… : choisir · E : partir", "{B} : partir")
 
 
 func _on_dialogue_ferme() -> void:

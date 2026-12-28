@@ -113,7 +113,7 @@ static func appliquer(perso: Node3D, a: Dictionary, e: Dictionary, objets) -> vo
 	_traits(perso.squelette, a["peuple"], p["peaux"][a["peau"]], cheveux, couvert)
 	_coiffure(perso.squelette, tete.get("ajout", ""), cheveux)
 	_marque(perso.squelette, a["marque"])
-	_regard(perso.squelette)
+	_regard(perso.squelette, YEUX[a["yeux"]], p["peaux"][a["peau"]])
 	perso.scale = Vector3(lerpf(0.9, 1.12, a["carrure"]), lerpf(0.92, 1.08, a["taille"]), lerpf(0.9, 1.12, a["carrure"]))
 
 
@@ -126,13 +126,14 @@ static func peupler(perso: Node3D, peuple: String, graine: int) -> void:
 	var p := Peuples.infos(peuple)
 	var peau: Color = p["peaux"][g.randi() % 6]
 	var cheveux: Color = p["cheveux"][g.randi() % 6]
-	colorer(perso, peau, cheveux, YEUX[g.randi() % YEUX.size()], [])
+	var iris: Color = YEUX[g.randi() % YEUX.size()]
+	colorer(perso, peau, cheveux, iris, [])
 	var couvert := false
 	for m in perso._parties_du_corps():
 		if String(m.name) in ["Medieval_Head", "Witch_Head", "Worker_Head", "Farmer_Head", "King_Head"]:
 			couvert = true
 	_traits(perso.squelette, peuple, peau, cheveux, couvert)
-	_regard(perso.squelette)
+	_regard(perso.squelette, iris, peau)
 
 
 ## Rôle d'une matière du modèle : « peau », « cheveux », « sourcils », « yeux » ou "" (tissu).
@@ -181,7 +182,7 @@ static func colorer(perso: Node3D, peau: Color, cheveux: Color, yeux: Color, cac
 			match role:
 				"cheveux": c = cheveux
 				"sourcils": c = cheveux.darkened(0.35)
-				"yeux": c = yeux
+				"yeux": c = Color(0.13, 0.08, 0.06)  # Contour des yeux : l'œil lui-même est posé par _regard.
 				"peau":
 					if nom == "Skin_Darker":
 						c = peau.darkened(0.12)
@@ -196,7 +197,7 @@ static func _copie(origine: StandardMaterial3D, c: Color, role: String) -> Stand
 		# La lumière du jeu éclaircit beaucoup : on fonce pour retrouver la couleur choisie.
 		m.albedo_color = Color(pow(c.r, 1.12) * 0.86, pow(c.g, 1.12) * 0.83, pow(c.b, 1.12) * 0.79)
 		if role == "peau":
-			m.backlight = c * Color(0.28, 0.1, 0.08)
+			m.backlight = c * Color(0.1, 0.045, 0.035)
 		_matieres[cle] = m
 	return _matieres[cle]
 
@@ -296,7 +297,7 @@ static func _mat(c: Color, rugosite := 0.7, lueur := 0.0) -> StandardMaterial3D:
 		m.albedo_color = c
 		m.roughness = rugosite
 		m.rim_enabled = true
-		m.rim = 0.3
+		m.rim = 0.08
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED if c.a < 1.0 else BaseMaterial3D.CULL_BACK
 		if c.a < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -480,10 +481,43 @@ static func _traits_aigrettes(sq: Skeleton3D, cheveux: Color, couvert: bool) -> 
 
 
 ## Pupille et point de lumière : les yeux des modèles sont d'une seule couleur.
-static func _regard(sq: Skeleton3D) -> void:
+static func _regard(sq: Skeleton3D, iris := Color(0.3, 0.2, 0.12), peau := Color(0.85, 0.62, 0.48)) -> void:
+	# Positions relevées sur les modèles (toutes les têtes ont le même visage), dans les axes du maillage.
+	var pose := _pose_du_visage(sq)
+	var poser := func(m: Material, ou: Vector3, tourne: Vector3, taille: Vector3) -> void:
+		var b := Basis.from_euler(tourne * PI / 180.0) * Basis.from_scale(taille)
+		Habillage._poser(sq, "Head", Habillage._sphere(1.0), m, pose * Transform3D(b, ou))
+	# Le visage des femmes est six millimètres plus bas.
+	var femme := false
+	for m in sq.find_children("*_Head", "MeshInstance3D", true, false):
+		femme = femme or m.mesh.resource_path.contains("femmes")
+	var bas := -0.0055 if femme else 0.0
 	for s in [-1.0, 1.0]:
-		_forme(sq, "Head", Habillage._sphere(1.0), _mat(Color(0.03, 0.02, 0.03), 0.1), Vector3(s * 0.037, 0.1, 0.1165), Vector3(0, s * 20.0, 0), Vector3(0.0075, 0.0095, 0.0035))
-		_forme(sq, "Head", Habillage._sphere(1.0), _mat(Color(1, 1, 1), 0.3, 0.6), Vector3(s * 0.037 + 0.003, 0.104, 0.12), Vector3.ZERO, Vector3.ONE * 0.0022)
+		# L'œil du modèle (une boule sombre) sert de contour ; le blanc, l'iris et la pupille sont posés devant.
+		var oeil := Vector3(s * 0.0447, 1.6965 + bas, 0.1455 if not femme else 0.1475)
+		poser.call(_mat(Color(0.78, 0.75, 0.72), 0.25), oeil + Vector3(0, -0.0006, 0.0082), Vector3.ZERO, Vector3(0.0131, 0.008, 0.0085))
+		var centre := oeil + Vector3(-s * 0.001, 0.0, 0.016)
+		poser.call(_mat(iris.darkened(0.25), 0.12), centre, Vector3.ZERO, Vector3(0.0074, 0.0079, 0.0019))
+		poser.call(_mat(Color(0.02, 0.015, 0.02), 0.05), centre + Vector3(0, 0, 0.0009), Vector3.ZERO, Vector3(0.0036, 0.004, 0.0015))
+		poser.call(_mat(Color(1, 1, 1), 0.3, 0.5), centre + Vector3(0.0022, 0.0032, 0.002), Vector3.ZERO, Vector3.ONE * 0.0011)
+	# Bouche : deux lèvres qui suivent l'arrondi du visage, un trait d'ombre entre elles.
+	var levre := peau.darkened(0.14).lerp(Color(0.55, 0.16, 0.15), 0.34 if femme else 0.22)
+	var bouche := Vector3(0, 1.611 + bas, 0.1485)
+	poser.call(_mat(levre.darkened(0.12), 0.6), bouche + Vector3(0, 0.0032, 0), Vector3.ZERO, Vector3(0.0225, 0.0036, 0.0088))
+	poser.call(_mat(levre, 0.55), bouche + Vector3(0, -0.0042, -0.0003), Vector3.ZERO, Vector3(0.0195, 0.0046, 0.009))
+	poser.call(_mat(levre.darkened(0.6), 0.8), bouche, Vector3.ZERO, Vector3(0.0225, 0.0011, 0.0091))
+
+
+## Passage du maillage de la tête au squelette au repos (les deux sont un peu décalés).
+static func _pose_du_visage(sq: Skeleton3D) -> Transform3D:
+	var os := sq.find_bone("Head")
+	for m in sq.find_children("*_Head", "MeshInstance3D", true, false):
+		if m.skin == null:
+			continue
+		for k in m.skin.get_bind_count():
+			if m.skin.get_bind_bone(k) == os or m.skin.get_bind_name(k) == "Head":
+				return sq.get_bone_global_rest(os) * m.skin.get_bind_pose(k)
+	return Transform3D()
 
 
 ## Signe particulier (voir MARQUES).
@@ -503,7 +537,7 @@ static func _marque(sq: Skeleton3D, n: int) -> void:
 			for s in [-1.0, 1.0]:
 				for k in 2:
 					_forme(sq, "Head", Habillage._boite(Vector3(0.036, 0.0065, 0.003)), ocre, Vector3(s * 0.057, 0.066 - 0.014 * k, 0.1115 - 0.002 * k), Vector3(0, s * 34.0, s * 12.0))
-			_forme(sq, "Head", Habillage._boite(Vector3(0.006, 0.03, 0.003)), ocre, Vector3(0, 0.026, 0.121), Vector3(8, 0, 0))
+			_forme(sq, "Head", Habillage._boite(Vector3(0.006, 0.016, 0.003)), ocre, Vector3(0, -0.006, 0.116), Vector3(8, 0, 0))
 		4:
 			var brun := _mat(Color(0.42, 0.22, 0.14), 0.7)
 			for s in [-1.0, 1.0]:

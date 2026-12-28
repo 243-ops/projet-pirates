@@ -56,8 +56,8 @@ func _ready() -> void:
 	if sauvegarde:
 		var b := _bouton(colonne, "Nouvelle partie", func(): pass)
 		b.pressed.connect(func():
-			if b.text == "Nouvelle partie":
-				b.text = "Effacer l'ancienne ? Clique encore"
+			if not b.has_meta("texte_clavier"):
+				preload("res://scripts/manette.gd").ecrire(b, "Effacer l'ancienne ? Clique encore")
 			else:
 				GameState.nouvelle_partie())
 	var reglages: Control = preload("res://scenes/ui/panneau_reglages.gd").new()

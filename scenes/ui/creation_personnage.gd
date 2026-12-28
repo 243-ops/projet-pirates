@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal termine
 
+const Manette = preload("res://scripts/manette.gd")
 const Peuples := preload("res://scripts/peuples.gd")
 const Apparence := preload("res://scripts/apparence.gd")
 const ONGLETS := ["Peuple", "Visage", "Allure"]
@@ -94,10 +95,10 @@ func _installer_pirate() -> void:
 
 
 func _process(delta: float) -> void:
-	var stick := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+	var stick := Manette.axe(JOY_AXIS_RIGHT_X)
 	if absf(stick) > 0.2:
 		angle += stick * delta * 2.5
-	var hauteur_stick := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	var hauteur_stick := Manette.axe(JOY_AXIS_RIGHT_Y)
 	if absf(hauteur_stick) > 0.4:
 		zoom_voulu = clampf(zoom_voulu - hauteur_stick * delta * 1.5, 0.0, 1.0)
 	zoom = lerpf(zoom, zoom_voulu, 1.0 - exp(-6.0 * delta))
@@ -195,6 +196,7 @@ func _construire() -> void:
 	cadre.add_child(_marges(fiche, 18))
 	fiche.add_theme_constant_override("separation", 6)
 	var aide := _texte("Glisser : tourner   ·   Molette : approcher", 15, Color(1, 1, 1, 0.75))
+	Manette.ecrire(aide, aide.text, "Stick droit : tourner et approcher" + ("" if fauteuil else "   ·   {LB} / {RB} : onglets"))
 	aide.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	aide.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	aide.offset_right = -28
@@ -232,6 +234,20 @@ func _texte(t: String, taille := 19, couleur := Color(0.93, 0.92, 0.88)) -> Labe
 	l.add_theme_font_size_override("font_size", taille)
 	l.add_theme_color_override("font_color", couleur)
 	return l
+
+
+## LB / RB : onglet voisin ; B : quitter le fauteuil du barbier sans payer.
+func _input(e: InputEvent) -> void:
+	if parti:
+		return
+	var sens := Manette.sens_onglet(e)
+	if sens != 0 and not fauteuil:
+		get_viewport().set_input_as_handled()
+		_choisir_onglet(wrapi(onglet + sens, 0, boutons_onglets.size()))
+		_focalisables()[0].grab_focus()
+	elif fauteuil and Manette.est_retour(e):
+		get_viewport().set_input_as_handled()
+		_renoncer()
 
 
 func _choisir_onglet(i: int) -> void:

@@ -7,6 +7,7 @@ const Lanceur = preload("res://scripts/powers/lanceur.gd")
 const PiegePouvoir = preload("res://scripts/powers/piege_pouvoir.gd")
 const Objets = preload("res://scripts/objets.gd")
 const Fruits = preload("res://scripts/fruits.gd")
+const Manette = preload("res://scripts/manette.gd")
 const Reglages = preload("res://scripts/reglages.gd")
 const Mer = preload("res://scripts/mer.gd")
 const Herbe = preload("res://scripts/herbe.gd")
@@ -58,6 +59,9 @@ const ACCELERATION := 55.0
 const ACCELERATION_AIR := 22.0
 const CHAMP := 70.0
 var garde := GARDE_DE_BASE
+## Manette : L3 lance la course jusqu'à ce qu'on relâche le stick ; A qui ferme un dialogue ne fait pas sauter.
+var course_manette := false
+var saut_ignore := false
 var en_garde := false
 ## Temps restant : esquive (intouchable), voile (invisible), après la garde (contre-attaque).
 var esquive := 0.0
@@ -196,8 +200,17 @@ func _appliquer_tenue() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if en_bateau:
+	if en_bateau or Manette.est_une_repetition(event):
 		return
+	if event is InputEventJoypadButton and event.pressed:
+		if GameState.en_dialogue and event.button_index == (JOY_BUTTON_B if GameState.attend_choix else JOY_BUTTON_A):
+			# A : suite du dialogue (sans sauter en sortant) ; B : partir sans choisir.
+			get_viewport().set_input_as_handled()
+			saut_ignore = true
+			GameState.dialogue_suivant()
+			return
+		if event.is_action_pressed(&"courir"):
+			course_manette = true
 	if event.is_action_pressed(&"verrouiller") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE):
 		_verrouiller()
 		return
@@ -296,7 +309,9 @@ func _physics_process(delta: float) -> void:
 	var bonus_vitesse := (1.0 + GameState.stat("vitesse")) * (0.5 if en_garde else 1.0)
 	var vitesse := VITESSE_MARCHE * bonus_vitesse
 	if not bloque:
-		if Input.is_action_just_pressed(&"sauter"):
+		if not Input.is_action_pressed(&"sauter"):
+			saut_ignore = false
+		if Input.is_action_just_pressed(&"sauter") and not saut_ignore:
 			temps_saut = 0.13
 		if temps_saut > 0.0 and temps_sol > 0.0:
 			velocity.y = FORCE_SAUT * 1.12
@@ -307,8 +322,13 @@ func _physics_process(delta: float) -> void:
 		direction = pivot.global_basis * Vector3(saisie.x, 0.0, saisie.y)
 		direction.y = 0.0
 		direction = direction.normalized()
-		if Input.is_action_pressed(&"courir"):
+		if saisie.length() < 0.3:
+			course_manette = false
+		if Input.is_action_pressed(&"courir") or course_manette:
 			vitesse = VITESSE_COURSE * bonus_vitesse
+		elif Manette.active:
+			# Le stick à peine penché : on marche doucement.
+			vitesse *= clampf(saisie.length() * 1.1, 0.4, 1.0)
 
 	if esquive > 0.0:
 		pass  # le bond de l'esquive garde sa vitesse
@@ -373,7 +393,7 @@ func _nager(delta: float) -> bool:
 	var direction := pivot.global_basis * Vector3(saisie.x, 0.0, saisie.y)
 	direction.y = 0.0
 	direction = direction.normalized()
-	var vite := Input.is_action_pressed(&"courir") and direction != Vector3.ZERO
+	var vite := (Input.is_action_pressed(&"courir") or course_manette) and direction != Vector3.ZERO
 	var but := direction * (VITESSE_NAGE_RAPIDE if vite else VITESSE_NAGE)
 	velocity.x = move_toward(velocity.x, but.x, 9.0 * delta)
 	velocity.z = move_toward(velocity.z, but.z, 9.0 * delta)

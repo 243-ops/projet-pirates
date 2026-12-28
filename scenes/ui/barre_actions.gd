@@ -2,6 +2,7 @@ extends Control
 ## La barre d'actions en bas de l'écran : arme, roulade, défense, puis les règles du pouvoir
 ## (1 à 9) et la jauge de Déferlante (X). Chaque case montre sa touche, son icône et sa valeur ; elle s'assombrit pendant la recharge.
 
+const Manette = preload("res://scripts/manette.gd")
 const CASE := 48.0
 const ECART := 12.0
 const OR := Color(0.95, 0.76, 0.38)
@@ -22,20 +23,20 @@ func _draw() -> void:
 		return
 	var p = j.pouvoir if GameState.has_fruit else null
 	var cases := [
-		{"touche": "F", "icone": "arme", "attente": j.recharge_arme / 0.6, "actif": true, "texte": "%d/3" % (j.coup + 1) if j.temps_coup > 0.0 else ""},
-		{"touche": "Ctrl", "icone": "roulade", "attente": 0.0, "actif": j.garde >= 20.0, "texte": ""},
+		{"touche": Manette.nom_bouton(JOY_BUTTON_X) if Manette.active else "F", "icone": "arme", "attente": j.recharge_arme / 0.6, "actif": true, "texte": "%d/3" % (j.coup + 1) if j.temps_coup > 0.0 else ""},
+		{"touche": Manette.nom_bouton(JOY_BUTTON_B) if Manette.active else "Ctrl", "icone": "roulade", "attente": 0.0, "actif": j.garde >= 20.0, "texte": ""},
 	]
 	if p:
-		cases.append({"touche": "Droit", "icone": "defense", "attente": 0.0, "actif": j.garde >= 25.0, "texte": String(p.defense)})
+		cases.append({"touche": Manette.nom_gachette(JOY_AXIS_TRIGGER_LEFT) if Manette.active else "Droit", "icone": "defense", "attente": 0.0, "actif": j.garde >= 25.0, "texte": String(p.defense)})
 		cases.append({"espace": true})
-		cases.append({"touche": "X", "icone": "deferlante", "valeur": j.deferlante / 100.0 if j.deferlante_active <= 0.0 else j.deferlante_active / j.DUREE_DEFERLANTE,
+		cases.append({"touche": Manette.nom_bouton(JOY_BUTTON_RIGHT_SHOULDER) if Manette.active else "X", "icone": "deferlante", "valeur": j.deferlante / 100.0 if j.deferlante_active <= 0.0 else j.deferlante_active / j.DUREE_DEFERLANTE,
 			"actif": j.deferlante >= 100.0 or j.deferlante_active > 0.0, "texte": "Déferl."})
-		cases.append({"espace": true})
+		cases.append({"espace": true, "regles": true})
 		var touche := 0
 		for id in p.REGLES:
 			touche += 1
 			var valeur = p.get(id)
-			var c := {"touche": str(touche), "icone": id, "choix": int(valeur), "texte": p.nom_valeur(id, valeur), "actif": true}
+			var c := {"touche": Manette.nom_court(StringName("regle_" + id)) if Manette.active else str(touche), "regle": true, "icone": id, "choix": int(valeur), "texte": p.nom_valeur(id, valeur), "actif": true}
 			match id:
 				"forme":
 					c["icone"] = ["boule", "lance", "vague", "couronne", "pluie"][p.forme]
@@ -52,11 +53,18 @@ func _draw() -> void:
 			cases.append(c)
 	var largeur := 0.0
 	for c in cases:
-		largeur += 16.0 if c.has("espace") else CASE + ECART
+		largeur += (70.0 if Manette.active and c.has("regles") else 16.0) if c.has("espace") else CASE + ECART
 	var x := (size.x - largeur) / 2.0
 	var teinte: Color = p.couleur if p else OR
 	for c in cases:
 		if c.has("espace"):
+			if Manette.active and c.has("regles"):
+				# À la manette, les règles se changent en gardant LB enfoncé.
+				var blanc := Color.WHITE if Manette.regles_tenues else Color(1, 0.95, 0.85, 0.75)
+				var lb := Manette.nom_bouton(JOY_BUTTON_LEFT_SHOULDER) + " +"
+				draw_string_outline(police, Vector2(x, CASE * 0.5 + 7), lb, HORIZONTAL_ALIGNMENT_CENTER, 58, 19, 6, Color(0, 0, 0, 0.8))
+				draw_string(police, Vector2(x, CASE * 0.5 + 7), lb, HORIZONTAL_ALIGNMENT_CENTER, 58, 19, blanc)
+				x += 54.0
 			x += 16.0
 			continue
 		_case(Vector2(x, 0), c, teinte)
@@ -70,7 +78,7 @@ func _case(o: Vector2, c: Dictionary, teinte: Color) -> void:
 	boite.bg_color = FOND
 	boite.set_corner_radius_all(8)
 	boite.set_border_width_all(2)
-	boite.border_color = Color(teinte if String(c["touche"]).is_valid_int() else OR, 0.95 if actif else 0.25)
+	boite.border_color = Color(teinte if c.has("regle") else OR, 0.95 if actif else 0.25) if not (c.has("regle") and Manette.regles_tenues) else Color.WHITE
 	draw_style_box(boite, Rect2(o, Vector2.ONE * CASE))
 	var m := o + Vector2.ONE * CASE * 0.5
 	var couleur := Color(1, 0.97, 0.9, 1.0 if actif else 0.35)

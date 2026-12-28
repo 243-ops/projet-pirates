@@ -4,10 +4,12 @@ extends Control
 
 signal retour
 
+const Manette = preload("res://scripts/manette.gd")
 const Objets = preload("res://scripts/objets.gd")
 const Fruits = preload("res://scripts/fruits.gd")
 
 var onglets: TabContainer
+var _place := -1
 var grille_tenue: GridContainer
 var total_tenue: Label
 var texte_sac: Label
@@ -56,7 +58,52 @@ func _ready() -> void:
 		s.connect(func(_a = null): if visible: rafraichir())
 
 
+## LB / RB : onglet voisin ; stick droit : faire défiler.
+func _input(event: InputEvent) -> void:
+	var sens := Manette.sens_onglet(event) if is_visible_in_tree() else 0
+	if sens != 0:
+		get_viewport().set_input_as_handled()
+		onglets.current_tab = wrapi(onglets.current_tab + sens, 0, onglets.get_tab_count())
+		_place = 0
+		_replacer_focus.call_deferred()
+
+
+func _process(delta: float) -> void:
+	var pousse := Manette.axe(JOY_AXIS_RIGHT_Y) if is_visible_in_tree() and Manette.active else 0.0
+	if absf(pousse) > 0.2:
+		var page := onglets.get_current_tab_control()
+		for d in [page] + page.find_children("*", "ScrollContainer", true, false):
+			if d is ScrollContainer:
+				d.scroll_vertical += int(pousse * 900.0 * delta)
+
+
+func _focalisables() -> Array:
+	return onglets.get_current_tab_control().find_children("*", "Control", true, false).filter(func(c):
+		return c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree() and not _condamne(c))
+
+
+func _condamne(n: Node) -> bool:
+	while n != null and n != onglets:
+		if n.is_queued_for_deletion():
+			return true
+		n = n.get_parent()
+	return false
+
+
+## Les listes sont reconstruites à chaque changement : on remet le choix au même endroit.
+func _replacer_focus() -> void:
+	if not is_visible_in_tree():
+		return
+	var liste := _focalisables()
+	if liste.is_empty():
+		onglets.get_tab_bar().grab_focus()
+	elif _place >= 0:
+		liste[mini(_place, liste.size() - 1)].grab_focus()
+	_place = -1
+
+
 func rafraichir() -> void:
+	_noter_focus()
 	_remplir_tenue()
 	_remplir_sac()
 	_remplir_couture()
@@ -68,6 +115,7 @@ func _defilant(nom: String) -> VBoxContainer:
 	var defilement := ScrollContainer.new()
 	defilement.name = nom
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defilement.follow_focus = true
 	onglets.add_child(defilement)
 	var boite := VBoxContainer.new()
 	boite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -95,6 +143,12 @@ func _onglet_tenue() -> void:
 	total_tenue = _texte(boite)
 
 
+func _noter_focus() -> void:
+	if _place < 0:
+		_place = maxi(_focalisables().find(get_viewport().gui_get_focus_owner()), 0)
+		_replacer_focus.call_deferred()
+
+
 func _remplir_tenue() -> void:
 	for enfant in grille_tenue.get_children():
 		enfant.queue_free()
@@ -120,9 +174,9 @@ func _remplir_tenue() -> void:
 		var stats := Label.new()
 		stats.text = Objets.texte_stats(Objets.infos(porte).get("stats", {}))
 		grille_tenue.add_child(stats)
-	total_tenue.text = "\nAvec cette tenue : %d de vie en plus, %d %% des coups arrêtés, +%d %% de vitesse, +%d %% de pouvoir, %d de garde, %d dégâts à l'arme (touche F).\nLe reste se trouve chez la couturière, à la forge, ou se coud (onglet Couture)." % [
+	Manette.ecrire(total_tenue, "\nAvec cette tenue : %d de vie en plus, %d %% des coups arrêtés, +%d %% de vitesse, +%d %% de pouvoir, %d de garde, %d dégâts à l'arme (touche F).\nLe reste se trouve chez la couturière, à la forge, ou se coud (onglet Couture)." % [
 		int(GameState.stat("vie")), roundi(GameState.protection() * 100), roundi(GameState.stat("vitesse") * 100),
-		roundi(GameState.stat("degats_pouvoir") * 100), 100 + int(GameState.stat("garde")), int(GameState.stat("degats_arme"))]
+		roundi(GameState.stat("degats_pouvoir") * 100), 100 + int(GameState.stat("garde")), int(GameState.stat("degats_arme"))])
 
 
 func _changer_piece(index: int, liste: OptionButton, emplacement: String) -> void:
@@ -232,6 +286,7 @@ func _onglet_pouvoir() -> void:
 
 ## L'atelier : une ligne par règle (◀ valeur ▶), le résultat, les techniques et les stèles à trouver.
 func _remplir_pouvoir() -> void:
+	_noter_focus()
 	for enfant in liste_techniques.get_children():
 		enfant.queue_free()
 	if not GameState.has_fruit:
@@ -269,7 +324,7 @@ func _remplir_pouvoir() -> void:
 	else:
 		affinite.text = "Affinité de ce fruit : inconnue. Essaie d'autres règles en combat !"
 	var enregistrer := Button.new()
-	enregistrer.text = "Enregistrer cette technique (R)"
+	Manette.ecrire(enregistrer, "Enregistrer cette technique (R)")
 	enregistrer.pressed.connect(func(): joueur.enregistrer_technique(); _remplir_pouvoir())
 	bilan.add_child(enregistrer)
 	var inconnues := PackedStringArray()
@@ -295,18 +350,18 @@ func _remplir_pouvoir() -> void:
 		l.modulate.a = 1.0 if connue else 0.6
 
 	_titre_pouvoir("Combinaisons")
-	_texte(liste_techniques, 14).text = """· Enchaînement : deux techniques différentes en moins de 3 s, +15 % à chaque fois (jusqu'à +60 %).
+	Manette.ecrire(_texte(liste_techniques, 14), """· Enchaînement : deux techniques différentes en moins de 3 s, +15 % à chaque fois (jusqu'à +60 %).
 · Contre-attaque : juste après ta défense ou une esquive parfaite, ×1,5.
 · Brisé : un ennemi gelé + 3e coup d'arme, tir perforant ou explosion.
 · Électrocution : foudre sur un ennemi mouillé ou les pieds dans l'eau.
 · Déflagration : feu ou explosion sur un ennemi empoisonné.
 · Vapeur : eau ou glace sur un ennemi en feu.
-· Déferlante (X) : une fois la jauge pleine, tirs plus gros et deux fois plus rapides."""
+· Déferlante (X) : une fois la jauge pleine, tirs plus gros et deux fois plus rapides.""")
 
 
 func _titre_pouvoir(texte: String) -> void:
 	var l := _texte(liste_techniques, 20)
-	l.text = "\n" + texte
+	Manette.ecrire(l, "\n" + texte)
 	l.add_theme_color_override("font_color", Color(0.95, 0.76, 0.38))
 
 
@@ -315,7 +370,7 @@ func _ligne_regle(parent: Node, joueur: Node, id: String, touche: int) -> void:
 	var ligne := HBoxContainer.new()
 	parent.add_child(ligne)
 	var nom := _texte(ligne)
-	nom.text = "%d  %s" % [touche, p.REGLES[id]["nom"]]
+	Manette.ecrire(nom, "%d  %s" % [touche, p.REGLES[id]["nom"]], p.REGLES[id]["nom"])
 	nom.size_flags_horizontal = Control.SIZE_FILL
 	nom.custom_minimum_size.x = 150
 	for sens in [-1, 1]:

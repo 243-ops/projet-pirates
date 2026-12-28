@@ -22,6 +22,7 @@ const DOSSIER := "res://assets/quaternius/%s-modulaires/"
 const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
 ## Armes du pack pirate par niveau (0 et 1 : bâton et gourdin faits en code).
 const ARMES := ["", "", "Weapon_Dagger", "Weapon_Cutlass", "Weapon_Sword_1", "Weapon_Sword_2"]
+const Matieres := preload("res://scripts/matieres.gd")
 const OR := Color(1.0, 0.78, 0.25)
 ## Couleurs propres à chaque niveau (sauf objet teint) : chapeaux, gants, capes.
 const COULEURS := {
@@ -174,6 +175,8 @@ static func _boite(taille: Vector3) -> BoxMesh:
 static func _chapeau(sq: Skeleton3D, n: int, c: Color) -> void:
 	var tissu := _matiere(c)
 	var fonce := _matiere(c.darkened(0.15))
+	for m in [tissu, fonce]:
+		Matieres.tissu(m, "cuir" if n == 2 else ("laine" if n >= 3 else "lin"))
 	match n:
 		1:
 			_pres_de(sq, "Head", _cylindre(0.122, 0.122, 0.045), tissu, Vector3(0, 0.16, 0.0), Vector3(-8, 0, 0))
@@ -202,6 +205,8 @@ static func _chapeau(sq: Skeleton3D, n: int, c: Color) -> void:
 ## 1 bandages, 2 gants de cuir, 3 mitaines, 4 gants d'escrime, 5 gantelets dorés.
 static func _gants(sq: Skeleton3D, n: int, c: Color) -> void:
 	var m := _matiere(c, 0.85 if n == 5 else 0.0, 0.3 if n == 5 else 0.8)
+	if n < 5:
+		Matieres.tissu(m, "lin" if n == 1 else "cuir")
 	for cote in [".L", ".R"]:
 		match n:
 			1:
@@ -240,7 +245,8 @@ static func _etoffe(c: Color, metal := 0.0) -> ShaderMaterial:
 	m.shader = preload("res://scenes/world/cape.gdshader")
 	m.set_shader_parameter("couleur", c)
 	m.set_shader_parameter("metal", metal)
-	m.set_shader_parameter("tissu", preload("res://scripts/matieres.gd").TISSU)
+	m.set_shader_parameter("tissu", Matieres.ETOFFES["laine"]["normale"])
+	m.set_shader_parameter("plis", Matieres.PLIS_NORMALE)
 	return m
 
 
@@ -248,8 +254,8 @@ static func _etoffe(c: Color, metal := 0.0) -> ShaderMaterial:
 static func _toile(longueur: float, ouverture: float, ecart: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nu := 12
-	var nv := 8
+	var nu := 28
+	var nv := 18
 	for j in nv + 1:
 		for i in nu + 1:
 			var u := float(i) / nu
@@ -263,13 +269,11 @@ static func _toile(longueur: float, ouverture: float, ecart: float) -> ArrayMesh
 	for j in nv:
 		for i in nu:
 			var k := j * (nu + 1) + i
-			st.add_index(k)
-			st.add_index(k + 1)
-			st.add_index(k + nu + 1)
-			st.add_index(k + 1)
-			st.add_index(k + nu + 2)
-			st.add_index(k + nu + 1)
+			# L'endroit du tissu regarde dehors : sinon la cape se fait de l'ombre à elle-même (grain).
+			for coin in [0, nu + 1, 1, 1, nu + 1, nu + 2]:
+				st.add_index(k + coin)
 	st.generate_normals()
+	st.generate_tangents()
 	return st.commit()
 
 

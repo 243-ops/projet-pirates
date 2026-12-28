@@ -4,6 +4,7 @@ render_mode cull_disabled;
 uniform vec4 couleur : source_color = vec4(1.0);
 uniform float metal = 0.0;
 uniform sampler2D tissu : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D plis : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 instance uniform float elan = 0.0;
 instance uniform float virage = 0.0;
 varying float bas;
@@ -19,9 +20,9 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = couleur.rgb * mix(1.0, 0.72, bas * 0.6) * (FRONT_FACING ? 1.0 : 0.7);
-	NORMAL_MAP = texture(tissu, UV * vec2(5.0, 6.0)).rgb;
-	NORMAL_MAP_DEPTH = 0.4;
+	ALBEDO = couleur.rgb * mix(1.0, 0.72, bas * 0.6) * (FRONT_FACING ? 0.72 : 0.5);
+	NORMAL_MAP = mix(texture(tissu, UV * vec2(4.0, 6.0)).rgb, texture(plis, UV * vec2(0.8, 0.6)).rgb, 0.65);
+	NORMAL_MAP_DEPTH = 1.1;
 	ROUGHNESS = mix(0.86, 0.35, metal);
 	METALLIC = metal;
 	RIM = 0.35;

@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Il continue de marcher pendant la pause grâce à process_mode = Always.
 
 
+const Manette = preload("res://scripts/manette.gd")
 @onready var fond: Control = $Fond
 @onready var boutons: Control = $Fond/Panneau/Marges/Lignes/Boutons
 @onready var commandes: Control = $Fond/Panneau/Marges/Lignes/Commandes
@@ -15,7 +16,10 @@ var reglages: Control
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("menu_pause")
 	fond.hide()
+	Manette.ecrire($Fond/Panneau/Marges/Lignes/Boutons/Personnage, "Personnage (C)")
+	Manette.ecrire($Fond/Panneau/Marges/Lignes/Commandes/Liste, $Fond/Panneau/Marges/Lignes/Commandes/Liste.text, Manette.AIDE_LONGUE)
 	personnage = preload("res://scenes/ui/panneau_personnage.gd").new()
 	personnage.hide()
 	fond.add_child(personnage)
@@ -48,6 +52,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			fermer()
 		else:
 			ouvrir()
+	elif fond.visible and event is InputEventJoypadButton:
+		# Dans le menu, la croix sert à se déplacer et B à revenir.
+		get_viewport().set_input_as_handled()
+		if Manette.est_retour(event):
+			if boutons.is_visible_in_tree():
+				fermer()
+			else:
+				_montrer(boutons)
 	elif event.is_action_pressed(&"personnage") and not GameState.en_dialogue:
 		get_viewport().set_input_as_handled()
 		if fond.visible:
@@ -86,6 +98,10 @@ func _montrer(partie: Control) -> void:
 		p.visible = p == partie
 	if partie == boutons:
 		bouton_reprendre.grab_focus()
+	elif partie == commandes:
+		$Fond/Panneau/Marges/Lignes/Commandes/Retour.grab_focus()
+	elif partie == confirmation:
+		$Fond/Panneau/Marges/Lignes/Confirmation/Choix/Non.grab_focus()
 
 
 func _basculer_musique() -> void:

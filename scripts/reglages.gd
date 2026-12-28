@@ -2,6 +2,7 @@ extends RefCounted
 ## Réglages du joueur (user://reglages.cfg, le même fichier que Qualite) : souris, son, fenêtre.
 ## Reglages.valeur("sensibilite") ; le panneau est dans scenes/ui/panneau_reglages.gd.
 
+const Manette = preload("res://scripts/manette.gd")
 const FICHIER := "user://reglages.cfg"
 const DEFAUTS := {"sensibilite": 1.0, "inverser_y": false, "volume": 0.8, "volume_musique": 0.7,
 	"plein_ecran": false, "vibrations": true, "secousses": true}
@@ -50,7 +51,7 @@ static func bus_musique() -> int:
 
 ## Mouvement de caméra (x, y) demandé par le stick droit, en radians pour cette image.
 static func stick(delta: float) -> Vector2:
-	var s := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	var s := Vector2(Manette.axe(JOY_AXIS_RIGHT_X), Manette.axe(JOY_AXIS_RIGHT_Y))
 	var force := s.length()
 	if force < 0.18:
 		return Vector2.ZERO
@@ -64,5 +65,5 @@ static func souris(relatif: Vector2) -> Vector2:
 
 
 static func vibrer(force: float, duree := 0.15) -> void:
-	if valeur("vibrations") and not Input.get_connected_joypads().is_empty():
-		Input.start_joy_vibration(0, force * 0.6, force, duree)
+	if valeur("vibrations") and Manette.active:
+		Input.start_joy_vibration(Manette.appareil, force * 0.6, force, duree)

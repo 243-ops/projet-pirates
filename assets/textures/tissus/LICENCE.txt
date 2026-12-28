@@ -1,0 +1,2 @@
+Tissus de Poly Haven (https://polyhaven.com), licence CC0 1.0 : rough_linen, brown_leather, poly_wool_herringbone (passés en gris par outils/generer_tissus.py).
+Plis et cheveux calculés par le même outil, domaine public (CC0).

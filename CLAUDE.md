@@ -215,6 +215,13 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   4 missions : grain volé, miel doré, fanal rallumé, puis le Baron-Ronce (chef « orvelane »). `chemins.gd` cuit un maillage par camp (`zones_chemins`).
 - Maisons (`batisseur.gd`) : matières identiques réunies (8 surfaces au lieu de 32), fenêtres éclairées la nuit (`eclairer_vitres`).
 
+- Manette : `scripts/manette.gd` (nœud de GameState) repère l'appareil utilisé, nomme les boutons (Xbox / PlayStation / Nintendo). Tout texte
+  qui cite une touche s'écrit avec `Manette.ecrire(label, "E : parler")` (table `TRADUCTIONS`). LB maintenu = les 9 règles (`REGLES`).
+  Une action lancée par une gâchette dans `_unhandled_input` : ignorer `Manette.est_une_repetition(event)`.
+- Personnages lisses : `scripts/import_lisse.gd` (script d'import des tenues modulaires : soudure, subdivision, plis en UV2, LOD). Le modifier
+  ne relance pas l'import : effacer les `.md5` de ces modèles dans `.godot/imported`. Tissus : `assets/textures/tissus/` (`outils/generer_tissus.py`)
+  posés par `matieres.gd`. Visage : `apparence.gd` `_regard()` (yeux, lèvres). Toile à deux faces : endroit vers l'extérieur, sinon l'ombre fait du grain.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
@@ -232,7 +239,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd` et `test_silhouette.gd` (28, 11, 30, 22, 19, 21, 26, 8, 36 et 17 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd` et `test_manette.gd` (28, 11, 30, 22, 19, 21, 26, 8, 36, 17 et 45 vérifications ; le dernier avec `--fixed-fps 60` ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

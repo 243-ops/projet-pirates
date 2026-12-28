@@ -5,6 +5,7 @@ signal retour
 
 const Reglages = preload("res://scripts/reglages.gd")
 const Qualite = preload("res://scripts/qualite.gd")
+const Manette = preload("res://scripts/manette.gd")
 var premier: Control
 
 
@@ -32,6 +33,13 @@ func _ready() -> void:
 		if is_visible_in_tree() and premier:
 			g.text = Qualite.texte()
 			premier.grab_focus())
+
+
+## B : retour (écran titre et menu pause).
+func _unhandled_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and Manette.est_retour(event):
+		get_viewport().set_input_as_handled()
+		retour.emit()
 
 
 func _ligne(texte: String) -> HBoxContainer:

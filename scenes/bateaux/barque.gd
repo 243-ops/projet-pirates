@@ -239,7 +239,7 @@ func interagir(joueur: Node3D) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if pilote == null:
+	if pilote == null or preload("res://scripts/manette.gd").est_une_repetition(event):
 		return
 	var souris_capturee := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and souris_capturee:

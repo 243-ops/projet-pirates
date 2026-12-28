@@ -45,7 +45,13 @@ static func appliquer(scene: Node) -> void:
 	soleil.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
 		DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][niveau]
 	var vue := scene.get_viewport()
-	vue.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][niveau]
+	# Bords lissés ; seuls les graphismes légers calculent moins de points, puis les reconstruisent (FSR).
+	vue.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][niveau]
 	vue.screen_space_aa = [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][niveau]
-	vue.scaling_3d_scale = [0.7, 0.9, 1.0][niveau]
+	vue.scaling_3d_scale = [0.77, 1.0, 1.0][niveau]
+	vue.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if niveau == 0 else Viewport.SCALING_3D_MODE_BILINEAR
+	# Ombres plus fines et aux bords doux.
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][niveau], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][niveau])
 	scene.get_tree().call_group("herbe", "regler_densite", [0.3, 0.65, 1.0][niveau])
