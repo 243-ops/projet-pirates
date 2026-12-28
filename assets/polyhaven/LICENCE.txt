@@ -6,6 +6,8 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - leafy_grass : https://polyhaven.com/a/leafy_grass
 - weathered_planks : https://polyhaven.com/a/weathered_planks
 - rock_face : https://polyhaven.com/a/rock_face
+- brown_mud_02 : https://polyhaven.com/a/brown_mud_02
+- forrest_ground_01 : https://polyhaven.com/a/forrest_ground_01
 - dutch_ship_medium : https://polyhaven.com/a/dutch_ship_medium
 - barrel_03 : https://polyhaven.com/a/barrel_03
 - cannon_01 : https://polyhaven.com/a/cannon_01

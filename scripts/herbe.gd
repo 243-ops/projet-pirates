@@ -90,7 +90,7 @@ func _semer() -> void:
 				carres[cle] = []
 			var taille := hasard.randf_range(0.65, 1.25)
 			carres[cle].append(Transform3D(Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3(1.0 + (allonge - 1.0) * 0.35, taille * allonge, 1.0 + (allonge - 1.0) * 0.35)), Vector3(x, y - 0.03, z)))
-	var touffe := _touffe()
+	var brin := touffe()
 	for cle in carres:
 		var liste: Array = carres[cle]
 		# Mélangé : on peut n'en montrer qu'une partie (réglage des graphismes) sans trou visible.
@@ -101,7 +101,7 @@ func _semer() -> void:
 			liste[autre] = garde
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = touffe
+		mm.mesh = brin
 		mm.instance_count = liste.size()
 		var milieu := Vector3((cle.x + 0.5) * CARRE, liste[0].origin.y, (cle.y + 0.5) * CARRE)
 		for k in liste.size():
@@ -132,7 +132,7 @@ func _libre(x: float, z: float) -> bool:
 
 
 ## Une touffe : six brins courbés de tailles différentes.
-func _touffe() -> ArrayMesh:
+static func touffe() -> ArrayMesh:
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for b in 6:

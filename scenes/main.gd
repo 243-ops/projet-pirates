@@ -34,7 +34,7 @@ func _creer_archipel() -> void:
 		if fiches[id]["theme"] == "":
 			continue
 		var ile := Node3D.new()
-		ile.set_script(preload("res://scripts/ile_thematique.gd"))
+		ile.set_script(preload("res://scripts/royaume.gd") if fiches[id]["theme"] == "royaume" else preload("res://scripts/ile_thematique.gd"))
 		ile.name = "Ile_" + id
 		ile.set("id", id)
 		ile.position = Vector3(fiches[id]["position"].x, 0.0, fiches[id]["position"].y)

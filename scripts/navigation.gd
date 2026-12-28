@@ -1,12 +1,12 @@
 extends RefCounted
 ## Aides pour les bateaux : éviter les îles et trouver où débarquer.
 
-## Les bateaux restent dans ce carré (l'océan fait 1200 m de côté).
-const LIMITE_MONDE := 550.0
+## Les bateaux restent dans ce rectangle (x, z) : l'archipel, puis le royaume d'Orvelane à l'est.
+const LIMITES := Rect2(-650, -650, 2350, 1300)
 
 
 static func position_bloquee(arbre: SceneTree, p: Vector3, marge := 2.0) -> bool:
-	if absf(p.x) > LIMITE_MONDE or absf(p.z) > LIMITE_MONDE:
+	if not LIMITES.has_point(Vector2(p.x, p.z)):
 		return true
 	for ile in arbre.get_nodes_in_group("ile"):
 		if ile.bloque(p, marge):

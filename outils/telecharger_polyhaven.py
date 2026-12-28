@@ -22,6 +22,8 @@ TEXTURES = {
     "leafy_grass": "herbe",
     "weathered_planks": "bois",
     "rock_face": "roche",
+    "brown_mud_02": "terre",
+    "forrest_ground_01": "sousbois",
 }
 # Cartes de texture à garder : clé de l'API -> suffixe du fichier
 CARTES = {"Diffuse": "couleur", "nor_gl": "normale", "Rough": "rugosite"}

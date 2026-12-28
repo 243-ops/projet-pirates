@@ -8,6 +8,7 @@ const MERS := [
 	{"nom": "Mer de Cendre", "centre": Vector2(380, -330), "couleur": Color(0.9, 0.55, 0.4)},
 	{"nom": "Mer de Givre", "centre": Vector2(-120, -420), "couleur": Color(0.85, 0.95, 1.0)},
 	{"nom": "Mer des Naufrages", "centre": Vector2(-360, 330), "couleur": Color(0.55, 0.6, 0.75)},
+	{"nom": "Mer d'Orvelane", "centre": Vector2(1080, 60), "couleur": Color(0.6, 0.85, 0.8), "rayon": 520.0},
 ]
 
 ## theme vide = île déjà construite à la main dans une scène.
@@ -54,4 +55,10 @@ const ILES := {
 		"description": "Le courant y pousse tous les navires perdus. Des dizaines d'épaves s'entassent sur le sable gris, et leurs cales cachent encore des trésors.",
 		"dangers": "Pilleurs d'épaves redoutables.",
 		"materiaux": ["fer", "soie", "perle", "fil_or"], "bandits": 5},
+	# Un royaume : bien plus grand, construit par scripts/royaume.gd à partir de scripts/orvelane.gd.
+	"orvelane": {"nom": "Royaume d'Orvelane", "position": Vector2(1150, 60), "rayon": 440.0, "niveau": 3,
+		"mer": "Mer d'Orvelane", "theme": "royaume", "couleur": Color(0.45, 0.62, 0.32),
+		"description": "Un vrai royaume : la capitale Port-Orvel et son château, les moulins des Meules, les ruches de Combe-aux-Ruches, le Bois-Chuchotant et, au-dessus de tout, le Mont Veilleur et son feu éteint.",
+		"dangers": "La bande des Ronces tient la forêt.",
+		"materiaux": ["lin", "coton", "cuir", "fer", "soie"], "bandits": 0},
 }
