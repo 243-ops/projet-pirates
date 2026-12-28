@@ -21,6 +21,9 @@ const TENUES := {
 	"coques": {"tenue": "hommes/Suit", "couleurs": {"Skin": Color(0.42, 0.62, 0.55), "Suit": Color(0.05, 0.22, 0.2), "Black": Color(0.05, 0.1, 0.1),
 		"Tie": Color(0.75, 0.6, 0.25), "White": Color(0.62, 0.74, 0.66), "DarkBrown": Color(0.1, 0.09, 0.08), "Grey": Color(0.1, 0.16, 0.16),
 		"Hair": Color(0.65, 0.75, 0.7), "Eyebrows": Color(0.65, 0.75, 0.7)}},
+	"orvelane": {"tenue": "hommes/King,Adventurer,Adventurer,Farmer", "couleurs": {"Blue": Color(0.13, 0.2, 0.1), "Gold": Color(0.42, 0.36, 0.16), "Beige": Color(0.4, 0.34, 0.24),
+		"Metal": Color(0.3, 0.3, 0.26), "Metal_Dark": Color(0.16, 0.16, 0.14), "DarkBrown": Color(0.12, 0.08, 0.06), "Brown": Color(0.16, 0.1, 0.07), "Hair": Color(0.32, 0.3, 0.26),
+		"Eyebrows": Color(0.32, 0.3, 0.26), "Skin": Color(0.72, 0.6, 0.5), "LightBlue": Color(0.16, 0.2, 0.12), "Red": Color(0.3, 0.06, 0.06)}},
 }
 
 
@@ -39,6 +42,7 @@ static func habiller(perso: Node3D, id: String) -> void:
 		"braisebec": _forgeron(perso, sq)
 		"givre": _mordgel(perso, sq)
 		"coques": _amiral(perso, sq)
+		"orvelane": _baron(perso, sq)
 
 
 static func _recolorer(maillage: MeshInstance3D, couleurs: Dictionary) -> void:
@@ -170,6 +174,34 @@ static func _mordgel(perso: Node3D, sq: Skeleton3D) -> void:
 		var x := -0.05 + 0.025 * i
 		H._pres_de(sq, "Head", H._cylindre(0.026, 0.0, 0.2 - 1.6 * absf(x), 5), glace, Vector3(x, -0.08, 0.1 - absf(x) * 0.4))
 	perso.tenir(load(ARMES + "Weapon_DoubleAxe.gltf"), 1.15)
+
+
+## Le Baron Ronce : couronne et épaulières de ronces, cape élimée vert sombre, barbe grise, hache de bûcheron.
+static func _baron(perso: Node3D, sq: Skeleton3D) -> void:
+	var tige := H._matiere(Color(0.17, 0.1, 0.07), 0.0, 0.85)
+	var epine := H._matiere(Color(0.5, 0.42, 0.24), 0.0, 0.5)
+	H._cape(sq, 5, Color(0.11, 0.17, 0.08))
+	# Couronne : trois tiges tressées, inclinées chacune à sa façon, hérissées d'épines.
+	for k in 3:
+		for i in 14:
+			var a := TAU * i / 14.0
+			var h := 0.19 + 0.02 * sin(a * 3.0 + k * 2.1)
+			H._pres_de(sq, "Head", H._cylindre(0.011, 0.011, 0.075, 6), tige, Vector3(sin(a) * 0.125, h, cos(a) * 0.135), Vector3(0, rad_to_deg(a), 90 + 12 * (k - 1)))
+	for i in 11:
+		var a := TAU * i / 11.0
+		H._pres_de(sq, "Head", H._cylindre(0.0, 0.014, 0.075 + 0.05 * (i % 2), 5), epine, Vector3(sin(a) * 0.14, 0.235, cos(a) * 0.15), Vector3(rad_to_deg(cos(a) * 0.45), 0, rad_to_deg(-sin(a) * 0.45)))
+	for cote in [-1.0, 1.0]:
+		var os := "UpperArm.L" if cote > 0.0 else "UpperArm.R"
+		H._pres_de(sq, os, H._sphere(0.1, 0.12, true), tige, Vector3(0.01 * cote, 0.03, 0), Vector3(0, 0, -20 * cote))
+		for i in 6:
+			var a := TAU * i / 6.0
+			H._pres_de(sq, os, H._cylindre(0.0, 0.018, 0.15, 5), epine, Vector3((0.02 + 0.05 * cos(a)) * cote, 0.12, 0.06 * sin(a)), Vector3(rad_to_deg(sin(a) * 0.6), 0, rad_to_deg(-cos(a) * 0.6 - 0.3) * cote))
+	# Barbe grise en pointe, une rose fanée au col.
+	for i in 5:
+		var x := -0.04 + 0.02 * i
+		H._pres_de(sq, "Head", H._cylindre(0.022, 0.004, 0.16 - 1.6 * absf(x), 5), H._matiere(Color(0.36, 0.33, 0.29)), Vector3(x, -0.05, 0.1 - absf(x) * 0.4), Vector3(-6, 0, 50.0 * x))
+	H._pres_de(sq, "Chest", H._sphere(0.03), H._matiere(Color(0.45, 0.05, 0.07)), Vector3(0.07, 0.1, 0.13))
+	perso.tenir(load(ARMES + "Weapon_DoubleAxe.gltf"), 1.2)
 
 
 ## L'Amiral Vert-de-Gris : grand uniforme rongé par la mer, bicorne, épaulettes de cuivre, sabre fantôme.

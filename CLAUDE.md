@@ -200,6 +200,15 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Barbier « Au Fil du Rasoir » (quartier, à la place de MaisonJaune) : `scenes/pnj/barbier.gd` → `main.gd` `ouvrir_barbier()` → écran de
   création en mode fauteuil (tête, signe, cheveux et `Apparence.TEINTURES`, 40 or). Décor `scenes/world/decor_barbier.gd`.
 
+- Royaumes (grandes îles) : le premier est Orvelane, `ILES["orvelane"]` en (1150, 0, 60), rayon 440. `scripts/royaume.gd` construit le pays petit à
+  petit quand on approche et range les camps de loin ; `scripts/orvelane.gd` = toutes les données (relief, routes, `LIEUX`, `MISSIONS`, repos du nord).
+  Un nouveau royaume = un nouveau fichier de données. Sol : `scripts/terrain_royaume.gd` avec Terrain3D 1.1.0 (`addons/terrain_3d`, MIT) appelé par
+  `ClassDB.instantiate`, sinon sol de secours en maillage (Terrain3D plante sur les cartes graphiques logicielles).
+  `foret_royaume.gd` (arbres proches en modèles, lointains en photos `arbre_loin.gdshader`), `lieux_royaume.gd` (un lieu : bâtiments, habitants, ennemis),
+  `batisses_royaume.gd` (château, moulins, abbaye, fanal…, sur `atelier.gd`), `fanal_royaume.gd`. K.O. dans un royaume = réveil au lieu habité le plus proche.
+  4 missions : grain volé, miel doré, fanal rallumé, puis le Baron-Ronce (chef « orvelane »). `chemins.gd` cuit un maillage par camp (`zones_chemins`).
+- Maisons (`batisseur.gd`) : matières identiques réunies (8 surfaces au lieu de 32), fenêtres éclairées la nuit (`eclairer_vitres`).
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
@@ -217,7 +226,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd` et `test_chemins.gd` (28, 11, 30, 22, 19, 21, 26 et 8 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd` et `test_royaume.gd` (28, 11, 30, 22, 19, 21, 26, 8 et 36 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

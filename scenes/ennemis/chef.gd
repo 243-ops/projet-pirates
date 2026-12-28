@@ -16,6 +16,7 @@ const CHEFS := {
 	"marais": {"nom": "Le Veilleur Noyé", "couleur": Color(0.45, 0.95, 0.6), "replique": "Encore une lumière… à éteindre."},
 	"braisebec": {"nom": "Henrik Cœur-de-Forge", "couleur": Color(1.0, 0.45, 0.12), "replique": "Approche, que je te martèle !"},
 	"givre": {"nom": "Mordgel", "couleur": Color(0.5, 0.85, 1.0), "replique": "Le froid garde tout. Il te gardera aussi."},
+	"orvelane": {"nom": "Le Baron Ronce", "couleur": Color(0.75, 0.95, 0.25), "replique": "Cette terre m'a tout pris. Je la reprends, épine par épine."},
 	"coques": {"nom": "L'Amiral Vert-de-Gris", "couleur": Color(0.35, 0.95, 0.75), "replique": "À l'abordage… pour l'éternité !"},
 }
 
@@ -132,6 +133,7 @@ func _signature(joueur: Node3D, numero: int) -> void:
 		"braisebec": await _braises(joueur, numero)
 		"givre": await _crocs(joueur, numero)
 		"coques": await _bordee(joueur, numero)
+		"orvelane": await _ronces(joueur, numero)
 
 
 ## Le sol à cet endroit.
@@ -157,6 +159,70 @@ func _impact(lieu: Vector3, rayon: float, delai: float, force: float, apres: Cal
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
 	if joueur and _a_plat(joueur.global_position - lieu) < rayon and absf(joueur.global_position.y - lieu.y) < 1.6:
 		joueur.subir_degats(int(degats * force), lieu)
+
+
+## Baron Ronce : une racine court vers le joueur en faisant jaillir des ronces, puis un cercle d'épines se referme.
+func _ronces(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Wave", 1.2)
+	_armer(0.6)
+	var vers := joueur.global_position - global_position
+	vers.y = 0.0
+	var pas := vers.normalized() * 2.1
+	for i in range(1, clampi(int(vers.length() / 2.1) + 2, 3, 7)):
+		_impact(_sol(global_position + pas * i), 1.35, 0.45 + 0.13 * i, 0.9, _pousser_ronce)
+	if phase < 2 or not await _attendre(1.15, numero) or not is_instance_valid(joueur):
+		return
+	var centre := joueur.global_position
+	for i in 7:
+		var a := TAU * i / 7.0
+		_impact(_sol(centre + Vector3(sin(a), 0, cos(a)) * 3.2), 1.3, 0.75, 0.8, _pousser_ronce)
+	_impact(_sol(centre), 1.5, 1.25, 1.0, _pousser_ronce)
+
+
+func _pousser_ronce(lieu: Vector3) -> void:
+	Sons.jouer("bois_brise", lieu, -6.0)
+	Effets.bouffee(get_parent(), lieu, Color(0.3, 0.36, 0.14, 0.9), 14, 0.4, 0.7, 3.5, Vector3.DOWN * 5.0, false)
+	var touffe := Node3D.new()
+	get_parent().add_child(touffe)
+	touffe.global_position = lieu
+	var bois := StandardMaterial3D.new()
+	bois.albedo_color = Color(0.2, 0.12, 0.08)
+	bois.roughness = 0.85
+	var epine := StandardMaterial3D.new()
+	epine.albedo_color = Color(0.5, 0.62, 0.2)
+	for i in 6:
+		var a := TAU * i / 6.0 + randf() * 0.5
+		var tige := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.015
+		c.bottom_radius = 0.11
+		c.height = randf_range(1.3, 2.3)
+		c.radial_segments = 6
+		tige.mesh = c
+		tige.material_override = bois
+		tige.rotation = Vector3(0, a, 0)
+		tige.rotate_object_local(Vector3.RIGHT, randf_range(0.2, 0.7))
+		tige.position = tige.basis.y * c.height * 0.42
+		touffe.add_child(tige)
+		for k in 4:
+			var pic := MeshInstance3D.new()
+			var p := CylinderMesh.new()
+			p.top_radius = 0.0
+			p.bottom_radius = 0.035
+			p.height = 0.2
+			p.radial_segments = 5
+			pic.mesh = p
+			pic.material_override = epine
+			pic.position = Vector3(0, (k - 1.5) * c.height * 0.2, 0)
+			pic.rotation = Vector3(0, k * 2.1, PI * 0.42)
+			pic.translate_object_local(Vector3.UP * 0.1)
+			tige.add_child(pic)
+	touffe.scale = Vector3(1, 0.02, 1)
+	var t := touffe.create_tween()
+	t.tween_property(touffe, "scale:y", 1.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(1.3)
+	t.tween_property(touffe, "scale", Vector3(0.6, 0.02, 0.6), 0.5)
+	t.tween_callback(touffe.queue_free)
 
 
 ## Amanite : des sporanges éclatent autour du joueur et laissent des flaques toxiques.

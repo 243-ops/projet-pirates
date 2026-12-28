@@ -4,7 +4,9 @@ extends CanvasLayer
 ## Elle note aussi les îles visitées (drapeaux « visite_<id> »), même fermée.
 
 const Iles := preload("res://scripts/iles.gd")
-const DEMI_MONDE := 600.0
+## Tout le monde connu, en mètres (x, z).
+const MONDE := Rect2(-620, -620, 2260, 1240)
+const Orvelane := preload("res://scripts/orvelane.gd")
 
 var fond: ColorRect
 var zone: Control
@@ -15,6 +17,8 @@ var dangers: Label
 var etat: Label
 var survolee := ""
 var _attente := 0.0
+var _vignette: ImageTexture
+var _lieu := ""
 
 
 func _ready() -> void:
@@ -60,11 +64,13 @@ func _label(parent: Control, taille: int, couleur: Color) -> Label:
 
 func _placer() -> void:
 	var taille := get_viewport().get_visible_rect().size
-	var cote := minf(taille.y - 60.0, taille.x - 420.0)
-	zone.size = Vector2(cote, cote)
+	var fiche := clampf(taille.x * 0.24, 260.0, 380.0)
+	var e := minf((taille.y - 60.0) / MONDE.size.y, (taille.x - fiche - 90.0) / MONDE.size.x)
+	zone.size = MONDE.size * e
+	zone.position = Vector2(30, (taille.y - zone.size.y) * 0.5)
 	var panneau: Control = fond.get_node("Fiche")
-	panneau.position = Vector2(cote + 60.0, 40.0)
-	panneau.custom_minimum_size = Vector2(taille.x - cote - 100.0, 0)
+	panneau.position = Vector2(zone.size.x + 60.0, zone.position.y)
+	panneau.custom_minimum_size = Vector2(taille.x - zone.size.x - 90.0, 0)
 	panneau.size = panneau.custom_minimum_size
 
 
@@ -82,6 +88,7 @@ func _input(event: InputEvent) -> void:
 
 func ouvrir() -> void:
 	fond.show()
+	_preparer_vignette()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	zone.queue_redraw()
@@ -105,7 +112,7 @@ func _process(delta: float) -> void:
 	var p := Vector2(joueur.global_position.x, joueur.global_position.z)
 	for id in Iles.ILES:
 		var ile: Dictionary = Iles.ILES[id]
-		if not GameState.drapeaux.get("visite_" + id, false) and p.distance_to(ile["position"]) < ile["rayon"] + 2.0:
+		if not GameState.drapeaux.get("visite_" + id, false) and _sur(id, ile, joueur.global_position):
 			GameState.drapeaux["visite_" + id] = true
 			if id == "depart":
 				continue
@@ -114,28 +121,77 @@ func _process(delta: float) -> void:
 			GameState.sauvegarder(true)
 
 
+func _sur(id: String, ile: Dictionary, p: Vector3) -> bool:
+	if ile["theme"] == "royaume":
+		var n := get_parent().get_node_or_null("Ile_" + id)
+		return n != null and n.distance_a_la_cote(p) < 2.0
+	return Vector2(p.x, p.z).distance_to(ile["position"]) < ile["rayon"] + 2.0
+
+
+func _echelle() -> float:
+	return zone.size.x / MONDE.size.x
+
+
 func _vers_carte(p: Vector2) -> Vector2:
-	return (p + Vector2(DEMI_MONDE, DEMI_MONDE)) / (2.0 * DEMI_MONDE) * zone.size.x
+	return (p - MONDE.position) * _echelle()
+
+
+## Le royaume vu du ciel, peint à partir de son relief (une seule fois).
+func _preparer_vignette() -> void:
+	var roy := get_parent().get_node_or_null("Ile_orvelane")
+	if _vignette or roy == null:
+		return
+	const COTE := 240
+	var image := Image.create(COTE, COTE, false, Image.FORMAT_RGBA8)
+	var r: float = Iles.ILES["orvelane"]["rayon"] + 20.0
+	var lac: Dictionary = Orvelane.LAC
+	for j in COTE:
+		for i in COTE:
+			var x := (float(i) / COTE * 2.0 - 1.0) * r
+			var z := (float(j) / COTE * 2.0 - 1.0) * r
+			var y: float = roy.terrain.altitude(x, z)
+			if y < 0.0:
+				if y > -5.0:
+					image.set_pixel(i, j, Color(0.55, 0.8, 0.8, 0.25 * (1.0 + y / 5.0)))
+				continue
+			var m: Color = roy.terrain.masque(x, z)
+			var c := Color(0.47, 0.6, 0.31).lerp(Color(0.86, 0.72, 0.36), m.g).lerp(Color(0.2, 0.36, 0.2), m.b * 0.85)
+			c = c.lerp(Color(0.55, 0.52, 0.48), smoothstep(48.0, 80.0, y)).lerp(Color(0.93, 0.95, 0.97), smoothstep(92.0, 112.0, y))
+			c = c.lerp(Color(0.9, 0.82, 0.6), 1.0 - smoothstep(0.8, 2.6, y))
+			c = c.lerp(Color(0.93, 0.86, 0.7), smoothstep(0.2, 0.5, m.r) * 0.9)
+			if y < lac["eau"] and Vector2(x, z).distance_to(lac["centre"]) < lac["rayon"] + 6.0:
+				c = Color(0.25, 0.48, 0.58)
+			var ombre: float = (y - roy.terrain.altitude(x - 4.0, z - 4.0)) * 0.09
+			image.set_pixel(i, j, c.lightened(clampf(ombre, 0.0, 0.35)) if ombre > 0.0 else c.darkened(clampf(-ombre, 0.0, 0.4)))
+	_vignette = ImageTexture.create_from_image(image)
+
+
+## Le lieu du royaume sous la souris.
+func _lieu_sous(p: Vector2) -> String:
+	for cle in Orvelane.LIEUX:
+		if p.distance_to(_vers_carte(Iles.ILES["orvelane"]["position"] + Orvelane.LIEUX[cle]["centre"])) < 11.0:
+			return cle
+	return ""
 
 
 func _dessiner() -> void:
 	var police := zone.get_theme_default_font()
 	var c := zone.size.x
-	var echelle := c / (2.0 * DEMI_MONDE)
+	var echelle := _echelle()
 	zone.draw_rect(Rect2(Vector2.ZERO, zone.size), Color(0.1, 0.27, 0.42))
 	for mer in Iles.MERS:
 		var centre := _vers_carte(mer["centre"])
 		var couleur: Color = mer["couleur"]
 		for i in 4:
-			zone.draw_circle(centre, (200.0 - i * 40.0) * echelle, Color(couleur, 0.05))
+			zone.draw_circle(centre, mer.get("rayon", 200.0) * (1.0 - i * 0.2) * echelle, Color(couleur, 0.05))
 	var quadrillage := Color(1, 1, 1, 0.06)
-	for i in range(1, 12):
-		var x := i * c / 12.0
-		zone.draw_line(Vector2(x, 0), Vector2(x, c), quadrillage)
-		zone.draw_line(Vector2(0, x), Vector2(c, x), quadrillage)
+	for i in range(1, 23):
+		zone.draw_line(Vector2(i * 100.0 * echelle, 0), Vector2(i * 100.0 * echelle, zone.size.y), quadrillage)
+		if i < 13:
+			zone.draw_line(Vector2(0, i * 100.0 * echelle), Vector2(c, i * 100.0 * echelle), quadrillage)
 	for mer in Iles.MERS:
-		var centre := _vers_carte(mer["centre"]) + Vector2(0, 70.0 * echelle)
-		_texte(police, mer["nom"], centre, 15, Color(1, 1, 1, 0.35))
+		var centre := _vers_carte(mer["centre"]) + Vector2(0, (490.0 if mer.has("rayon") else 85.0) * echelle)
+		_texte(police, mer["nom"], centre, 13, Color(1, 1, 1, 0.35))
 	zone.draw_rect(Rect2(Vector2.ZERO, zone.size), Color(0.85, 0.7, 0.45), false, 3.0)
 	_texte(police, "N", Vector2(c * 0.5, 22), 20, Color(1.0, 0.4, 0.35))
 	for id in Iles.ILES:
@@ -143,12 +199,23 @@ func _dessiner() -> void:
 		var p := _vers_carte(ile["position"])
 		var r := maxf(ile["rayon"] * echelle, 6.0)
 		var visitee: bool = GameState.drapeaux.get("visite_" + id, false)
+		if ile["theme"] == "royaume" and _vignette:
+			var cote: float = (ile["rayon"] + 20.0) * echelle
+			zone.draw_texture_rect(_vignette, Rect2(p - Vector2(cote, cote), Vector2(cote, cote) * 2.0), false, Color.WHITE if visitee else Color(0.75, 0.72, 0.66, 0.8))
+			_texte(police, ile["nom"] if visitee else ile["nom"] + " ?", p - Vector2(0, cote + 4.0), 17, Color(1.0, 0.92, 0.7))
+			for cle in Orvelane.LIEUX if visitee else {}:
+				var l: Vector2 = _vers_carte(ile["position"] + Orvelane.LIEUX[cle]["centre"])
+				zone.draw_circle(l, 4.5 if cle == _lieu else 3.0, Color(0.15, 0.08, 0.05))
+				zone.draw_circle(l, 3.0 if cle == _lieu else 1.8, Color(1.0, 0.85, 0.45))
+				if cle not in ["place", "carrefour", "bergerie"]:
+					_texte(police, Orvelane.LIEUX[cle].get("court", Orvelane.LIEUX[cle]["nom"]), l - Vector2(0, 7), 11, Color(1, 0.97, 0.9))
+			continue
 		zone.draw_circle(p, r + 3.0, Color(0.95, 0.88, 0.65))
 		zone.draw_circle(p, r, ile["couleur"] if visitee else Color(ile["couleur"], 0.55))
 		if id == survolee:
 			zone.draw_arc(p, r + 7.0, 0, TAU, 32, Color.WHITE, 2.0)
 		var nom: String = ile["nom"] if visitee else ile["nom"] + " ?"
-		_texte(police, nom, p + Vector2(0, r + 18.0), 14, Color.WHITE if visitee else Color(0.8, 0.8, 0.8))
+		_texte(police, nom, p + Vector2(0, r + 15.0), 12, Color.WHITE if visitee else Color(0.8, 0.8, 0.8))
 	if GameState.a_un_objectif:
 		var o := _vers_carte(Vector2(GameState.objectif.x, GameState.objectif.z))
 		zone.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -8), o + Vector2(7, 0), o + Vector2(0, 8),
@@ -173,7 +240,7 @@ func _texte(police: Font, texte: String, centre: Vector2, taille: int, couleur: 
 
 
 func _ile_sous(p: Vector2) -> String:
-	var echelle := zone.size.x / (2.0 * DEMI_MONDE)
+	var echelle := _echelle()
 	for id in Iles.ILES:
 		var ile: Dictionary = Iles.ILES[id]
 		if p.distance_to(_vers_carte(ile["position"])) < maxf(ile["rayon"] * echelle, 6.0) + 10.0:
@@ -184,14 +251,23 @@ func _ile_sous(p: Vector2) -> String:
 func _clic_zone(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var id := _ile_sous(event.position)
-		if id != survolee:
+		var lieu := _lieu_sous(event.position) if id == "orvelane" and GameState.drapeaux.get("visite_orvelane", false) else ""
+		if id != survolee or lieu != _lieu:
 			survolee = id
+			_lieu = lieu
 			_remplir_fiche(id)
 			zone.queue_redraw()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and survolee != "":
 		var ile: Dictionary = Iles.ILES[survolee]
-		GameState.definir_objectif(Vector3(ile["position"].x, 0.0, ile["position"].y))
-		GameState.afficher_message("Cap sur %s !" % ile["nom"])
+		var but: Vector2 = ile["position"]
+		var nom: String = ile["nom"]
+		if _lieu != "":
+			but += Orvelane.LIEUX[_lieu]["centre"]
+			nom = Orvelane.LIEUX[_lieu]["nom"]
+		elif ile["theme"] == "royaume":
+			but += Vector2(-431, 42)  # le port, plutôt que le milieu des terres
+		GameState.definir_objectif(Vector3(but.x, 0.0, but.y))
+		GameState.afficher_message("Cap sur %s !" % nom)
 		zone.queue_redraw()
 
 
@@ -208,6 +284,9 @@ func _remplir_fiche(id: String) -> void:
 	titre.text = ile["nom"]
 	infos.text = "%s · niveau conseillé %d · à %d m" % [ile["mer"], ile["niveau"], _distance(ile)]
 	description.text = ile["description"]
+	if _lieu != "":
+		titre.text = Orvelane.LIEUX[_lieu]["nom"]
+		infos.text = ile["nom"]
 	dangers.text = "Dangers : " + ile["dangers"]
 	etat.text = "✔ Déjà visitée" if visitee else "Pas encore visitée"
 	etat.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if visitee else Color(0.8, 0.8, 0.8))

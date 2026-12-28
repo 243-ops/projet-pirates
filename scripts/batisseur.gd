@@ -7,6 +7,8 @@ const KIT := "res://assets/quaternius/village-megakit/"
 ## Profondeurs de toit disponibles pour chaque largeur.
 const TOITS := {4: [4, 6, 8], 6: [4, 6, 8, 10, 12, 14], 8: [8, 10, 12, 14]}
 
+static var _vitre: StandardMaterial3D
+
 
 static func construire(parent: Node3D, largeur: float, profondeur: float, hauteur: float, brique: bool, teinte := Color.WHITE, fond_plein := false) -> Node3D:
 	# Largeur impaire en morceaux (4 ou 6 m → 2 ou 3 morceaux) : 6 m dès que possible pour centrer la porte.
@@ -113,9 +115,29 @@ static func _peindre(groupe: Node3D, teinte: Color) -> void:
 			m.set_surface_override_material(i, peints[vue])
 
 
+## Le verre de toutes les fenêtres : sombre le jour, éclairé de l'intérieur la nuit (cycle_jour.gd).
+static func vitre() -> StandardMaterial3D:
+	if _vitre == null:
+		_vitre = StandardMaterial3D.new()
+		_vitre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_vitre.metallic = 0.3
+		_vitre.roughness = 0.12
+		_vitre.emission_enabled = true
+		_vitre.emission = Color(1.0, 0.66, 0.3)
+		eclairer_vitres(0.0)
+	return _vitre
+
+
+static func eclairer_vitres(nuit: float) -> void:
+	if _vitre:
+		_vitre.albedo_color = Color(0.1, 0.13, 0.17, 0.5).lerp(Color(0.9, 0.6, 0.3, 0.85), nuit)
+		_vitre.emission_energy_multiplier = 1.5 * nuit
+
+
 ## Réunit les morceaux en un seul maillage, une surface par matière : cent fois moins d'objets à dessiner.
 static func _fondre(groupe: Node3D) -> void:
 	var outils := {}
+	var pareilles := {}  # chaque morceau du kit a sa copie de la même matière : on n'en garde qu'une
 	for enfant in groupe.get_children():
 		for m: MeshInstance3D in enfant.find_children("*", "MeshInstance3D", true, false) + ([enfant] if enfant is MeshInstance3D else []):
 			var place := m.transform
@@ -125,6 +147,14 @@ static func _fondre(groupe: Node3D) -> void:
 				n = n.get_parent()
 			for i in m.mesh.get_surface_count():
 				var matiere := m.get_active_material(i)
+				if matiere is BaseMaterial3D and matiere.resource_name != "":
+					var cle: String = matiere.resource_name + str(matiere.albedo_color)
+					if matiere.resource_name == "MI_WindowGlass":
+						matiere = vitre()
+					elif pareilles.has(cle):
+						matiere = pareilles[cle]
+					else:
+						pareilles[cle] = matiere
 				if not outils.has(matiere):
 					outils[matiere] = SurfaceTool.new()
 				outils[matiere].append_from(m.mesh, i, place)

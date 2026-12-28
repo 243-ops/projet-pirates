@@ -24,6 +24,7 @@ void vertex() {
 void fragment() {
 	vec2 uv = (coin + clamp(UV, 0.004, 0.996)) / cases;
 	vec4 t = texture(planche, uv);
+	if (coin.x > 2.5 && coin.y > 1.5) { t.rgb *= vec3(1.75, 1.6, 1.75); }  // rocher de granit clair
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.35;
 	NORMAL = normalize(rondeur);

@@ -42,7 +42,7 @@ func _preparer_dialogue(_pnj: Node3D) -> void:
 			"Gaspard m'a parlé de toi ! Il paraît que tu as chassé des bandits.",
 			"Alors cette barque est à toi. Elle est amarrée au bout du ponton.",
 			"Monte à bord avec E. ZQSD pour naviguer, clic gauche pour tirer au canon, E près d'une côte pour débarquer.",
-			"Et n'oublie pas : un porteur de fruit coule comme une pierre. Ne tombe pas à l'eau !",
+			"Et n'oublie pas : la nage use ton souffle. Si tu tombes à l'eau, ne traîne pas !",
 		]
 	elif barque and barque.NIVEAUX.has(barque.niveau + 1):
 		var suivant: Dictionary = barque.NIVEAUX[barque.niveau + 1]

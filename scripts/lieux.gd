@@ -15,7 +15,8 @@ const Champignon = preload("res://scripts/champignon.gd")
 const PNJ_SCENE = "res://scenes/pnj/pnj.tscn"
 const COFFRE_SCENE = "res://scenes/items/coffre.tscn"
 const DOSSIERS := {"q": ["res://assets/quaternius/pirate-kit/", ".gltf"], "k": ["res://assets/kenney/pirate-kit/", ".glb"],
-	"n": ["res://assets/kenney/nature-kit/", ".glb"], "m": ["res://assets/quaternius/nature-megakit/", ".gltf"]}
+	"n": ["res://assets/kenney/nature-kit/", ".glb"], "m": ["res://assets/quaternius/nature-megakit/", ".gltf"],
+	"v": ["res://assets/quaternius/village-megakit/", ".gltf"]}
 ## Modèles que l'on traverse (petits ou plats).
 const SANS_COLLISION := ["m:Mushroom_Common", "n:lily_large", "n:lily_small", "n:path_wood", "m:RockPath_Round_Wide", "q:Prop_Coins",
 	"q:Prop_Skull", "n:mushroom_redGroup", "n:mushroom_tanGroup", "q:Prop_Bucket_Fishes", "q:Prop_CannonBall", "k:flag-pirate-high", "k:flag-pirate"]
@@ -413,7 +414,7 @@ func _maison_champignon(lieu: Vector3, h: float, tourne: float) -> void:
 func _habitant(p: Dictionary, lieu: Vector3, lacet: float, repere: Transform3D) -> void:
 	var pnj: Node3D = load(PNJ_SCENE).instantiate()
 	if p.has("mission"):
-		var m: Dictionary = MISSIONS[p["mission"]]
+		var m := _mission(p["mission"])
 		pnj.set_script(load("res://scenes/pnj/donneur_mission.gd"))
 		pnj.id_mission = p["mission"]
 		pnj.titre_mission = m["titre"]
@@ -424,6 +425,8 @@ func _habitant(p: Dictionary, lieu: Vector3, lacet: float, repere: Transform3D) 
 		pnj.lignes_en_cours = PackedStringArray(m["en_cours"])
 		pnj.lignes_reussite = PackedStringArray(m["reussite"])
 		pnj.lignes_apres = PackedStringArray(m["apres"])
+		pnj.condition = m.get("condition", "")
+		pnj.lignes_condition = PackedStringArray(m.get("condition_lignes", []))
 		_objets(p["mission"], m)
 	elif p.has("boutique"):
 		pnj.set_script(load("res://scenes/pnj/marchand.gd"))
@@ -435,6 +438,7 @@ func _habitant(p: Dictionary, lieu: Vector3, lacet: float, repere: Transform3D) 
 		for m in p["marche"]:
 			points.append(repere.basis * Vector3(m[0], 0, m[1]))
 		pnj.points = points
+	pnj.name = "PNJ_" + String(p["nom"]).validate_node_name()
 	pnj.nom = p["nom"]
 	pnj.tenue = p["tenue"]
 	pnj.lignes = PackedStringArray(p.get("lignes", []))
@@ -442,6 +446,10 @@ func _habitant(p: Dictionary, lieu: Vector3, lacet: float, repere: Transform3D) 
 	# Un personnage regarde vers -Z : on le tourne vers le centre de l'île.
 	pnj.rotation.y = lacet + PI + deg_to_rad(p.get("rot", 180.0) - 180.0)
 	add_child(pnj)
+
+
+func _mission(cle: String) -> Dictionary:
+	return MISSIONS[cle]
 
 
 ## Les objets d'une mission, éparpillés sur l'île à l'écart des lieux.
@@ -462,14 +470,18 @@ func _objets(mission: String, m: Dictionary) -> void:
 				continue
 			if pas > 60 or libres.all(func(z): return Vector2(z.x, z.y).distance_to(p) > z.z):
 				break
-		var o := Node3D.new()
-		o.set_script(preload("res://scenes/items/objet_mission.gd"))
-		o.name = "Objet_%s_%d" % [mission, i]
-		o.compteur = mission
-		o.apparence = 3
-		o.modele = load(_chemin(m["modele"]))
-		o.hauteur_modele = m["taille"]
-		o.nom_objet = m["objet"]
-		o.description = m["description"]
-		o.position = Vector3(p.x, 1.0, p.y)
-		add_child(o)
+		_objet(mission, m, i, Vector3(p.x, 1.0, p.y))
+
+
+func _objet(mission: String, m: Dictionary, i: int, lieu: Vector3) -> void:
+	var o := Node3D.new()
+	o.set_script(preload("res://scenes/items/objet_mission.gd"))
+	o.name = "Objet_%s_%d" % [mission, i]
+	o.compteur = mission
+	o.apparence = 3
+	o.modele = load(_chemin(m["modele"]))
+	o.hauteur_modele = m["taille"]
+	o.nom_objet = m["objet"]
+	o.description = m["description"]
+	o.position = lieu
+	add_child(o)

@@ -923,13 +923,35 @@ func oublier_technique(index: int) -> void:
 func _mourir() -> void:
 	mort = true
 	modele.jouer_action("Death_A")
-	GameState.afficher_message("Tu es K.O.… Tu te réveilles sur la plage.")
+	GameState.afficher_message("Tu es K.O.… Tu te réveilles %s." % _ou_se_reveiller())
 	await get_tree().create_timer(2.5).timeout
-	global_position = point_de_reapparition
-	velocity = Vector3.ZERO
 	mort = false
 	soigner()
-	GameState.joueur_reapparu.emit()
+	_se_reveiller()
+
+
+## Le royaume où se trouve le joueur, s'il y en a un.
+func _royaume() -> Node3D:
+	for ile in get_tree().get_nodes_in_group("ile"):
+		if ile.has_method("refuge") and ile.distance_a_la_cote(global_position) < 40.0:
+			return ile
+	return null
+
+
+func _ou_se_reveiller() -> String:
+	var r := _royaume()
+	return "là où l'on t'a porté : %s" % r.nom_du_refuge(global_position) if r else "sur la plage"
+
+
+## Dans un royaume, au lieu habité le plus proche ; ailleurs, sur la plage de l'Île du Départ.
+func _se_reveiller() -> void:
+	velocity = Vector3.ZERO
+	var r := _royaume()
+	if r:
+		global_position = r.refuge(global_position)
+	else:
+		global_position = point_de_reapparition
+		GameState.joueur_reapparu.emit()
 
 
 func _on_fruit_obtenu(nom: String) -> void:
@@ -958,11 +980,9 @@ func changer_de_fruit(nom: String) -> void:
 
 func _tomber_a_l_eau() -> void:
 	Sons.jouer("plouf", global_position)
-	GameState.afficher_message("À bout de souffle ! Les courants t'ont ramené sur la plage.")
+	GameState.afficher_message("À bout de souffle ! Tu te réveilles %s." % _ou_se_reveiller())
 	garde = garde_max() * 0.5
-	global_position = point_de_reapparition
-	velocity = Vector3.ZERO
-	GameState.joueur_reapparu.emit()
+	_se_reveiller()
 
 
 # --- Sauvegarde -------------------------------------------------------------

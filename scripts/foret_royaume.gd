@@ -100,7 +100,9 @@ func _forme(nom: String) -> Mesh:
 	var m: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
 	var forme: Mesh = m.mesh.duplicate()
 	if nom.begins_with("Rock"):
-		forme.surface_set_material(0, preload("res://assets/materiaux/roche.tres"))
+		var pierre: StandardMaterial3D = preload("res://assets/materiaux/roche.tres").duplicate()
+		pierre.albedo_color = Color(1.75, 1.72, 1.65)  # granit clair, comme la montagne
+		forme.surface_set_material(0, pierre)
 	else:
 		Matieres.vegetation(scene)
 		if nom == "Bush_Common":
@@ -139,7 +141,7 @@ func _calculer() -> void:
 			if raide < 0.8:
 				if raide > 0.5 and des < 0.09:
 					espece = ROCHER
-					taille = h.randf_range(1.2, 3.4)
+					taille = h.randf_range(0.7, 2.0)
 			elif y > 74.0:
 				if des < 0.03:
 					espece = ROCHER

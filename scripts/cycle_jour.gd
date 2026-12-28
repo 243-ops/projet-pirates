@@ -3,6 +3,7 @@ extends Node
 ## Règle le soleil (ou la lune), le ciel, la brume et les lampes. L'heure est sauvegardée.
 
 const Iles = preload("res://scripts/iles.gd")
+const Batisseur = preload("res://scripts/batisseur.gd")
 
 ## Durée d'une journée complète, en minutes réelles (la nuit passe deux fois plus vite).
 @export var minutes_par_jour := 24.0
@@ -113,6 +114,7 @@ func _appliquer() -> void:
 		ciel.set_shader_parameter(nom, couleur)
 	ciel.set_shader_parameter("soleil", direction)
 	ciel.set_shader_parameter("nuit", nuit)
+	Batisseur.eclairer_vitres(nuit)
 	ciel.set_shader_parameter("couverture", couverture)
 	ciel.set_shader_parameter("vent", vent)
 	# Une seule lampe : le soleil le jour, la lune la nuit (à l'opposé).
