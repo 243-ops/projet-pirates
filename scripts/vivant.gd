@@ -34,12 +34,38 @@ var elan := 0.0
 var _virage := 0.0
 var _souffle := randf() * TAU
 var _controle := randf() * 0.5
+## Doigts de la main droite refermés sur ce qu'elle tient : os → rotation, lue dans « Idle_Sword ».
+var _doigts := {}
+var _tenue_en_main: Node3D
 
 
 func _ready() -> void:
 	var sq := get_skeleton()
 	for nom in HAUT:
 		_os[nom] = sq.find_bone(nom)
+
+
+## Pouce rabattu sur les doigts (le modèle féminin le laissait écarté).
+const POUCE := {
+	"Thumb1.R": Quaternion(-0.138, -0.536, 0.291, 0.780), "Thumb2.R": Quaternion(0.121, 0.010, -0.079, 0.989),
+	"Thumb3.R": Quaternion(-0.327, 0.083, -0.306, 0.890),
+}
+
+
+## La main droite se ferme sur l'objet tant qu'il est visible ; null = main libre.
+func serrer_le_poing(objet: Node3D) -> void:
+	_tenue_en_main = objet
+	if objet == null or not _doigts.is_empty() or animations == null or not animations.has_animation("Idle_Sword"):
+		return
+	var a := animations.get_animation("Idle_Sword")
+	var sq: Skeleton3D = get_parent()
+	for t in a.get_track_count():
+		var os := String(a.track_get_path(t)).get_slice(":", 1)
+		if a.track_get_type(t) == Animation.TYPE_ROTATION_3D and os.ends_with(".R") and os.substr(0, 4) in ["Inde", "Midd", "Ring", "Pink", "Thum"]:
+			_doigts[sq.find_bone(os)] = a.rotation_track_interpolate(t, 0.0)
+	for os in POUCE:
+		if sq.find_bone(os) >= 0:
+			_doigts[sq.find_bone(os)] = POUCE[os].normalized()
 
 
 func regarder(noeud: Node3D) -> void:
@@ -109,6 +135,9 @@ func _process_modification_with_delta(delta: float) -> void:
 		_tourner(sq, "Head", Vector3(-avant * 0.7, 0, -_virage * 0.6))
 	_regard(sq, delta)
 	_cape(sq)
+	if is_instance_valid(_tenue_en_main) and _tenue_en_main.visible:
+		for i in _doigts:
+			sq.set_bone_pose_rotation(i, _doigts[i])
 
 
 ## Vitesse et virage mesurés sur le personnage lui-même.

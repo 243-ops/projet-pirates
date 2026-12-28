@@ -303,17 +303,71 @@ static func _ceinture(sq: Skeleton3D, c: Color) -> void:
 	_pres_de(sq, "Hips", _boite(Vector3(0.06, 0.2, 0.02)), _matiere(c), Vector3(0.1, 0.0, 0.14), Vector3(0, 0, 10))
 
 
-## Arme en main droite : bâton, gourdin, puis armes du pack pirate.
+## Longueur réelle de chaque arme (m), par niveau.
+const LONGUEURS := [0.95, 0.72, 0.46, 0.86, 0.95, 1.02]
+
+
+## Arme en main droite : bâton noueux, gourdin clouté, puis armes du pack pirate.
 static func _arme(perso: Node3D, n: int) -> void:
 	if n < 0:
 		perso.tenir(null)
-	elif n == 0 or n == 1:
-		var objet := Node3D.new()
-		var mi := MeshInstance3D.new()
-		mi.mesh = _cylindre(0.025, 0.025, 1.0, 8) if n == 0 else _cylindre(0.06, 0.03, 1.0, 10)
-		mi.material_override = _matiere(Color(0.55, 0.42, 0.3) if n == 0 else Color(0.35, 0.22, 0.12))
-		mi.position.y = 0.5 if n == 1 else 0.0
-		objet.add_child(mi)
-		perso.tenir_objet(objet, 1.3 if n == 0 else 0.7)
+	elif n >= 2:
+		perso.tenir(load(DOSSIER_ARMES + ARMES[n] + ".gltf"), LONGUEURS[n])
 	else:
-		perso.tenir(load(DOSSIER_ARMES + ARMES[n] + ".gltf"), 0.9)
+		perso.tenir_objet(_baton() if n == 0 else _gourdin(), LONGUEURS[n])
+
+
+## Bois veiné dont la couleur moyenne est « c » (la texture est sombre, on la compense).
+static func _bois(c: Color) -> StandardMaterial3D:
+	var m: StandardMaterial3D = _matiere(Color(c.r / 0.29, c.g / 0.255, c.b / 0.192), 0.0, 0.9)
+	m.albedo_texture = preload("res://assets/materiaux/bois.tres").albedo_texture
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(3, 0.8, 3)
+	return m
+
+
+static func _piece(parent: Node3D, maillage: Mesh, matiere: Material, ou: Vector3, tourne := Vector3.ZERO, taille := Vector3.ONE) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = maillage
+	mi.material_override = matiere
+	mi.transform = Transform3D(Basis.from_euler(tourne * PI / 180.0) * Basis.from_scale(taille), ou)
+	parent.add_child(mi)
+
+
+## Suite de tronçons le long de +Y : [hauteur, rayon, décalage x, décalage z].
+static func _manche(objet: Node3D, matiere: Material, profil: Array) -> void:
+	for k in profil.size() - 1:
+		var a: Array = profil[k]
+		var b: Array = profil[k + 1]
+		var pa := Vector3(a[2], a[0], a[3])
+		var pb := Vector3(b[2], b[0], b[3])
+		var q := Quaternion(Vector3.UP, (pb - pa).normalized())
+		_piece(objet, _cylindre(b[1], a[1], pa.distance_to(pb) + 0.004, 12), matiere, (pa + pb) / 2.0, q.get_euler() * 180.0 / PI)
+		_piece(objet, _sphere(b[1]), matiere, pb)
+	_piece(objet, _sphere(profil[0][1]), matiere, Vector3(profil[0][2], profil[0][0], profil[0][3]))
+
+
+## Une branche ramassée sur la plage : un peu tordue, un nœud, une prise en ficelle.
+static func _baton() -> Node3D:
+	var objet := Node3D.new()
+	var bois := _bois(Color(0.52, 0.4, 0.28))
+	_manche(objet, bois, [[-0.16, 0.017, 0.004, 0.0], [0.08, 0.018, 0.0, 0.0], [0.3, 0.02, 0.008, 0.004], [0.5, 0.022, -0.006, 0.008], [0.68, 0.025, 0.006, 0.0], [0.78, 0.022, 0.016, -0.004]])
+	_piece(objet, _cylindre(0.007, 0.012, 0.06, 8), bois, Vector3(0.026, 0.49, 0.008), Vector3(0, 0, -50))
+	var ficelle := _matiere(Color(0.62, 0.52, 0.36), 0.0, 1.0)
+	for k in 9:
+		_piece(objet, _anneau(0.0145, 0.0215), ficelle, Vector3(0, -0.055 + 0.0135 * k, 0), Vector3(4, 0, 3))
+	return objet
+
+
+## Gourdin : manche fin gainé de cuir, tête épaisse cerclée de fer et cloutée.
+static func _gourdin() -> Node3D:
+	var objet := Node3D.new()
+	var fer := _matiere(Color(0.36, 0.36, 0.4), 0.85, 0.4)
+	_manche(objet, _bois(Color(0.4, 0.27, 0.17)), [[-0.12, 0.024, 0.0, 0.0], [-0.1, 0.018, 0.0, 0.0], [0.1, 0.019, 0.0, 0.0], [0.3, 0.036, 0.0, 0.0], [0.45, 0.05, 0.0, 0.0], [0.53, 0.046, 0.0, 0.0]])
+	_piece(objet, _cylindre(0.021, 0.021, 0.15, 12), _matiere(Color(0.24, 0.14, 0.09)), Vector3.ZERO)
+	for y in [0.31, 0.5]:
+		_piece(objet, _cylindre(0.052 if y > 0.4 else 0.041, 0.053 if y > 0.4 else 0.038, 0.025, 16), fer, Vector3(0, y, 0))
+	for k in 10:
+		var a := TAU * k / 5.0 + (0.6 if k >= 5 else 0.0)
+		_piece(objet, _sphere(0.009), fer, Vector3(cos(a) * 0.047, 0.38 if k < 5 else 0.44, sin(a) * 0.047))
+	return objet

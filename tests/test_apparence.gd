@@ -21,6 +21,10 @@ func couleur_peau(m) -> Color:
 					return p.get_active_material(i).albedo_color
 	return Color.BLACK
 
+## Parties de la tenue, sans la peau ajoutée sous un pantalon trop court.
+func parties(m) -> Array:
+	return m._parties_du_corps().filter(func(p): return p.name != &"Nu_Legs")
+
 func _initialize():
 	await process_frame
 	const FICHIER := "user://sauvegarde.json"
@@ -47,7 +51,7 @@ func _initialize():
 		c._changer("corps", corps)
 		for t in A.TETES[corps].size():
 			c._changer("tete", t)
-			if j.modele._parties_du_corps().size() != 4: complets = false; print(corps, t, j.modele._parties_du_corps())
+			if parties(j.modele).size() != 4: complets = false; print(corps, t, j.modele._parties_du_corps())
 	v("toutes les têtes", complets)
 	for o in 3: c._choisir_onglet(o)
 	c._hasard()
@@ -74,13 +78,13 @@ func _initialize():
 	var peau := couleur_peau(j.modele)
 	for n in [1, 2, 3, 4, 5]:
 		for e in ["torse", "jambes", "pieds", "tete"]: gs.obtenir_objet("%s_%d" % [e, n]); gs.equiper("%s_%d" % [e, n])
-		v("tenue niveau %d" % n, couleur_peau(j.modele) == peau and j.modele._parties_du_corps().size() == 4 and j.modele.scene_modele.resource_path.contains("femmes"))
+		v("tenue niveau %d" % n, couleur_peau(j.modele) == peau and parties(j.modele).size() == 4 and j.modele.scene_modele.resource_path.contains("femmes"))
 	gs.sauvegarder(true)
 	gs.apparence = {}
 	v("rechargée", gs.charger() and gs.apparence["peuple"] == "givrin" and gs.nom_pirate() == "Alma" and gs.apparence["tete"] == 1, gs.apparence)
 	# Ancienne sauvegarde ou fichier abîmé : apparence par défaut, pas de plantage.
 	v("ancienne sauvegarde", A.completer({}) == A.DEFAUT)
-	v("valeurs folles", A.completer({"tete": 99, "peuple": "x", "corps": 3, "taille": -4, "yeux": "a"})["tete"] == 7)
+	v("valeurs folles", A.completer({"tete": 99, "peuple": "x", "corps": 3, "taille": -4, "yeux": "a"})["tete"] == A.TETES["hommes"].size() - 1)
 	# Peuples dans le monde.
 	var habitants := 0
 	for n in get_nodes_in_group("interactif"):

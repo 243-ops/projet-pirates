@@ -197,6 +197,12 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   ajoutés à chaque modèle Quaternius modulaire : `modele.jouer("Nage_Crawl")`. En ajouter un = une entrée dans `_clips()` (+ `BOUCLES`).
   `scripts/vivant.gd` (`modele.vivant`, null pour KayKit et Pirate Kit) : respiration, penché en course, `regarder(noeud)`, gestes du haut du
   corps en marchant (`jouer_haut`, `tenir_haut`, `torsion`), cape (`cape.gdshader`). Ennemis : `Sabre_Arme`/`Hache_Arme` annoncent le coup.
+- Armes en main : `personnage_modele.gd` `tenir()` / `tenir_objet(objet, longueur, reglage)`, table `PRISES` (hauteur du poing, lame
+  retournée, inclinaison) ; un objet fait en code a son manche selon +Y et l'origine à la poignée. `vivant.serrer_le_poing()` ferme les doigts.
+  Pantalon trop court : `_completer_jambes()` ajoute la peau des mollets (`Nu_Legs`). Bâton et gourdin : `habillage.gd` `_baton`, `_gourdin`.
+- Sexe : boutons Homme / Femme en haut de la création (`Apparence.SEXES`), coupes propres à chacun (`TETES`, `ajout` = coiffure en code
+  dans `_coiffure`). Ajouter une coupe : toujours à la fin de la liste (les sauvegardes gardent le numéro).
+- Ponton du Départ : planches et collision à y = 1, au ras de la plage (z = 54), `scripts/seuil_ponton.gd`.
 - Barbier « Au Fil du Rasoir » (quartier, à la place de MaisonJaune) : `scenes/pnj/barbier.gd` → `main.gd` `ouvrir_barbier()` → écran de
   création en mode fauteuil (tête, signe, cheveux et `Apparence.TEINTURES`, 40 or). Décor `scenes/world/decor_barbier.gd`.
 
@@ -226,7 +232,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd` et `test_royaume.gd` (28, 11, 30, 22, 19, 21, 26, 8 et 36 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd` et `test_silhouette.gd` (28, 11, 30, 22, 19, 21, 26, 8, 36 et 17 vérifications ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

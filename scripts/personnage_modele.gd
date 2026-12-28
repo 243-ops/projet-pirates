@@ -120,6 +120,8 @@ func charger(scene: PackedScene) -> void:
 	for i in range(1, parties_tenue.size()):
 		if parties_tenue[i].get_file() != ".gltf":
 			porter(["Body", "Legs", "Feet", "Head"][i], load(parties_tenue[i]))
+	if modulaire:
+		_completer_jambes()
 	if arme != "":
 		tenir(load(DOSSIER_ARMES + arme + ".gltf"), 1.0 if arme == "Weapon_DoubleAxe" else 0.8)
 	if teinte != Color.WHITE:
@@ -314,7 +316,7 @@ func porter(partie: String, scene: PackedScene) -> void:
 	if not modulaire or scene == null:
 		return
 	for ancien in squelette.get_children():
-		if ancien is MeshInstance3D and _partie_de(String(ancien.name)) == partie:
+		if ancien is MeshInstance3D and ancien.name != &"Nu_Legs" and _partie_de(String(ancien.name)) == partie:
 			if ancien.scene_file_path == "" and ancien.has_meta("source") and ancien.get_meta("source") == scene.resource_path:
 				return
 			squelette.remove_child(ancien)
@@ -329,6 +331,8 @@ func porter(partie: String, scene: PackedScene) -> void:
 			squelette.add_child(m)
 			m.skeleton = NodePath("..")
 	source.free()
+	if partie in ["Legs", "Feet"]:
+		_completer_jambes()
 	if teinte != Color.WHITE and partie == "Body":
 		_teindre_buste(teinte)
 
@@ -347,27 +351,43 @@ func _teindre_buste(couleur: Color) -> void:
 			maillage.set_surface_override_material(i, copie)
 
 
+## Comment chaque arme se tient : « prise » = hauteur du poing sur le manche (unités du modèle),
+## « incline » = degrés vers le prolongement du bras, « tourne » = lame retournée (garde du côté des doigts).
+const PRISES := {
+	"Weapon_Cutlass": {"tourne": true, "prise": 0.02}, "Weapon_Dagger": {"prise": 0.0},
+	"Weapon_Sword_1": {"prise": 0.0}, "Weapon_Sword_2": {"prise": 0.0},
+	"Weapon_Axe": {"prise": -0.1}, "Weapon_DoubleAxe": {"prise": -0.1},
+	"Weapon_Pistol": {"prise": -0.08, "incline": 0.0},
+}
+## Creux de la main droite, dans les axes du poignet (Y = doigts, -X = pouce, -Z = paume).
+const PAUME := Vector3(0.0, 0.112, -0.022)
+
+
 ## Quaternius : met un objet (arme) dans la main droite ; null pour l'enlever.
 func tenir(scene: PackedScene, longueur := 0.8) -> void:
 	if not modulaire or squelette == null:
 		return
+	if scene == null:
+		_lacher()
+		return
+	tenir_objet(scene.instantiate(), longueur, PRISES.get(scene.resource_path.get_file().get_basename(), {}))
+
+
+func _lacher() -> void:
 	if squelette.has_node("MainDroite"):
 		var ancien := squelette.get_node("MainDroite")
 		squelette.remove_child(ancien)
 		ancien.queue_free()
-	if scene == null:
-		return
-	tenir_objet(scene.instantiate(), longueur)
+	if vivant:
+		vivant.serrer_le_poing(null)
 
 
-## Comme tenir(), avec un objet déjà construit (ex. bâton fait en code).
-func tenir_objet(objet: Node3D, longueur := 0.8) -> void:
+## Comme tenir(), avec un objet déjà construit (ex. bâton fait en code) : le manche suit +Y, le bout qui
+## frappe est en haut, l'origine est l'endroit où on le serre (sauf « prise », voir PRISES).
+func tenir_objet(objet: Node3D, longueur := 0.8, reglage := {}) -> void:
 	if not modulaire or squelette == null:
 		return
-	if squelette.has_node("MainDroite"):
-		var ancien := squelette.get_node("MainDroite")
-		squelette.remove_child(ancien)
-		ancien.queue_free()
+	_lacher()
 	var attache := BoneAttachment3D.new()
 	attache.name = "MainDroite"
 	attache.bone_name = "Wrist.R"
@@ -380,6 +400,91 @@ func tenir_objet(objet: Node3D, longueur := 0.8) -> void:
 		boite = b if premier else boite.merge(b)
 		premier = false
 	var taille: float = max(boite.size.x, max(boite.size.y, boite.size.z))
-	if taille > 0.0:
-		objet.scale = Vector3.ONE * (longueur / taille) / modele.scale.x
-	objet.position = Vector3(0, 0.08, 0) / modele.scale.x
+	var k := longueur / taille / modele.scale.x if taille > 0.0 else 1.0
+	# Le manche traverse la paume : il sort du côté du pouce, un peu vers l'avant du bras.
+	var b := Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1))
+	if reglage.get("tourne", false):
+		b = b * Basis(Vector3.UP, PI)
+	b = Basis(Vector3(0, 0, 1), -deg_to_rad(reglage.get("incline", 32.0))) * b
+	objet.transform = Transform3D(b.scaled(Vector3.ONE * k), PAUME - b.y * float(reglage.get("prise", 0.0)) * k)
+	if vivant:
+		vivant.serrer_le_poing(attache)
+
+
+# --- Mollets ----------------------------------------------------------------------
+
+## Tenue du même pack dont le pantalon montre des jambes nues : sert à combler un pantalon trop court.
+const JAMBES_NUES := {"hommes": "Casual_Hoodie", "femmes": "Formal"}
+static var _bords := {}
+static var _mollets := {}
+
+
+## Bas et haut d'une partie du corps au repos (m).
+static func _etendue(m: MeshInstance3D) -> Vector2:
+	var cle := m.mesh.get_rid()
+	if not _bords.has(cle):
+		var r := Vector2(INF, -INF)
+		for i in m.mesh.get_surface_count():
+			for v in m.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				r = Vector2(minf(r.x, v.y), maxf(r.y, v.y))
+		_bords[cle] = r
+	return _bords[cle]
+
+
+## Si le pantalon s'arrête au-dessus des chaussures, on ajoute la peau des mollets entre les deux.
+func _completer_jambes() -> void:
+	var bas := INF
+	var haut := -INF
+	var ancien: Node = null
+	for m in _parties_du_corps():
+		if m.name == &"Nu_Legs":
+			ancien = m
+		elif _partie_de(String(m.name)) == "Legs":
+			bas = minf(bas, _etendue(m).x)
+		elif _partie_de(String(m.name)) == "Feet":
+			haut = maxf(haut, _etendue(m).y)
+	if ancien:
+		squelette.remove_child(ancien)
+		ancien.queue_free()
+	if bas == INF or haut == -INF or bas < haut - 0.005:
+		return
+	var pack := "femmes" if String(scene_modele.resource_path).contains("femmes-") else "hommes"
+	var cle := "%s/%.2f" % [pack, bas]
+	if not _mollets.has(cle):
+		_mollets[cle] = _couper_mollets(pack, bas + 0.05)
+	var mi := MeshInstance3D.new()
+	mi.name = "Nu_Legs"
+	mi.mesh = _mollets[cle][0]
+	mi.skin = _mollets[cle][1]
+	squelette.add_child(mi)
+	mi.skeleton = NodePath("..")
+
+
+## La peau des jambes nues, coupée au-dessus de « limite » (m).
+static func _couper_mollets(pack: String, limite: float) -> Array:
+	var source: Node = load(DOSSIER_QUATERNIUS + pack + "-modulaires/" + JAMBES_NUES[pack] + ".gltf").instantiate()
+	preload("res://scripts/matieres.gd").personnage(source)
+	var maille := ArrayMesh.new()
+	var peau: Skin
+	for m in source.find_children("*", "MeshInstance3D", true, false):
+		if _partie_de(String(m.name)) != "Legs":
+			continue
+		peau = m.skin
+		for i in m.mesh.get_surface_count():
+			var matiere: Material = m.mesh.surface_get_material(i)
+			if matiere == null or not matiere.resource_name.begins_with("Skin"):
+				continue
+			var t: Array = m.mesh.surface_get_arrays(i)
+			var points: PackedVector3Array = t[Mesh.ARRAY_VERTEX]
+			var garde := PackedInt32Array()
+			var index: PackedInt32Array = t[Mesh.ARRAY_INDEX]
+			for k in range(0, index.size(), 3):
+				if minf(points[index[k]].y, minf(points[index[k + 1]].y, points[index[k + 2]].y)) < limite:
+					garde.append_array([index[k], index[k + 1], index[k + 2]])
+			if garde.is_empty():
+				continue
+			t[Mesh.ARRAY_INDEX] = garde
+			maille.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
+			maille.surface_set_material(maille.get_surface_count() - 1, matiere)
+	source.free()
+	return [maille, peau]

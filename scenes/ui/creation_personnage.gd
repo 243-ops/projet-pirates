@@ -27,6 +27,9 @@ var contenu := VBoxContainer.new()
 var fiche := VBoxContainer.new()
 var champ_nom := LineEdit.new()
 var boutons_onglets: Array[Button] = []
+var boutons_sexe := {}
+## Dernière coupe choisie pour chaque sexe : on la retrouve en changeant d'avis.
+var _coupes := {"hommes": 0, "femmes": 0}
 var onglet := 0
 var angle := 0.35
 ## 0 = en pied, 1 = gros plan sur le visage.
@@ -123,6 +126,20 @@ func _construire() -> void:
 	var titre := _texte("Au Fil du Rasoir" if fauteuil else "Qui es-tu ?", 38 if fauteuil else 46, DORE)
 	titre.add_theme_font_override("font", preload("res://assets/polices/titre.ttf"))
 	colonne.add_child(titre)
+	# Le sexe d'abord : il change le corps, les coupes proposées et la forme des tenues.
+	var sexes := HBoxContainer.new()
+	sexes.add_theme_constant_override("separation", 8)
+	colonne.add_child(sexes)
+	sexes.visible = fauteuil == null
+	for corps in Apparence.SEXES:
+		var b := Button.new()
+		b.text = Apparence.SEXES[corps]
+		b.toggle_mode = true
+		b.custom_minimum_size.y = 42
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_changer_sexe.bind(corps))
+		sexes.add_child(b)
+		boutons_sexe[corps] = b
 	var barre := HBoxContainer.new()
 	barre.add_theme_constant_override("separation", 8)
 	colonne.add_child(barre)
@@ -248,7 +265,7 @@ func _remplir() -> void:
 				contenu.add_child(b)
 		1:
 			var tetes: Array = Apparence.TETES[apparence["corps"]]
-			_defileur("Tête", "tete", tetes.map(func(t): return t["nom"]))
+			_defileur("Coupe", "tete", tetes.map(func(t): return t["nom"]))
 			_defileur("Signe", "marque", Apparence.MARQUES)
 			if fauteuil:
 				_couleurs("Couleur naturelle", "cheveux", p["cheveux"])
@@ -258,17 +275,6 @@ func _remplir() -> void:
 				_couleurs("Cheveux", "cheveux", p["cheveux"])
 				_couleurs("Yeux", "yeux", Apparence.YEUX)
 		2:
-			var ligne := HBoxContainer.new()
-			ligne.add_theme_constant_override("separation", 8)
-			for corps in Apparence.SILHOUETTES:
-				var b := Button.new()
-				b.text = Apparence.SILHOUETTES[corps]
-				b.toggle_mode = true
-				b.button_pressed = corps == apparence["corps"]
-				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				b.pressed.connect(_changer.bind("corps", corps))
-				ligne.add_child(b)
-			contenu.add_child(ligne)
 			_curseur("Taille", "taille")
 			_curseur("Carrure", "carrure")
 			_couleurs("Chemise", "haut", Apparence.TISSUS)
@@ -351,8 +357,15 @@ func _changer(cle: String, valeur) -> void:
 	_montrer()
 
 
+func _changer_sexe(corps: String) -> void:
+	_coupes[apparence["corps"]] = apparence["tete"]
+	apparence["tete"] = _coupes[corps]
+	_changer("corps", corps)
+
+
+## Tout au hasard, sauf le sexe : c'est un vrai choix.
 func _hasard() -> void:
-	apparence = Apparence.au_hasard()
+	apparence = Apparence.au_hasard(apparence["corps"])
 	_remplir()
 	_montrer()
 
@@ -361,6 +374,8 @@ func _hasard() -> void:
 func _montrer() -> void:
 	GameState.apparence = apparence.duplicate()
 	GameState.apparence_change.emit()
+	for corps in boutons_sexe:
+		boutons_sexe[corps].set_pressed_no_signal(corps == apparence["corps"])
 	if fauteuil:
 		joueur.modele.jouer("Assis")
 		joueur._montrer_arme(false)

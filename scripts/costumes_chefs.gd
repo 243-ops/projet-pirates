@@ -88,9 +88,9 @@ static func _amanite(perso: Node3D, sq: Skeleton3D) -> void:
 			Vector3(rad_to_deg(cos(a)) * 0.6, 0, -rad_to_deg(sin(a)) * 0.6))
 	var baton := Node3D.new()
 	_piece(baton, H._cylindre(0.022, 0.03, 1.7, 7), H._matiere(Color(0.3, 0.2, 0.14)), Vector3.ZERO)
-	_piece(baton, H._sphere(0.17, 0.17, true), rouge, Vector3(0, -0.86, 0), Vector3(180, 0, 0))
-	_piece(baton, H._sphere(0.09), _brillant(Color(0.85, 0.4, 1.0), 3.0), Vector3(0, -0.8, 0))
-	perso.tenir_objet(baton, 1.75)
+	_piece(baton, H._sphere(0.17, 0.17, true), rouge, Vector3(0, 0.86, 0))
+	_piece(baton, H._sphere(0.09), _brillant(Color(0.85, 0.4, 1.0), 3.0), Vector3(0, 0.8, 0))
+	perso.tenir_objet(baton, 1.75, {"incline": -25.0})
 
 
 ## Le Veilleur Noyé : ciré à capuche, algues et coquillages, lanterne allumée, ancre en guise d'arme.
@@ -117,9 +117,9 @@ static func _veilleur(perso: Node3D, sq: Skeleton3D) -> void:
 	H._sur_os(sq, "Wrist.L", H._cylindre(0.1, 0.1, 0.03, 6), H._matiere(Color(0.2, 0.2, 0.2), 0.7, 0.5), Vector3(0, 0.39, 0))
 	var ancre := Node3D.new()
 	var modele_ancre: Node3D = load(ARMES + "Prop_Anchor.gltf").instantiate()
-	modele_ancre.rotation_degrees = Vector3(90, 0, 0)
+	modele_ancre.rotation_degrees = Vector3(-90, 0, 0)
 	ancre.add_child(modele_ancre)
-	perso.tenir_objet(ancre, 1.2)
+	perso.tenir_objet(ancre, 1.2, {"prise": -0.17})
 
 
 ## Henrik Cœur-de-Forge : torse nu fendu de lave, épaulières d'enclume, tablier, masse chauffée à blanc.
@@ -150,7 +150,7 @@ static func _forgeron(perso: Node3D, sq: Skeleton3D) -> void:
 	_piece(masse, H._boite(Vector3(0.24, 0.24, 0.42)), fer, Vector3(0, 0.62, 0))
 	_piece(masse, H._boite(Vector3(0.25, 0.25, 0.1)), lave, Vector3(0, 0.62, 0.18))
 	_piece(masse, H._boite(Vector3(0.25, 0.25, 0.1)), lave, Vector3(0, 0.62, -0.18))
-	perso.tenir_objet(masse, 1.45)
+	perso.tenir_objet(masse, 1.45, {"prise": -0.35})
 
 
 ## Mordgel : roi des glaces, couronne et épaules hérissées de cristaux, col de fourrure, double hache.

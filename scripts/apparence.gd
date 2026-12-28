@@ -14,6 +14,9 @@ const TETES := {
 		{"nom": "Barbe fournie", "modele": "Adventurer"}, {"nom": "Crête", "modele": "Punk"},
 		{"nom": "Vieux loup de mer", "modele": "King", "cache": ["Gold"]},
 		{"nom": "Moustache", "modele": "Worker", "cache": ["Worker_Yellow"]},
+		{"nom": "Catogan", "modele": "Suit", "ajout": "catogan"},
+		{"nom": "Nattes de corsaire", "modele": "Casual_2", "ajout": "nattes"},
+		{"nom": "Barbe tressée", "modele": "Adventurer", "ajout": "barbe_tressee"},
 	],
 	"femmes": [
 		{"nom": "Carré", "modele": "Casual"}, {"nom": "Chignon", "modele": "Formal"},
@@ -21,9 +24,13 @@ const TETES := {
 		{"nom": "Mèche colorée", "modele": "SciFi"}, {"nom": "Crête", "modele": "Punk"},
 		{"nom": "Longs", "modele": "Witch", "cache": ["Purple", "Gold"]},
 		{"nom": "Capuche", "modele": "Medieval"},
+		{"nom": "Queue de cheval", "modele": "Adventurer", "ajout": "queue"},
+		{"nom": "Longue tresse", "modele": "Soldier", "ajout": "tresse"},
+		{"nom": "Couettes tressées", "modele": "Adventurer", "ajout": "couettes"},
+		{"nom": "Très longs", "modele": "Casual", "ajout": "cascade"},
 	],
 }
-const SILHOUETTES := {"hommes": "Masculine", "femmes": "Féminine"}
+const SEXES := {"hommes": "Homme", "femmes": "Femme"}
 const MARQUES := ["Aucun", "Cicatrice", "Bandeau sur l'œil", "Peinture de guerre", "Taches de rousseur", "Anneaux d'oreille"]
 const YEUX := [Color("2b1a10"), Color("5b3a1a"), Color("2d5a7a"), Color("2f6b3f"), Color("7d7f86"), Color("b0701c"), Color("7a2f6e"), Color("9c1f1f")]
 ## Teintures du barbier, en plus des couleurs naturelles de chaque peuple (index 6 à 11).
@@ -64,10 +71,10 @@ static func completer(a: Dictionary) -> Dictionary:
 	return r
 
 
-static func au_hasard() -> Dictionary:
+static func au_hasard(corps := "") -> Dictionary:
 	var a := DEFAUT.duplicate()
 	a["peuple"] = Peuples.PEUPLES.keys().pick_random()
-	a["corps"] = TETES.keys().pick_random()
+	a["corps"] = corps if corps != "" else TETES.keys().pick_random()
 	a["tete"] = randi() % TETES[a["corps"]].size()
 	a["peau"] = randi() % 6
 	a["cheveux"] = randi() % 6
@@ -104,6 +111,7 @@ static func appliquer(perso: Node3D, a: Dictionary, e: Dictionary, objets) -> vo
 	var cheveux: Color = (p["cheveux"] + TEINTURES)[a["cheveux"]]
 	colorer(perso, p["peaux"][a["peau"]], cheveux, YEUX[a["yeux"]], tete.get("cache", []))
 	_traits(perso.squelette, a["peuple"], p["peaux"][a["peau"]], cheveux, couvert)
+	_coiffure(perso.squelette, tete.get("ajout", ""), cheveux)
 	_marque(perso.squelette, a["marque"])
 	_regard(perso.squelette)
 	perso.scale = Vector3(lerpf(0.9, 1.12, a["carrure"]), lerpf(0.92, 1.08, a["taille"]), lerpf(0.9, 1.12, a["carrure"]))
@@ -213,6 +221,68 @@ static func _teindre_uni(perso: Node3D, partie: String, couleur: Color) -> void:
 			# On garde les écarts de clair et de foncé entre les tissus d'une même pièce.
 			var c := couleur if i <= 1 else couleur.lightened(0.35)
 			m.set_surface_override_material(i, _copie(origine, c, ""))
+
+
+# --- Coupes construites en code --------------------------------------------------
+
+## Mèche souple : points du chemin et rayon à chaque point, un peu aplatie.
+static func _meche(sq: Skeleton3D, matiere: Material, points: Array, rayons: Array, os := "Head") -> void:
+	for k in points.size() - 1:
+		var a: Vector3 = points[k]
+		var b: Vector3 = points[k + 1]
+		var q := Quaternion(Vector3.UP, (a - b).normalized())
+		_forme(sq, os, Habillage._cylindre(rayons[k], rayons[k + 1], a.distance_to(b) + 0.002, 10), matiere, (a + b) / 2.0, q.get_euler() * 180.0 / PI)
+		_forme(sq, os, Habillage._sphere(rayons[k + 1]), matiere, b)
+
+
+## Tresse : brins qui se croisent de a vers b, un lien et une petite houppe au bout.
+static func _natte(sq: Skeleton3D, matiere: Material, lien: Material, a: Vector3, b: Vector3, r: float, bosse := Vector3.ZERO) -> void:
+	var n := maxi(4, roundi(a.distance_to(b) / (r * 1.05)))
+	var cote := (b - a).cross(Vector3(0, 0, 1)).normalized()
+	for k in n:
+		var t := float(k) / (n - 1)
+		var c := a.lerp(b, t) + bosse * sin(t * PI)
+		var s := 1.0 if k % 2 == 0 else -1.0
+		var e := r * lerpf(1.0, 0.62, t)
+		_forme(sq, "Head", Habillage._sphere(1.0), matiere, c + cote * s * e * 0.38, Vector3(0, 0, s * 34.0), Vector3(e * 0.82, e * 1.15, e * 0.8))
+	_forme(sq, "Head", Habillage._cylindre(r * 0.5, r * 0.5, r * 0.6, 10), lien, b)
+	_forme(sq, "Head", Habillage._sphere(1.0), matiere, b + Vector3(0, -r * 1.1, 0), Vector3.ZERO, Vector3(r * 0.55, r * 1.3, r * 0.5))
+
+
+static func _coiffure(sq: Skeleton3D, coupe: String, cheveux: Color) -> void:
+	if coupe == "":
+		return
+	var m := _mat(Color(pow(cheveux.r, 1.12) * 0.86, pow(cheveux.g, 1.12) * 0.83, pow(cheveux.b, 1.12) * 0.79), 0.75)
+	var lien := _mat(Color(0.55, 0.12, 0.1))
+	match coupe:
+		"catogan":
+			_forme(sq, "Head", Habillage._cylindre(0.024, 0.024, 0.022, 12), lien, Vector3(0, 0.055, -0.118), Vector3(70, 0, 0))
+			_meche(sq, m, [Vector3(0, 0.07, -0.095), Vector3(0, 0.05, -0.13), Vector3(0, 0.0, -0.15), Vector3(0, -0.07, -0.15), Vector3(0, -0.12, -0.14)], [0.03, 0.022, 0.03, 0.022, 0.006])
+		"queue":
+			_forme(sq, "Head", Habillage._cylindre(0.026, 0.026, 0.024, 12), lien, Vector3(0, 0.185, -0.125), Vector3(60, 0, 0))
+			_meche(sq, m, [Vector3(0, 0.17, -0.09), Vector3(0, 0.19, -0.135), Vector3(0, 0.17, -0.185), Vector3(0, 0.09, -0.21), Vector3(0, -0.02, -0.2), Vector3(0, -0.12, -0.185), Vector3(0, -0.19, -0.18)],
+				[0.04, 0.026, 0.04, 0.045, 0.04, 0.027, 0.006])
+		"tresse":
+			_natte(sq, m, lien, Vector3(0, 0.05, -0.115), Vector3(0, -0.34, -0.17), 0.034, Vector3(0, 0, -0.03))
+		"couettes":
+			for s in [-1.0, 1.0]:
+				_forme(sq, "Head", Habillage._cylindre(0.02, 0.02, 0.018, 10), lien, Vector3(s * 0.092, 0.06, -0.05), Vector3(0, 0, s * 25.0))
+				_natte(sq, m, lien, Vector3(s * 0.1, 0.045, -0.04), Vector3(s * 0.085, -0.23, 0.165), 0.025, Vector3(s * 0.025, 0, 0.055))
+		"cascade":
+			for k in 11:
+				var a := deg_to_rad(-100.0 + 20.0 * k)
+				var d := Vector3(sin(a), 0, -cos(a))
+				var bas := -0.2 - 0.05 * cos(a) - 0.02 * (k % 2)
+				_meche(sq, m, [d * 0.085 + Vector3(0, 0.15, 0), d * 0.112 + Vector3(0, 0.06, 0), d * 0.12 + Vector3(0, -0.04, -0.01), d * 0.145 + Vector3(0, (bas - 0.04) * 0.6, -0.03), d * 0.135 + Vector3(0, bas, -0.04)],
+					[0.025, 0.033, 0.032, 0.03, 0.006])
+		"nattes":
+			for k in 7:
+				var a := deg_to_rad(-105.0 + 35.0 * k)
+				var d := Vector3(sin(a), 0, -cos(a))
+				_natte(sq, m, _mat(Color(0.95, 0.72, 0.25), 0.3), d * 0.1 + Vector3(0, 0.1, 0), d * 0.135 + Vector3(0, -0.1 - 0.02 * (k % 2), -0.01), 0.018, d * 0.012)
+		"barbe_tressee":
+			for s in [-1.0, 1.0]:
+				_natte(sq, m, _mat(Color(0.95, 0.72, 0.25), 0.3), Vector3(s * 0.022, -0.045, 0.1), Vector3(s * 0.034, -0.18, 0.13), 0.019)
 
 
 # --- Signes des peuples ----------------------------------------------------------
