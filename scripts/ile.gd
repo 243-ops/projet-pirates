@@ -11,6 +11,8 @@ extends Node3D
 @export var zone_ponton := Rect2(-1.5, 57, 3, 14)
 ## Où poser le joueur quand il débarque au ponton (coordonnées locales).
 @export var bout_du_ponton := Vector3(0, 1.5, 68)
+## Hauteur de la rive où l'on débarque sans ponton.
+var hauteur_rive := 1.0
 
 
 func _ready() -> void:
@@ -53,7 +55,7 @@ func _place_libre(ou: Vector3) -> Vector3:
 		var requete := PhysicsShapeQueryParameters3D.new()
 		requete.shape = forme
 		requete.collision_mask = 1
-		requete.transform.origin = Vector3(g.x, global_position.y + 1.9, g.z)
+		requete.transform.origin = Vector3(g.x, global_position.y + hauteur_rive + 0.9, g.z)
 		if get_world_3d().direct_space_state.intersect_shape(requete, 1).is_empty():
 			return g
 	return ou

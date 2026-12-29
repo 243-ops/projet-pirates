@@ -14,6 +14,8 @@ const DecorDepart = preload("res://scripts/decor_depart.gd")
 @export var graine := 1
 ## Île du Départ : seulement dans les prés du plan du sol, jamais sur les sentiers.
 @export var suit_le_plan := false
+## Rien plus haut que ça au-dessus de l'île (m) ; plus bas dans une cité, à cause des toits.
+@export var hauteur_max := 12.0
 
 
 func _ready() -> void:
@@ -40,7 +42,7 @@ func _ready() -> void:
 		if not touche.is_empty() and touche["collider"].is_in_group("modele_solide"):
 			continue
 		if touche.is_empty() or touche["normal"].y < 0.8 or touche["position"].y < 0.5 \
-				or touche["position"].y > global_position.y + 12.0:
+				or touche["position"].y > global_position.y + hauteur_max:
 			continue
 		var ressource := Ressource.new()
 		ressource.materiau = materiaux[hasard.randi() % materiaux.size()]

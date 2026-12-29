@@ -7,7 +7,7 @@ const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
 const Effets = preload("res://scripts/effets.gd")
 const Sensations = preload("res://scripts/sensations.gd")
 const Cristal = preload("res://scenes/world/cristal_epreuve.gd")
-const NATURE := "res://assets/quaternius/nature-megakit/"
+const Nature := preload("res://scripts/nature.gd")
 
 ## Pour chaque règle : les conditions des cristaux, et le temps pour tous les allumer.
 const EPREUVES := {
@@ -124,11 +124,13 @@ func _construire() -> void:
 		cristaux.append(c)
 	for i in 5:
 		var angle := PI * 1.15 + PI * 0.7 * i / 4.0
-		var rocher: Node3D = load(NATURE + "Rock_Medium_%d.gltf" % (1 + i % 3)).instantiate()
-		add_child(rocher)
+		var rocher: Node3D = Nature.poser(self, "rock_moss_set_01", Vector3.ZERO, 0.0, 1.0, [3, 0, 4, 3, 5][i])
 		rocher.global_position = _au_sol(to_global(Vector3(cos(angle) * 4.6, 0, sin(angle) * 4.6))) + Vector3.DOWN * 0.2
 		rocher.rotation.y = angle * 3.0
-		rocher.scale = Vector3(0.45, 0.8 + 0.2 * (i % 2), 0.45)
+		# Pierres couchées redressées : hautes et étroites, comme des bornes.
+		rocher.scale = Vector3(0.52, 1.05 + 0.25 * (i % 2), 0.42)
+		var bas: float = rocher.mesh.get_aabb().position.y * rocher.scale.y
+		rocher.global_position.y -= bas
 
 
 func _maille(forme: Mesh, position_locale: Vector3, rotation_locale := Vector3.ZERO) -> void:

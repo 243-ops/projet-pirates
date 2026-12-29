@@ -284,6 +284,11 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   (rouge sentiers de boue, vert mousse, bleu terre noire ; la table `GEANTS` y recopie les positions tirées par `_champignons()`), lu par `sous_bois.gdshader`.
   `scripts/decor_mycelia.gd` (nœud « Nature » : rochers, troncs, mousses, fougères, `PETITS`, `MOYENS`), `scripts/hameau_mycelia.gd` (nœud « Hameau » : `MAISONS`, foyer, étal, séchoirs).
   Mission à ramasser avec un modèle de `ressources_modeles.gd` : `"modele": "morille"` dans `lieux.gd` (sans « : »), passé à `objet_mission.gd` `dessin`.
+- Escale des Mille Quais réaliste : `ile_thematique.gd` `_pilotis()` place le plancher, les maisons et les collisions (ponts, rampes, garde-corps, cachés), puis
+  `scripts/decor_escale.gd` (nœud « Decor », y = 0 au dessus du plancher) dessine tout : pieux, ponts, fût du phare (`phare.gdshader` ; `ouvrages.gd` ne garde que la lanterne),
+  port, canal, marché, chantier, terrasse, façades (tables `FANAUX`, `BARQUES`, `AU_PORT`, `AU_MARCHE`, `AU_CHANTIER`, `TABLES`). Plancher : `plancher_quai.gdshader`.
+  `scripts/decor_quais.gd` = outillage commun aux ports (grue, bornes, ancre, séchoir, chantier), hérité par `port_depart.gd`, `village_depart.gd` et `decor_escale.gd` ;
+  `_dessiner(partie, portee, ou)` redessine une partie ailleurs (tout y passe par `_ou`). Barque sans mât : `Navire.construire("canot")`.
 - Coffres au trésor : `scripts/coffre_modele.gd` dessine tous les coffres (`habiller()`), le couvercle tourne sur le nœud « Couvercle ».
 
 ## Enchaînement des quêtes

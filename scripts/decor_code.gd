@@ -8,6 +8,8 @@ const TEXTURES := "res://assets/polyhaven/textures/"
 
 var _a: Atelier
 var _hasard := RandomNumberGenerator.new()
+## Repère du morceau en cours de dessin (voir _dessiner).
+var _ou := Transform3D.IDENTITY
 
 
 func _bloc(p: Vector3, taille: Vector3, nom := "Bois", tour := 0.0) -> void:
@@ -17,20 +19,23 @@ func _bloc(p: Vector3, taille: Vector3, nom := "Bois", tour := 0.0) -> void:
 	forme.shape = BoxShape3D.new()
 	forme.shape.size = taille
 	corps.add_child(forme)
-	corps.position = p
-	corps.rotation_degrees.y = tour
+	corps.transform = _ou * Transform3D(Basis(Vector3.UP, deg_to_rad(tour)), p)
 	add_child(corps, true)
 
 
 ## Chaque partie du port est un seul maillage, caché au-delà de `portee` (0 = toujours visible).
-func _dessiner(partie: Callable, portee: float) -> void:
+## `ou` = où le poser, si la partie est dessinée ailleurs que chez elle.
+func _dessiner(partie: Callable, portee: float, ou := Transform3D.IDENTITY) -> void:
 	_a = Atelier.new()
+	_ou = ou
 	partie.call()
 	var vue := MeshInstance3D.new()
 	vue.name = String(partie.get_method()).trim_prefix("_").capitalize()
 	vue.mesh = _a._fondre()
 	vue.visibility_range_end = portee
+	vue.transform = ou
 	add_child(vue, true)
+	_ou = Transform3D.IDENTITY
 
 
 func _pierre(texture: String, teinte: Color, echelle: float, flaques := 0.0, gris := 0.0) -> ShaderMaterial:
@@ -104,9 +109,7 @@ func _poser(nom: String, variante: int, p: Vector3, tour: float, taille: float) 
 	var m := MeshInstance3D.new()
 	m.name = "Marchandise"
 	m.mesh = Nature.variantes(nom)[variante]
-	m.position = p
-	m.rotation_degrees.y = tour
-	m.scale = Vector3.ONE * taille
+	m.transform = _ou * Transform3D(Basis(Vector3.UP, deg_to_rad(tour)).scaled(Vector3.ONE * taille), p)
 	m.visibility_range_end = 75.0
 	add_child(m, true)
 	return m

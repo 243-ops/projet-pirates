@@ -89,7 +89,7 @@ func point_de_debarquement(p: Vector3) -> Variant:
 	# Et jamais dans un rocher, une épave ou une pile de caisses.
 	var requete := PhysicsShapeQueryParameters3D.new()
 	var corps := CapsuleShape3D.new()
-	corps.radius = 0.4
+	corps.radius = 0.5
 	corps.height = 1.6
 	requete.shape = corps
 	for i in 40:
@@ -457,9 +457,16 @@ func _sur_le_quai(p: Vector2) -> bool:
 
 ## Escale : une cité de planches, son canal rond, son port et son grand phare.
 func _pilotis() -> void:
-	_plancher()
-	var bois: Material = Ouvrages.BOIS
-	var sombre := Ouvrages.planches(Color(0.42, 0.33, 0.25))
+	hauteur_rive = QUAI
+	var decor: Node3D = load("res://scripts/decor_escale.gd").new()
+	decor.name = "Decor"
+	decor.position.y = QUAI
+	_plancher(decor)
+	for lieu in [["port", PORT.x, PORT.z], ["marche", 0.0, 31.0], ["chantier", 180.0, 31.0]]:
+		var ou: Vector2 = Lieux._direction(id, lieu[1]) * float(lieu[2])
+		decor.set(lieu[0], Transform3D(Basis(Vector3.UP, atan2(-ou.x, -ou.y)), Vector3(ou.x, 0, ou.y)))
+	for l: Vector3 in decor.FANAUX:
+		occupes.append(Vector3(l.x, l.y, 0.9))
 	Ouvrages.phare(self, Vector3(0, QUAI, 0), 27.0)
 	occupes.append(Vector3(0, 0, 5.0))
 	# Quatre ponts sur le canal, et des descentes dans l'eau entre eux.
@@ -468,20 +475,19 @@ func _pilotis() -> void:
 		var v := Lieux._direction(id, i * 90.0 + 45.0)
 		var u3 := Vector3(u.x, 0, u.y)
 		var v3 := Vector3(v.x, 0, v.y)
-		Ouvrages.pont(self, u3 * (CANAL.x - 0.6) + Vector3.UP * (QUAI - 0.04), u3 * (CANAL.y + 0.6) + Vector3.UP * (QUAI - 0.04), 3.4, 1.1, sombre)
+		# Seules les collisions servent ici : decor_escale.gd dessine les planches.
+		var de := u3 * (CANAL.x - 0.6)
+		var vers := u3 * (CANAL.y + 0.6)
+		Ouvrages.pont(self, de + Vector3.UP * (QUAI - 0.04), vers + Vector3.UP * (QUAI - 0.04), 3.4, 1.1, Ouvrages.BOIS)
+		(get_child(-1) as Node3D).hide()
+		decor.ponts.append([de, vers, 1.1])
 		var pente := []
 		var travers := v3.cross(Vector3.UP)
 		for k in 11:
 			var q := v3 * lerpf(CANAL.y + 0.1, CANAL.y - 3.4, k / 10.0) + Vector3.UP * lerpf(QUAI - 0.08, -0.9, k / 10.0)
 			pente.append([q - travers, q + travers, 0.4, 0.12])
-		Ouvrages.charpente(self, pente, bois, true)
-		for cote in [-1.0, 1.0]:
-			var w := u.rotated(0.13 * cote) * (CANAL.y + 1.2)
-			_lampadaire(Vector3(w.x, QUAI, w.y))
-	# Barques dans le canal.
-	for i in 5:
-		var a := TAU * i / 5.0 + 0.45
-		_modele(PIRATE + ["boat-row-small.glb", "boat-row-large.glb"][i % 2], Vector3(cos(a) * 14.6, 0.0, sin(a) * 14.6), 3.2, false, true, -a)
+		Ouvrages.charpente(self, pente, Ouvrages.BOIS, true).hide()
+		decor.descentes.append([v3 * (CANAL.y + 0.1) + Vector3.DOWN * 0.08, v3 * (CANAL.y - 3.4) + Vector3.DOWN * (QUAI + 0.9)])
 	# Le bassin du port, avec ses navires à quai.
 	var port := Lieux._direction(id, PORT.x)
 	var large := port.rotated(PI / 2.0)
@@ -516,6 +522,7 @@ func _pilotis() -> void:
 		maison.couleur_murs = murs[i % murs.size()]
 		maison.couleur_toit = Color.from_hsv(hasard.randf_range(0.0, 0.08), 0.6, 0.62)
 		add_child(maison)
+		decor.maisons.append([maison.transform.translated(Vector3.DOWN * QUAI), large_m, i % 3 == 0])
 		occupes.append(Vector3(p.x, p.z, large_m * 0.55))
 		toits.append(p + Vector3.UP * (maison.hauteur_murs + 1.4) - Vector3(cos(a), 0, sin(a)) * 2.6)
 	# Guirlandes du phare aux maisons, lampions d'une maison à l'autre.
@@ -526,20 +533,24 @@ func _pilotis() -> void:
 			Ouvrages.fanions(self, u * 3.0 + Vector3.UP * 15.5, toits[i], 2.6, fetes)
 		if i > 0 and toits[i].distance_to(toits[i - 1]) < 17.0:
 			Ouvrages.lampions(self, toits[i - 1] + Vector3.DOWN * 1.4, toits[i] + Vector3.DOWN * 1.4, 1.1, Color(1.0, 0.62, 0.28))
-	# Marchandises : des tas, pas des caisses semées au hasard.
-	for i in 12:
+	# Marchandises en tas, hors du fond du port.
+	occupes.append(Vector3(port.x * 28.0, port.y * 28.0, 11.0))
+	for i in 18:
 		var p := _place(19.0, 36.0, 1.5)
 		if p == Vector3.INF or absf(p.y - QUAI) > 0.1:
 			continue
 		occupes.append(Vector3(p.x, p.z, 1.6))
-		for k in 3 + i % 3:
-			var f: String = ["barrel.glb", "crate.glb", "crate.glb", "crate-bottles.glb"][(i + k) % 4]
-			var b := TAU * k / 3.0 + i
-			_modele(PIRATE + f, p + Vector3(cos(b) * 0.75, 0.0 if k < 3 else 0.95, sin(b) * 0.75) * (Vector3.ONE if k < 3 else Vector3(0.2, 1, 0.2)), 1.0, true, true, b * 2.3)
-	for i in 6:
-		var a := TAU * i / 6.0 + 0.3
-		var h: String = ["flag-high.glb", "flag-high-pennant.glb"][i % 2]
-		_modele(PIRATE + h, Vector3(cos(a) * 11.3, QUAI, sin(a) * 11.3), 6.0, true, false)
+		decor.tas.append(Vector2(p.x, p.z))
+	add_child(decor)
+	var mouettes: Node3D = load("res://scripts/mouettes.gd").new()
+	mouettes.name = "Mouettes"
+	mouettes.axe = Vector3(0, 0, 0)
+	mouettes.en_vol = 9
+	mouettes.posees = 9
+	mouettes.perchees = 0
+	mouettes.rive = Vector2(19, 37)
+	mouettes.nids = [] as Array[Vector2]
+	add_child(mouettes)
 	_lumiere(Vector3(0, 9, 0), Color(1.0, 0.75, 0.45), 2.0, 34.0)
 	var habitants := [
 		["Capucine la changeuse", "femmes/Medieval", ["Bienvenue aux Mille Quais ! Ici, tout s'achète et tout se vend.", "Les pavillons du phare ? Un pour chaque port qui commerce avec nous."]],
@@ -557,14 +568,9 @@ func _pilotis() -> void:
 		add_child(pnj)
 
 
-func _lampadaire(p: Vector3) -> void:
-	Ouvrages.charpente(self, [[p, p + Vector3.UP * 3.2, 0.16, 0.16], [p + Vector3(-0.35, 3.2, 0), p + Vector3(0.35, 3.2, 0), 0.1, 0.1]], Ouvrages.BOIS)
-	preload("res://scripts/tourneur.gd").objet(self, [Vector2(0.05, -0.5), Vector2(0.16, -0.46), Vector2(0.2, -0.1), Vector2(0.03, 0.0)],
-		_unie(Color(1.0, 0.68, 0.32), 3.5), p + Vector3(0.3, 3.1, 0), 8)
-
-
-## Le plancher (nœud « Plage ») : dalle de planches percée par le canal et le port, jupe de pieux.
-func _plancher() -> void:
+## Le plancher (nœud « Plage ») : dalle de planches percée par le canal et le port, jupe de planches. Pieux et garde-corps
+## n'existent ici que pour leurs collisions ; `decor` reçoit de quoi les dessiner.
+func _plancher(decor: Node3D) -> void:
 	var corps := StaticBody3D.new()
 	corps.name = "Plage"
 	var st := SurfaceTool.new()
@@ -624,7 +630,14 @@ func _plancher() -> void:
 	mur.call(port * PORT.z + travers * PORT.y, port * fin + travers * PORT.y, -travers)
 	var vue := MeshInstance3D.new()
 	vue.mesh = st.commit()
-	vue.material_override = Ouvrages.planches()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/plancher_quai.gdshader")
+	m.set_shader_parameter("bois", load(TEXTURES + "poutre_couleur.jpg"))
+	m.set_shader_parameter("relief", load(TEXTURES + "poutre_normale.jpg"))
+	m.set_shader_parameter("bruit", BRUIT)
+	m.set_shader_parameter("port", port)
+	m.set_shader_parameter("port_taille", Vector2(PORT.y, PORT.z))
+	vue.material_override = m
 	corps.add_child(vue)
 	var forme := CollisionShape3D.new()
 	var maille: ConcavePolygonShape3D = vue.mesh.create_trimesh_shape()
@@ -641,6 +654,7 @@ func _plancher() -> void:
 			var a: Vector2 = points[k]
 			var b: Vector2 = points[k + 1]
 			var garde: bool = rampe.call((a + b) * 0.5)
+			decor.bords.append([a, b, garde])
 			poser.call(a, QUAI + (1.15 if garde else 0.35))
 			pieces.append([Vector3(a.x, QUAI + 0.06, a.y), Vector3(b.x, QUAI + 0.06, b.y), 0.36, 0.2])
 			if garde:
@@ -660,7 +674,11 @@ func _plancher() -> void:
 	for k in 96:
 		if _sur_le_quai(tour[k] * 0.99) and _sur_le_quai(tour[k + 1] * 0.99):
 			suivre.call([tour[k], tour[k + 1]], func(q): return k % 24 > 5 and not ouvert.call(q, 90.0, 5.0))
-	Ouvrages.charpente(corps, pieces, Ouvrages.planches(Color(0.4, 0.31, 0.23)), true)
+	Ouvrages.charpente(corps, pieces, Ouvrages.BOIS, true).hide()
+	# Bord du bassin : pieux et bordure, sans garde-corps ni collision (on y accoste).
+	for c in [[port * PORT.z - travers * PORT.y, port * PORT.z + travers * PORT.y], [port * PORT.z - travers * PORT.y, port * fin - travers * PORT.y], [port * PORT.z + travers * PORT.y, port * fin + travers * PORT.y]]:
+		for k in 6:
+			decor.bords.append([c[0].lerp(c[1], k / 6.0), c[0].lerp(c[1], (k + 1) / 6.0), false])
 
 
 ## Marais des Lanternes : eau noire, vieil arbre moussu, roseaux, lucioles et passerelles.
@@ -1033,6 +1051,8 @@ func _recolte() -> void:
 	r.nombre = 9
 	r.rayon_min = 4.0
 	r.rayon_max = rayon - 5.0
+	if id == "escale":
+		r.hauteur_max = 2.5
 	r.graine = hasard.randi()
 	add_child(r)
 

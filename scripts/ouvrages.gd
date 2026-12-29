@@ -54,7 +54,7 @@ static func charpente(parent: Node3D, pieces: Array, matiere: Material, solide :
 	return m
 
 
-## Phare : tour de pierre chaulée à bandes, galerie, lanterne qui tourne la nuit.
+## Haut du phare d'Escale (galerie, lanterne, faisceaux qui tournent) et sa collision ; le fût est dessiné par decor_escale.gd.
 static func phare(parent: Node3D, position: Vector3, hauteur: float) -> Node3D:
 	var n := Node3D.new()
 	n.position = position
@@ -67,15 +67,6 @@ static func phare(parent: Node3D, position: Vector3, hauteur: float) -> Node3D:
 	pierre.uv1_triplanar = true
 	pierre.uv1_scale = Vector3.ONE * 0.3
 	pierre.albedo_color = Color(1.5, 1.4, 1.25)
-	var chaux: StandardMaterial3D = pierre.duplicate()
-	chaux.albedo_color = Color(2.6, 2.45, 2.2)
-	var rouge: StandardMaterial3D = pierre.duplicate()
-	rouge.albedo_color = Color(1.7, 0.42, 0.3)
-	Tourneur.objet(n, [Vector2(4.4, -0.5), Vector2(4.4, 0.5), Vector2(4.0, 0.9), Vector2(3.8, 2.6), Vector2(3.95, 2.7), Vector2(3.95, 3.0), Vector2(3.4, 3.2)].map(func(p): return p * k), pierre, Vector3.ZERO, 28)
-	var rayon := func(y: float) -> float: return lerpf(3.4, 2.1, pow((y - 3.0) / 15.0, 0.8))
-	for i in 5:
-		var y1 := 3.0 + i * 3.0
-		Tourneur.objet(n, [Vector2(rayon.call(y1), y1) * k, Vector2(rayon.call(y1 + 1.5), y1 + 1.5) * k, Vector2(rayon.call(y1 + 3.0), y1 + 3.0) * k], rouge if i % 2 else chaux, Vector3.ZERO, 28)
 	Tourneur.objet(n, [Vector2(2.1, 17.4), Vector2(3.1, 18.2), Vector2(3.2, 18.5), Vector2(3.2, 18.7), Vector2(0.1, 18.72)].map(func(p): return p * k), pierre, Vector3.ZERO, 28)
 	var fer := unie(Color(0.07, 0.08, 0.09), 0.0, 0.45)
 	fer.metallic = 0.7
@@ -99,13 +90,6 @@ static func phare(parent: Node3D, position: Vector3, hauteur: float) -> Node3D:
 	var cuivre := unie(Color(0.24, 0.46, 0.4), 0.0, 0.5)
 	cuivre.metallic = 0.4
 	Tourneur.objet(n, [Vector2(2.0, 21.1), Vector2(2.0, 21.3), Vector2(1.6, 21.9), Vector2(0.9, 22.7), Vector2(0.25, 23.1), Vector2(0.12, 23.4), Vector2(0.3, 23.7), Vector2(0.02, 24.3)].map(func(p): return p * k), cuivre, Vector3.ZERO, 16)
-	# Porte et fenêtres.
-	boite(n, Vector3(1.5, 2.4, 0.4), Transform3D(Basis(), Vector3(0, 1.2, 3.95 * k)), BOIS)
-	for i in 4:
-		var y := 5.0 + i * 3.4
-		var a := i * 1.7 + 0.4
-		var r: float = rayon.call(y)
-		boite(n, Vector3(0.7, 1.2, 0.3), Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * r, y, cos(a) * r) * k), unie(Color(1.0, 0.75, 0.4), 1.6))
 	var feu := OmniLight3D.new()
 	feu.position.y = 20.0 * k
 	feu.light_color = Color(1.0, 0.8, 0.5)

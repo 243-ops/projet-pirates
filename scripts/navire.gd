@@ -7,6 +7,7 @@ extends "res://scripts/atelier.gd"
 ## mats : [z en fraction de la longueur, hauteur, gréement] ; gréement « carre », « aurique », « mixte ».
 const TYPES := {
 	"barque": {"L": 5.8, "B": 1.05, "H": 0.66, "T": 0.4, "places": 1, "peinture": Color(0.16, 0.36, 0.42), "bande": Color(0.9, 0.84, 0.68), "voile": Color(0.86, 0.72, 0.5)},
+	"canot": {"L": 4.4, "B": 0.85, "H": 0.56, "T": 0.34, "places": 1, "nu": true, "peinture": Color(0.4, 0.12, 0.08), "bande": Color(0.8, 0.74, 0.58), "voile": Color(0.86, 0.72, 0.5)},
 	"sloop": {"L": 10.0, "B": 1.75, "H": 1.55, "T": 0.9, "dunette": 0.8, "gaillard": 0.0, "canons": 2, "places": 3,
 		"mats": [[0.40, 9.4, "aurique"]], "peinture": Color(0.13, 0.32, 0.4), "bande": Color(0.9, 0.78, 0.5),
 		"voile": Color(0.93, 0.87, 0.73), "embleme": 1, "encre": Color(0.13, 0.32, 0.4)},
@@ -87,13 +88,13 @@ func _dessiner(infos: Dictionary, type: String) -> Array:
 	_fer = _unie(Color(0.1, 0.1, 0.11), 0.42, 0.7)
 	_corde = _unie(Color(0.17, 0.12, 0.08), 0.95, 0.0)
 	_lueur = _unie(t.get("fanal", Color(1.0, 0.72, 0.36)), 0.4, 0.0, 3.2)
-	if type == "barque":
+	if type in ["barque", "canot"]:
 		_dessiner_barque()
 	else:
 		_dessiner_navire()
 	var forme := _fondre()
 	# Un navire chargé s'enfonce un peu : la carène reste sous l'eau dans les creux.
-	return [forme, _barre, _places, 0.0 if type == "barque" else -0.22 * float(t["T"])]
+	return [forme, _barre, _places, 0.0 if type in ["barque", "canot"] else -0.22 * float(t["T"])]
 
 
 # --- Matières -------------------------------------------------------------------
@@ -721,19 +722,8 @@ func _dessiner_barque() -> void:
 		var w := _bord(s, 0.46, 1.0).x
 		_boite(_bois, Vector3(w * 2.0 - 0.1, 0.055, 0.3), _ici(Vector3(0, 0.47, _z(s))))
 		_boite(_sombre, Vector3(0.09, 0.32, 0.2), _ici(Vector3(0, 0.3, _z(s))))
-	# Mât court, voile au tiers ocre, avec ses haubans.
-	var m := Vector3(0, fond, _z(0.29))
-	var h := 4.3
-	_tube(_bois, m, m + Vector3(0, h, 0.12), 0.075, 0.04, 10)
-	var v := m + Vector3(0.1, h - 0.15, 0.1)
-	var av := v + Vector3(0.02, -0.55, -0.75)
-	var ar := v + Vector3(0.02, 0.5, 1.25)
-	_tube(_bois, av, ar, 0.04, 0.03, 8)
-	_voile(av + Vector3(0, -0.04, 0), ar + Vector3(0, -0.04, 0), m + Vector3(0.12, 1.2, -0.8), m + Vector3(0.35, 1.45, 1.45), Vector3(0.38, 0, 0), true)
-	for cote in [-1.0, 1.0]:
-		_cordage(m + Vector3(0, h - 0.2, 0.1), _bord(0.36, _lisse(0.36), cote), 0.014)
-	_cordage(m + Vector3(0, h - 0.2, 0.1), _bord(0.0, _lisse(0.0), 1.0) * Vector3(0, 1, 1), 0.014)
-	_cordage(m + Vector3(0.35, 1.45, 1.45), _bord(0.8, _lisse(0.8), 1.0), 0.012, 0.05)
+	if not t.has("nu"):
+		_greer_barque(fond)
 	# Avirons couchés, gouvernail et barre, tonnelet, filet lové, fanal.
 	for cote in [-1.0, 1.0]:
 		var a := Vector3(cote * 0.55, 0.53, _z(0.86))
@@ -747,9 +737,26 @@ func _dessiner_barque() -> void:
 		_tour(_fer, [Vector2(0.15, y), Vector2(0.17, y + 0.02), Vector2(0.165, y + 0.05)], _ici(Vector3(0.45, fond, _z(0.6))), 12)
 	_lover(Vector3(-0.4, fond, _z(0.62)), 0.19)
 	_fanal(Vector3(0.62, w1.y, w1.z - 0.05), 0.6)
-	# Un pierrier sur l'avant : la barque tire un boulet à la fois.
-	var c := Vector3(0, _lisse(0.05) + 0.12, _z(0.09))
-	_tube(_fer, c - Vector3(0, 0.3, 0), c, 0.03, 0.03, 6)
-	_tour(_fer, [Vector2(0, -0.3), Vector2(0.03, -0.27), Vector2(0.075, -0.2), Vector2(0.07, 0.05), Vector2(0.05, 0.38), Vector2(0.075, 0.45), Vector2(0.04, 0.45), Vector2(0, 0.35)], Transform3D(Basis(Vector3.RIGHT, -PI / 2.0 - 0.0), c + Vector3(0, 0.05, 0)), 10)
+	if not t.has("nu"):
+		# Un pierrier sur l'avant : la barque tire un boulet à la fois.
+		var c := Vector3(0, _lisse(0.05) + 0.12, _z(0.09))
+		_tube(_fer, c - Vector3(0, 0.3, 0), c, 0.03, 0.03, 6)
+		_tour(_fer, [Vector2(0, -0.3), Vector2(0.03, -0.27), Vector2(0.075, -0.2), Vector2(0.07, 0.05), Vector2(0.05, 0.38), Vector2(0.075, 0.45), Vector2(0.04, 0.45), Vector2(0, 0.35)], Transform3D(Basis(Vector3.RIGHT, -PI / 2.0 - 0.0), c + Vector3(0, 0.05, 0)), 10)
 	_barre = Vector3(0.0, fond, 1.55)
 	_places.append(Vector3(0, fond, -0.55))
+
+
+## Mât court, voile au tiers ocre, avec ses haubans.
+func _greer_barque(fond: float) -> void:
+	var m := Vector3(0, fond, _z(0.29))
+	var h := 4.3
+	_tube(_bois, m, m + Vector3(0, h, 0.12), 0.075, 0.04, 10)
+	var v := m + Vector3(0.1, h - 0.15, 0.1)
+	var av := v + Vector3(0.02, -0.55, -0.75)
+	var ar := v + Vector3(0.02, 0.5, 1.25)
+	_tube(_bois, av, ar, 0.04, 0.03, 8)
+	_voile(av + Vector3(0, -0.04, 0), ar + Vector3(0, -0.04, 0), m + Vector3(0.12, 1.2, -0.8), m + Vector3(0.35, 1.45, 1.45), Vector3(0.38, 0, 0), true)
+	for cote in [-1.0, 1.0]:
+		_cordage(m + Vector3(0, h - 0.2, 0.1), _bord(0.36, _lisse(0.36), cote), 0.014)
+	_cordage(m + Vector3(0, h - 0.2, 0.1), _bord(0.0, _lisse(0.0), 1.0) * Vector3(0, 1, 1), 0.014)
+	_cordage(m + Vector3(0.35, 1.45, 1.45), _bord(0.8, _lisse(0.8), 1.0), 0.012, 0.05)

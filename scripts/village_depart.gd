@@ -1,4 +1,4 @@
-extends "res://scripts/decor_code.gd"
+extends "res://scripts/decor_quais.gd"
 ## Village, rue commerçante et parvis du palais de l'Île du Départ : places pavées et bordées, puits, chemins dallés et leurs
 ## pierres de bordure, étals, potager, linge, bois de chauffe, jardinières, bannières. Origine = centre de l'île.
 ## Les chemins suivent le plan du sol (assets/textures/depart_sol.png) : le redessiner déplace dalles et bordures.
@@ -483,6 +483,11 @@ func _etal_ophelie() -> void:
 		return
 	n.hide()
 	var t := Transform3D(Basis.IDENTITY, Vector3(n.global_position.x, SOL, n.global_position.z))
+	_tissus(t, Color(0.12, 0.24, 0.3), Color(0.78, 0.7, 0.54))
+
+
+## Étal de tissus : `t` = milieu, au sol ; couleurs de l'auvent.
+func _tissus(t: Transform3D, couleur_1: Color, couleur_2: Color) -> void:
 	_comptoir(t * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), Vector3(2.6, 0.9, 1.0))
 	var teintes := [Color(0.42, 0.08, 0.07), Color(0.08, 0.17, 0.32), Color(0.6, 0.43, 0.13), Color(0.13, 0.27, 0.17), Color(0.62, 0.55, 0.42), Color(0.3, 0.13, 0.27)]
 	var etoffes: Array[StandardMaterial3D] = []
@@ -510,10 +515,9 @@ func _etal_ophelie() -> void:
 	var toile := MeshInstance3D.new()
 	toile.set_script(Auvent)
 	toile.set("taille", Vector2(3.1, 1.75))
-	toile.set("couleur_1", Color(0.12, 0.24, 0.3))
-	toile.set("couleur_2", Color(0.78, 0.7, 0.54))
-	toile.position = t * Vector3(0, 2.62, 0.05)
-	toile.rotation.x = 0.25
+	toile.set("couleur_1", couleur_1)
+	toile.set("couleur_2", couleur_2)
+	toile.transform = t * _a._ici(Vector3(0, 2.62, 0.05), Vector3(0.25, 0, 0))
 	add_child(toile)
 
 
@@ -696,12 +700,17 @@ func _linge() -> void:
 		_bloc(p + Vector3.UP, Vector3(0.15, 2.0, 0.15))
 	var ha := a + Vector3.UP * 2.2
 	var hb := b + Vector3.UP * 2.2
+	_etendre(ha, hb)
+
+
+## Corde à linge garnie entre deux points.
+func _etendre(ha: Vector3, hb: Vector3) -> void:
 	_a._cordage(ha, hb, 0.01, 0.2)
 	var teintes := [Color(0.74, 0.69, 0.58), Color(0.32, 0.4, 0.46), Color(0.68, 0.62, 0.5), Color(0.5, 0.2, 0.15), Color(0.78, 0.74, 0.65)]
 	for k in 5:
 		var u := (k + 0.7) / 5.4
 		var p := ha.lerp(hb, u) + Vector3.DOWN * 0.2 * sin(PI * u)
-		_etoffe(_toile(teintes[k]), Transform3D(Basis(Vector3.UP, -Vector2(b.x - a.x, b.z - a.z).angle()), p), [0.95, 0.6, 0.85, 0.55, 0.9][k], [1.35, 0.8, 1.2, 0.75, 1.3][k])
+		_etoffe(_toile(teintes[k]), Transform3D(Basis(Vector3.UP, -Vector2(hb.x - ha.x, hb.z - ha.z).angle()), p), [0.95, 0.6, 0.85, 0.55, 0.9][k], [1.35, 0.8, 1.2, 0.75, 1.3][k])
 
 
 # --- Palais -----------------------------------------------------------------------
