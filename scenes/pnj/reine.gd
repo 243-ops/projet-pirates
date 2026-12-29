@@ -68,15 +68,7 @@ func _costume_royal() -> void:
 	if perso == null or perso.squelette == null:
 		return
 	for maillage in perso.modele.find_children("*", "MeshInstance3D", true, false):
-		Costumes._recolorer(maillage, {"LimeGreen": Color(0.07, 0.13, 0.3), "Gold": Color(0.85, 0.6, 0.22)})
+		Costumes._recolorer(maillage, {"Laine_Bleue": Color(0.07, 0.13, 0.3), "Laine_Marine": Color(0.07, 0.13, 0.3), "Corde": Color(0.85, 0.6, 0.22)})
 	var sq: Skeleton3D = perso.squelette
-	var dore: Material = H._matiere(Color(0.9, 0.64, 0.24), 0.85, 0.28)
-	var perle: Material = H._matiere(Color(0.93, 0.9, 0.85), 0.1, 0.12)
 	H._cape(sq, 5, Color(0.36, 0.04, 0.08))
-	H._pres_de(sq, "Head", H._anneau(0.118, 0.136), dore, Vector3(0, 0.235, -0.005))
-	for i in 9:
-		var a := TAU * i / 9.0
-		var haut := 0.1 if i % 3 == 0 else 0.065
-		var p := Vector3(sin(a) * 0.128, 0.24, cos(a) * 0.128 - 0.005)
-		H._pres_de(sq, "Head", H._cylindre(0.004, 0.02, haut, 5), dore, p + Vector3(0, haut / 2.0, 0))
-		H._pres_de(sq, "Head", H._sphere(0.013), perle, p + Vector3(0, haut + 0.006, 0))
+	H.accessoire(sq, "femmes", "Chapeau_6")

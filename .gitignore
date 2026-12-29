@@ -15,3 +15,6 @@ _apercu3.gd.uid
 /_*.gd
 /_*.gd.uid
 /*.png
+
+# Python
+__pycache__/

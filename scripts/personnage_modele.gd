@@ -35,7 +35,8 @@ const PARTIES := ["Body", "Legs", "Feet", "Head"]
 ## Remplace automatiquement les anciens modèles KayKit (voir KAYKIT_VERS_TENUES).
 @export var tenue := ""
 
-const DOSSIER_QUATERNIUS := "res://assets/quaternius/"
+## Personnages réalistes : une tenue par fichier, même squelette (fabriqués par outils/personnages).
+const DOSSIER_CORPS := "res://assets/corps/"
 const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
 ## Ancien modèle KayKit → tenues possibles (choisie selon le chemin du nœud).
 const KAYKIT_VERS_TENUES := {
@@ -83,10 +84,10 @@ func charger(scene: PackedScene) -> void:
 			var possibles: Array = KAYKIT_VERS_TENUES.get(scene.resource_path.get_file().get_basename(), ["hommes/Farmer"])
 			var h: int = str(get_path()).hash() if is_inside_tree() else randi()
 			t = possibles[absi(h) % possibles.size()]
-		var dossier := DOSSIER_QUATERNIUS + t.get_slice("/", 0) + "-modulaires/"
+		var dossier := DOSSIER_CORPS + t.get_slice("/", 0) + "/"
 		parties_tenue = t.get_slice("/", 1).split(",")
 		for i in parties_tenue.size():
-			parties_tenue[i] = dossier + parties_tenue[i].strip_edges() + ".gltf"
+			parties_tenue[i] = dossier + parties_tenue[i].strip_edges() + ".glb"
 		scene = load(parties_tenue[0])
 		for a in accessoires_visibles:
 			arme = ARMES_KAYKIT.get(a, arme)
@@ -98,6 +99,8 @@ func charger(scene: PackedScene) -> void:
 	add_child(modele)
 	animations = modele.find_child("AnimationPlayer", true, false)
 	squelette = modele.find_child("Skeleton3D", true, false)
+	if animations == null and scene.resource_path.begins_with(DOSSIER_CORPS):
+		animations = _lecteur(scene.resource_path.trim_prefix(DOSSIER_CORPS).get_slice("/", 0))
 	kit_pirate = scene.resource_path.contains("pirate-kit/Characters_")
 	modulaire = squelette != null and squelette.find_bone("Hips") >= 0
 	if modulaire:
@@ -118,15 +121,22 @@ func charger(scene: PackedScene) -> void:
 		animations.animation_finished.connect(func(nom): animation_terminee.emit(String(nom)))
 	_trier_accessoires()
 	for i in range(1, parties_tenue.size()):
-		if parties_tenue[i].get_file() != ".gltf":
+		if parties_tenue[i].get_file() != ".glb":
 			porter(["Body", "Legs", "Feet", "Head"][i], load(parties_tenue[i]))
-	if modulaire:
-		_completer_jambes()
 	if arme != "":
 		tenir(load(DOSSIER_ARMES + arme + ".gltf"), 1.0 if arme == "Weapon_DoubleAxe" else 0.8)
 	if teinte != Color.WHITE:
 		teindre(teinte)
 	jouer("Idle")
+
+
+## Les mouvements sont rangés à part, une bibliothèque par sexe, partagée par tous les personnages.
+func _lecteur(sexe: String) -> AnimationPlayer:
+	var lecteur := AnimationPlayer.new()
+	lecteur.name = "AnimationPlayer"
+	modele.add_child(lecteur)
+	lecteur.add_animation_library("", load(DOSSIER_CORPS + "animations_%s.res" % sexe))
+	return lecteur
 
 
 func _traduire(nom: String) -> String:
@@ -226,11 +236,17 @@ func teindre(couleur: Color) -> void:
 func ajouter_chapeau(couleur := Color(0.1, 0.07, 0.05)) -> void:
 	if squelette == null:
 		return
-	var nom_os := "Head" if modulaire else "head"
+	if modulaire:
+		retirer_chapeau()
+		var femme := String(modele.scene_file_path).contains("/femmes/")
+		load("res://scripts/habillage.gd").accessoire(squelette, "femmes" if femme else "hommes", "Chapeau_4", couleur)
+		squelette.get_node("Habit_Chapeau_4").name = "Chapeau"
+		return
+	var nom_os := "head"
 	var os_tete := squelette.find_bone(nom_os)
 	if os_tete < 0:
 		return
-	var k := 0.36 if modulaire else 1.0
+	var k := 1.0
 	var haut_tete := 2.15
 	for maillage in _parties_du_corps():
 		if maillage.name.ends_with("_Head"):
@@ -316,7 +332,7 @@ func porter(partie: String, scene: PackedScene) -> void:
 	if not modulaire or scene == null:
 		return
 	for ancien in squelette.get_children():
-		if ancien is MeshInstance3D and ancien.name != &"Nu_Legs" and _partie_de(String(ancien.name)) == partie:
+		if ancien is MeshInstance3D and _partie_de(String(ancien.name)) == partie:
 			if ancien.scene_file_path == "" and ancien.has_meta("source") and ancien.get_meta("source") == scene.resource_path:
 				return
 			squelette.remove_child(ancien)
@@ -331,8 +347,6 @@ func porter(partie: String, scene: PackedScene) -> void:
 			squelette.add_child(m)
 			m.skeleton = NodePath("..")
 	source.free()
-	if partie in ["Legs", "Feet"]:
-		_completer_jambes()
 	if teinte != Color.WHITE and partie == "Body":
 		_teindre_buste(teinte)
 
@@ -409,82 +423,3 @@ func tenir_objet(objet: Node3D, longueur := 0.8, reglage := {}) -> void:
 	objet.transform = Transform3D(b.scaled(Vector3.ONE * k), PAUME - b.y * float(reglage.get("prise", 0.0)) * k)
 	if vivant:
 		vivant.serrer_le_poing(attache)
-
-
-# --- Mollets ----------------------------------------------------------------------
-
-## Tenue du même pack dont le pantalon montre des jambes nues : sert à combler un pantalon trop court.
-const JAMBES_NUES := {"hommes": "Casual_Hoodie", "femmes": "Formal"}
-static var _bords := {}
-static var _mollets := {}
-
-
-## Bas et haut d'une partie du corps au repos (m).
-static func _etendue(m: MeshInstance3D) -> Vector2:
-	var cle := m.mesh.get_rid()
-	if not _bords.has(cle):
-		var r := Vector2(INF, -INF)
-		for i in m.mesh.get_surface_count():
-			for v in m.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
-				r = Vector2(minf(r.x, v.y), maxf(r.y, v.y))
-		_bords[cle] = r
-	return _bords[cle]
-
-
-## Si le pantalon s'arrête au-dessus des chaussures, on ajoute la peau des mollets entre les deux.
-func _completer_jambes() -> void:
-	var bas := INF
-	var haut := -INF
-	var ancien: Node = null
-	for m in _parties_du_corps():
-		if m.name == &"Nu_Legs":
-			ancien = m
-		elif _partie_de(String(m.name)) == "Legs":
-			bas = minf(bas, _etendue(m).x)
-		elif _partie_de(String(m.name)) == "Feet":
-			haut = maxf(haut, _etendue(m).y)
-	if ancien:
-		squelette.remove_child(ancien)
-		ancien.queue_free()
-	if bas == INF or haut == -INF or bas < haut - 0.005:
-		return
-	var pack := "femmes" if String(scene_modele.resource_path).contains("femmes-") else "hommes"
-	var cle := "%s/%.2f" % [pack, bas]
-	if not _mollets.has(cle):
-		_mollets[cle] = _couper_mollets(pack, bas + 0.05)
-	var mi := MeshInstance3D.new()
-	mi.name = "Nu_Legs"
-	mi.mesh = _mollets[cle][0]
-	mi.skin = _mollets[cle][1]
-	squelette.add_child(mi)
-	mi.skeleton = NodePath("..")
-
-
-## La peau des jambes nues, coupée au-dessus de « limite » (m).
-static func _couper_mollets(pack: String, limite: float) -> Array:
-	var source: Node = load(DOSSIER_QUATERNIUS + pack + "-modulaires/" + JAMBES_NUES[pack] + ".gltf").instantiate()
-	preload("res://scripts/matieres.gd").personnage(source)
-	var maille := ArrayMesh.new()
-	var peau: Skin
-	for m in source.find_children("*", "MeshInstance3D", true, false):
-		if _partie_de(String(m.name)) != "Legs":
-			continue
-		peau = m.skin
-		for i in m.mesh.get_surface_count():
-			var matiere: Material = m.mesh.surface_get_material(i)
-			if matiere == null or not matiere.resource_name.begins_with("Skin"):
-				continue
-			var t: Array = m.mesh.surface_get_arrays(i)
-			var points: PackedVector3Array = t[Mesh.ARRAY_VERTEX]
-			var garde := PackedInt32Array()
-			var index: PackedInt32Array = t[Mesh.ARRAY_INDEX]
-			for k in range(0, index.size(), 3):
-				if minf(points[index[k]].y, minf(points[index[k + 1]].y, points[index[k + 2]].y)) < limite:
-					garde.append_array([index[k], index[k + 1], index[k + 2]])
-			if garde.is_empty():
-				continue
-			t[Mesh.ARRAY_INDEX] = garde
-			maille.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
-			maille.surface_set_material(maille.get_surface_count() - 1, matiere)
-	source.free()
-	return [maille, peau]

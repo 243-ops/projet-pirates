@@ -3,6 +3,7 @@ Les patrons se dessinent avec des « champs » (distance au bord, en mètres) ca
 est simulé en pose A (bras baissés à 35°), plus proche d'une vraie posture."""
 from commun import *
 from mathutils.bvhtree import BVHTree
+from mathutils import Vector
 
 GRAND = 9.0
 
@@ -182,11 +183,12 @@ def ombres(p, n, bvhs, portee=.12, nb=28, graine=1):
         r[i] = 1 - h / nb
     return np.clip(r, .25, 1)
 
-def lisiere(pc, k, matiere, large=.014, ep=.0022, sort=.0012, seulement=None):
+def lisiere(pc, k, matiere, large=.014, ep=.0022, sort=.0019, seulement=None):
     """Ourlet rapporté le long des lisières de la surface k : une bande cousue, repliée vers l'intérieur."""
     s = pc.s[k]; p, n, f = s["p"], s["n"], s["f"]
     e = aretes(f); arr = {}
     for a, b in e: arr.setdefault(a, []).append(b); arr.setdefault(b, []).append(a)
+    tissu = BVHTree.FromPolygons(p.tolist(), nets(f))
     for b, ferme in bords(f):
         if seulement and not seulement(p[b]): continue
         q = p[b]; q = flouligne(q, ferme, 2); nn = flouligne(n[b], ferme, 3); nn /= np.linalg.norm(nn, axis=1, keepdims=True).clip(1e-9)
@@ -195,7 +197,15 @@ def lisiere(pc, k, matiere, large=.014, ep=.0022, sort=.0012, seulement=None):
         t /= np.linalg.norm(t, axis=1, keepdims=True).clip(1e-9)
         dedans = np.cross(nn, t); dedans /= np.linalg.norm(dedans, axis=1, keepdims=True).clip(1e-9)
         prof = [(large, sort * .2), (large - .002, sort + .0012), (.002, sort + .0012), (-.001, sort * .3), (-.0005, -ep), (large * .9, -ep - .001)]
-        anneau(pc, matiere, [q + dedans * a + nn * h for a, h in prof], ferme, s["W"][b], .8)
+        R = [q + dedans * a + nn * h for a, h in prof]
+        # La bande suit la courbe du tissu : jamais dedans, même sur un long manteau évasé.
+        for i in (0, 1, 2):
+            for j in range(len(q)):
+                c, m, _, d = tissu.find_nearest(R[i][j], .03)
+                if c is not None:
+                    m = m if m @ Vector(nn[j]) > 0 else -m; R[i][j] = np.array(c) + np.array(m) * prof[i][1]
+            R[i] = flouligne(R[i], ferme, 1)
+        anneau(pc, matiere, R, ferme, s["W"][b], .8)
 
 def flouligne(q, ferme, tours):
     q = q.copy()

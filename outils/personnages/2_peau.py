@@ -59,26 +59,26 @@ def peindre(me, sexe, k):
     t = np.clip(x / bx, 0, 1); coin = by + .5 * bx * t ** 2.2 * .55
     haut = (.0085 if sexe == "hommes" else .0100) * (1 - t ** 2.6) * (1 - .22 * np.exp(-(x / .0035) ** 2)); bas = (.0110 if sexe == "hommes" else .0125) * (1 - t ** 2.4)
     dz = z - bz
-    lev = np.where(dz > 0, 1 - rampe(dz, haut * .82, haut * 1.12 + .0006), 1 - rampe(-dz, bas * .82, bas * 1.1 + .0006)) * (x < bx * 1.0) * (y < by + .022)
+    lev = np.where(dz > 0, 1 - rampe(dz, haut * .82, haut * 1.12 + .0006), 1 - rampe(-dz, bas * .82, bas * 1.1 + .0006)) * (1 - rampe(x, bx * .50, bx * .74)) * (y < by + .022)
     dedans = np.isin(np.arange(len(p)), fb) & (y > by + .008)
     grain = bruit(p, 1, .0022) * .5 + bruit(p, 2, .0009) * .5; tache = bruit(p, 3, .02) * .6 + bruit(p, 4, .055) * .4; large = bruit(p, 9, .11)
     veine = np.clip(1 - abs(bruit(p, 5, .03) + .4 * bruit(p, 6, .012)) * 9, 0, 1) * rampe(x, .3, .36) * .16
     rousseur = np.clip(bruit(p, 7, .0026) - .52, 0, 1) * 2.4 * (g(0, nez[1] + .02, nez[2] + .015, .05) + .5 * (x > .15) * (y > -.02))
     c = np.ones((len(p), 3)) * .93
     c *= 1 + .035 * grain[:, None] + tache[:, None] * np.array([.02, .045, .05]) + large[:, None] * np.array([.02, .03, .03])
-    c *= 1 - rouge[:, None] * np.array([.03, .20, .20])
-    c *= 1 - cerne[:, None] * np.array([.14, .20, .12])
+    c *= 1 - rouge[:, None] * np.array([.03, .13, .13])
+    c *= 1 - cerne[:, None] * np.array([.10, .13, .09])
     c *= 1 - veine[:, None] * np.array([.5, .25, .05])
-    c *= 1 - np.clip(rousseur, 0, .5)[:, None] * np.array([.35, .5, .6])
-    c *= 1 - np.clip(c1, 0, 1)[:, None] * np.array([.12, .24, .26]) - np.clip(c2, 0, 1)[:, None] * np.array([.10, .20, .21]) + np.clip(-c1, 0, 1)[:, None] * .035
-    lc = np.array([.80, .50, .47]) if sexe == "hommes" else np.array([.80, .42, .42])
+    c *= 1 - .3 * np.clip(rousseur, 0, .5)[:, None] * np.array([.35, .5, .6])
+    c *= 1 - np.clip(c1, 0, 1)[:, None] * np.array([.12, .17, .18]) - np.clip(c2, 0, 1)[:, None] * np.array([.10, .15, .16]) + np.clip(-c1, 0, 1)[:, None] * .035
+    lc = np.array([.87, .78, .79]) if sexe == "hommes" else np.array([.86, .68, .72])
     ride = np.clip(bruit(np.stack([x * 1.0, z * .12, y * .12], 1), 8, .0011), -1, 1)
     c = c * (1 - lev[:, None]) + lev[:, None] * lc * (1 + .07 * ride[:, None] - np.clip(c1, 0, 1)[:, None] * .3)
     c[dedans] = [.34, .13, .12]
     # Ongles plus clairs.
     ong = np.isin(fs, [79, 75, 71, 67, 83, 91, 95, 99, 103, 87]); vo = np.unique(np.concatenate([np.array(me.polygons[i].vertices[:]) for i in np.where(ong)[0]])) if ong.any() else []
     if len(vo): c[vo] = c[vo] * .3 + np.array([.98, .82, .78]) * .7
-    r = .56 - .10 * g(0, nez[1] + .01, nez[2] + .01, .03) - .08 * g(0, nez[1] + .02, oz[2] + .055, .045) + .06 * np.clip(c1, 0, 1) + .05 * grain - .2 * lev
+    r = .56 - .10 * g(0, nez[1] + .01, nez[2] + .01, .03) - .08 * g(0, nez[1] + .02, oz[2] + .055, .045) + .06 * np.clip(c1, 0, 1) + .05 * grain - .1 * lev
     if len(vo): r[vo] = .3
     return np.clip(c, 0, 1), np.clip(r, .1, 1), dict(oeil=oz * k, bouche=[bx * k, by * k, bz * k], nez=(nez * k).tolist())
 
@@ -152,7 +152,7 @@ def yeux():
     f = np.zeros(4096)
     for k_ in (30, 57, 90, 140, 210): f += np.sin(np.linspace(0, 2 * np.pi, 4096) * k_ + rng.uniform(0, 6)) * rng.uniform(.5, 1)
     idx = ((t / (2 * np.pi) + .5) * 4095).astype(int); fib = f[idx] / 3
-    g = .62 + .26 * fib * rampe(r, .3, .5) + .22 * np.exp(-((r - .46) / .1) ** 2); g *= 1 - .72 * rampe(r, .8, .99); g *= rampe(r, .33, .40)
+    g = .80 + .26 * fib * rampe(r, .3, .5) + .22 * np.exp(-((r - .46) / .1) ** 2); g *= 1 - .72 * rampe(r, .8, .99); g *= rampe(r, .33, .40)
     c = np.repeat(np.clip(g, .015, 1)[..., None], 3, 2); c[..., 0] *= 1 + .18 * np.exp(-((r - .45) / .1) ** 2); enreg("oeil_iris", c, 92)
 
 def pores():

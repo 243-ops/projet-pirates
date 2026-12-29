@@ -6,14 +6,14 @@ extends RefCounted
 const Peuples := preload("res://scripts/peuples.gd")
 const Habillage := preload("res://scripts/habillage.gd")
 
-## Têtes proposées. « cache » : matières à effacer (couronne, casque, capuche…).
+## Têtes proposées : « modele » = tenue d'où vient la tête, « ajout » = coupe rangée dans son propre fichier (<modele>_<ajout>.glb).
 const TETES := {
 	"hommes": [
 		{"nom": "Ébouriffé", "modele": "Beach"}, {"nom": "Court", "modele": "Casual_2"},
 		{"nom": "Bouclé", "modele": "Casual_Hoodie"}, {"nom": "Mèche", "modele": "Suit"},
 		{"nom": "Barbe fournie", "modele": "Adventurer"}, {"nom": "Crête", "modele": "Punk"},
-		{"nom": "Vieux loup de mer", "modele": "King", "cache": ["Gold"]},
-		{"nom": "Moustache", "modele": "Worker", "cache": ["Worker_Yellow"]},
+		{"nom": "Vieux loup de mer", "modele": "King"},
+		{"nom": "Moustache", "modele": "Worker"},
 		{"nom": "Catogan", "modele": "Suit", "ajout": "catogan"},
 		{"nom": "Nattes de corsaire", "modele": "Casual_2", "ajout": "nattes"},
 		{"nom": "Barbe tressée", "modele": "Adventurer", "ajout": "barbe_tressee"},
@@ -22,7 +22,7 @@ const TETES := {
 		{"nom": "Carré", "modele": "Casual"}, {"nom": "Chignon", "modele": "Formal"},
 		{"nom": "Mi-long", "modele": "Soldier"}, {"nom": "Ras", "modele": "Adventurer"},
 		{"nom": "Mèche colorée", "modele": "SciFi"}, {"nom": "Crête", "modele": "Punk"},
-		{"nom": "Longs", "modele": "Witch", "cache": ["Purple", "Gold"]},
+		{"nom": "Longs", "modele": "Witch"},
 		{"nom": "Capuche", "modele": "Medieval"},
 		{"nom": "Queue de cheval", "modele": "Adventurer", "ajout": "queue"},
 		{"nom": "Longue tresse", "modele": "Soldier", "ajout": "tresse"},
@@ -96,11 +96,12 @@ static func nom_au_hasard() -> String:
 static func appliquer(perso: Node3D, a: Dictionary, e: Dictionary, objets) -> void:
 	a = completer(a)
 	var tete: Dictionary = TETES[a["corps"]][a["tete"]]
-	var dossier := "res://assets/quaternius/%s-modulaires/" % a["corps"]
+	var dossier := "res://assets/corps/%s/" % a["corps"]
 	if not String(perso.scene_modele.resource_path).begins_with(dossier):
 		perso.changer_tenue("%s/%s" % [a["corps"], "Beach" if a["corps"] == "hommes" else "Casual"])
 	Habillage.appliquer(perso, e, objets, a["corps"])
-	perso.porter("Head", load(dossier + tete["modele"] + ".gltf"))
+	var fichier: String = tete["modele"] + ("_" + tete["ajout"] if tete.has("ajout") else "")
+	perso.porter("Head", load(dossier + fichier + ".glb"))
 	Habillage.Armures.ecreter(perso, objets.infos(e.get("tete", "")).has("serie"))
 	# La tenue de départ prend les couleurs choisies ; les vraies tenues gardent les leurs.
 	if objets.infos(e.get("torse", "")).get("niveau", 0) == 0:
@@ -108,13 +109,11 @@ static func appliquer(perso: Node3D, a: Dictionary, e: Dictionary, objets) -> vo
 	if objets.infos(e.get("jambes", "")).get("niveau", 0) == 0:
 		_teindre_uni(perso, "Legs", TISSUS[a["bas"]])
 	var p := Peuples.infos(a["peuple"])
-	var couvert: bool = objets.infos(e.get("tete", "")).get("niveau", 0) >= 2 or tete["nom"] == "Capuche"
+	var couvert: bool = objets.infos(e.get("tete", "")).get("niveau", 0) >= 1 or tete["nom"] == "Capuche"
 	var cheveux: Color = (p["cheveux"] + TEINTURES)[a["cheveux"]]
-	colorer(perso, p["peaux"][a["peau"]], cheveux, YEUX[a["yeux"]], tete.get("cache", []))
+	colorer(perso, p["peaux"][a["peau"]], cheveux, YEUX[a["yeux"]], tete["nom"] != "Capuche", couvert)
 	_traits(perso.squelette, a["peuple"], p["peaux"][a["peau"]], cheveux, couvert)
-	_coiffure(perso.squelette, tete.get("ajout", ""), cheveux)
 	_marque(perso.squelette, a["marque"])
-	_regard(perso.squelette, YEUX[a["yeux"]], p["peaux"][a["peau"]])
 	perso.scale = Vector3(lerpf(0.9, 1.12, a["carrure"]), lerpf(0.92, 1.08, a["taille"]), lerpf(0.9, 1.12, a["carrure"]))
 
 
@@ -128,66 +127,39 @@ static func peupler(perso: Node3D, peuple: String, graine: int) -> void:
 	var peau: Color = p["peaux"][g.randi() % 6]
 	var cheveux: Color = p["cheveux"][g.randi() % 6]
 	var iris: Color = YEUX[g.randi() % YEUX.size()]
-	colorer(perso, peau, cheveux, iris, [])
+	colorer(perso, peau, cheveux, iris, false)
 	var couvert := false
 	for m in perso._parties_du_corps():
-		if String(m.name) in ["Medieval_Head", "Witch_Head", "Worker_Head", "Farmer_Head", "King_Head"]:
+		if String(m.name) in ["Medieval_Head", "Witch_Head", "Worker_Head", "Farmer_Head", "King_Head", "Swat_Head"]:
 			couvert = true
 	_traits(perso.squelette, peuple, peau, cheveux, couvert)
-	_regard(perso.squelette, iris, peau)
 
 
-## Rôle d'une matière du modèle : « peau », « cheveux », « sourcils », « yeux » ou "" (tissu).
-static func _role(matiere: String, partie: String, tete: String) -> String:
-	if matiere.begins_with("Skin"):
-		return "peau"
-	if partie != "Head":
-		return ""
-	match matiere:
-		"Eye":
-			return "yeux"
-		"Eyebrows":
-			return "cheveux" if tete == "Worker_Head" else "sourcils"
-		"Hair", "Hair_Blond", "Hair_Black", "Hair_White", "Moustache":
-			return "cheveux"
-		"Hair_Brown":
-			return "sourcils" if tete in ["Casual_Head", "Suit_Head", "Punk_Head"] else "cheveux"
-		"Brown":
-			return "yeux"
-		"Red", "Red_Dark":
-			return "" if tete == "Farmer_Head" else "cheveux"
-		"Pink":
-			return "cheveux"
-		"White":
-			return "cheveux" if tete == "Medieval_Head" else ""
-		"DarkBrown":
-			return "cheveux" if tete == "Worker_Head" else ""
-	return ""
+## Matière → rôle : « peau », « cheveux », « sourcils », « yeux » ; les autres sont des tissus.
+const ROLES := {"Skin": "peau", "Hair": "cheveux", "Hair_Dessous": "cheveux", "Sourcils": "sourcils", "Iris": "yeux"}
 
 
-static func colorer(perso: Node3D, peau: Color, cheveux: Color, yeux: Color, caches: Array) -> void:
+## « tete_nue » : on enlève le chapeau fourni avec la tête et on montre les cheveux qu'il cachait.
+static func colorer(perso: Node3D, peau: Color, cheveux: Color, yeux: Color, tete_nue: bool, couvert := false) -> void:
 	for m in perso._parties_du_corps():
-		var partie: String = perso._partie_de(String(m.name))
+		var chapeau := false
 		for i in m.mesh.get_surface_count():
-			var origine := m.mesh.surface_get_material(i) as StandardMaterial3D
-			if origine == null:
-				continue
-			var nom := origine.resource_name
-			if partie == "Head" and nom in caches:
+			chapeau = chapeau or _nom_matiere(m, i).ends_with("_Chapeau")
+		for i in m.mesh.get_surface_count():
+			var nom := _nom_matiere(m, i)
+			if (nom.ends_with("_Chapeau") and tete_nue) or (nom == "Hair_Dessous" and (couvert or (chapeau and not tete_nue))):
 				m.set_surface_override_material(i, _invisible())
 				continue
-			var role := _role(nom, partie, String(m.name))
+			var role: String = ROLES.get(nom, "")
 			if role == "":
 				continue
-			var c := peau
-			match role:
-				"cheveux": c = cheveux
-				"sourcils": c = cheveux.darkened(0.35)
-				"yeux": c = Color(0.13, 0.08, 0.06)  # Contour des yeux : l'œil lui-même est posé par _regard.
-				"peau":
-					if nom == "Skin_Darker":
-						c = peau.darkened(0.12)
-			m.set_surface_override_material(i, _copie(origine, c, role))
+			var c: Color = {"peau": peau, "cheveux": cheveux, "sourcils": cheveux.lerp(peau, 0.18), "yeux": yeux}[role]
+			m.set_surface_override_material(i, _copie(m.mesh.surface_get_material(i), c, role))
+
+
+static func _nom_matiere(m: MeshInstance3D, i: int) -> String:
+	var matiere := m.mesh.surface_get_material(i)
+	return matiere.resource_name if matiere else ""
 
 
 ## Une seule copie par couleur, partagée par tous les personnages qui la portent.
@@ -225,71 +197,34 @@ static func _teindre_uni(perso: Node3D, partie: String, couleur: Color) -> void:
 			m.set_surface_override_material(i, _copie(origine, c, ""))
 
 
-# --- Coupes construites en code --------------------------------------------------
-
-## Mèche souple : points du chemin et rayon à chaque point, un peu aplatie.
-static func _meche(sq: Skeleton3D, matiere: Material, points: Array, rayons: Array, os := "Head") -> void:
-	for k in points.size() - 1:
-		var a: Vector3 = points[k]
-		var b: Vector3 = points[k + 1]
-		var q := Quaternion(Vector3.UP, (a - b).normalized())
-		_forme(sq, os, Habillage._cylindre(rayons[k], rayons[k + 1], a.distance_to(b) + 0.002, 10), matiere, (a + b) / 2.0, q.get_euler() * 180.0 / PI)
-		_forme(sq, os, Habillage._sphere(rayons[k + 1]), matiere, b)
-
-
-## Tresse : brins qui se croisent de a vers b, un lien et une petite houppe au bout.
-static func _natte(sq: Skeleton3D, matiere: Material, lien: Material, a: Vector3, b: Vector3, r: float, bosse := Vector3.ZERO) -> void:
-	var n := maxi(4, roundi(a.distance_to(b) / (r * 1.05)))
-	var cote := (b - a).cross(Vector3(0, 0, 1)).normalized()
-	for k in n:
-		var t := float(k) / (n - 1)
-		var c := a.lerp(b, t) + bosse * sin(t * PI)
-		var s := 1.0 if k % 2 == 0 else -1.0
-		var e := r * lerpf(1.0, 0.62, t)
-		_forme(sq, "Head", Habillage._sphere(1.0), matiere, c + cote * s * e * 0.38, Vector3(0, 0, s * 34.0), Vector3(e * 0.82, e * 1.15, e * 0.8))
-	_forme(sq, "Head", Habillage._cylindre(r * 0.5, r * 0.5, r * 0.6, 10), lien, b)
-	_forme(sq, "Head", Habillage._sphere(1.0), matiere, b + Vector3(0, -r * 1.1, 0), Vector3.ZERO, Vector3(r * 0.55, r * 1.3, r * 0.5))
-
-
-static func _coiffure(sq: Skeleton3D, coupe: String, cheveux: Color) -> void:
-	if coupe == "":
-		return
-	var m := _mat(Color(pow(cheveux.r, 1.12) * 0.86, pow(cheveux.g, 1.12) * 0.83, pow(cheveux.b, 1.12) * 0.79), 0.75)
-	var lien := _mat(Color(0.55, 0.12, 0.1))
-	match coupe:
-		"catogan":
-			_forme(sq, "Head", Habillage._cylindre(0.024, 0.024, 0.022, 12), lien, Vector3(0, 0.055, -0.118), Vector3(70, 0, 0))
-			_meche(sq, m, [Vector3(0, 0.07, -0.095), Vector3(0, 0.05, -0.13), Vector3(0, 0.0, -0.15), Vector3(0, -0.07, -0.15), Vector3(0, -0.12, -0.14)], [0.03, 0.022, 0.03, 0.022, 0.006])
-		"queue":
-			_forme(sq, "Head", Habillage._cylindre(0.026, 0.026, 0.024, 12), lien, Vector3(0, 0.185, -0.125), Vector3(60, 0, 0))
-			_meche(sq, m, [Vector3(0, 0.17, -0.09), Vector3(0, 0.19, -0.135), Vector3(0, 0.17, -0.185), Vector3(0, 0.09, -0.21), Vector3(0, -0.02, -0.2), Vector3(0, -0.12, -0.185), Vector3(0, -0.19, -0.18)],
-				[0.04, 0.026, 0.04, 0.045, 0.04, 0.027, 0.006])
-		"tresse":
-			_natte(sq, m, lien, Vector3(0, 0.05, -0.115), Vector3(0, -0.34, -0.17), 0.034, Vector3(0, 0, -0.03))
-		"couettes":
-			for s in [-1.0, 1.0]:
-				_forme(sq, "Head", Habillage._cylindre(0.02, 0.02, 0.018, 10), lien, Vector3(s * 0.092, 0.06, -0.05), Vector3(0, 0, s * 25.0))
-				_natte(sq, m, lien, Vector3(s * 0.1, 0.045, -0.04), Vector3(s * 0.085, -0.23, 0.165), 0.025, Vector3(s * 0.025, 0, 0.055))
-		"cascade":
-			for k in 11:
-				var a := deg_to_rad(-100.0 + 20.0 * k)
-				var d := Vector3(sin(a), 0, -cos(a))
-				var bas := -0.2 - 0.05 * cos(a) - 0.02 * (k % 2)
-				_meche(sq, m, [d * 0.085 + Vector3(0, 0.15, 0), d * 0.112 + Vector3(0, 0.06, 0), d * 0.12 + Vector3(0, -0.04, -0.01), d * 0.145 + Vector3(0, (bas - 0.04) * 0.6, -0.03), d * 0.135 + Vector3(0, bas, -0.04)],
-					[0.025, 0.033, 0.032, 0.03, 0.006])
-		"nattes":
-			for k in 7:
-				var a := deg_to_rad(-105.0 + 35.0 * k)
-				var d := Vector3(sin(a), 0, -cos(a))
-				_natte(sq, m, _mat(Color(0.95, 0.72, 0.25), 0.3), d * 0.1 + Vector3(0, 0.1, 0), d * 0.135 + Vector3(0, -0.1 - 0.02 * (k % 2), -0.01), 0.018, d * 0.012)
-		"barbe_tressee":
-			for s in [-1.0, 1.0]:
-				_natte(sq, m, _mat(Color(0.95, 0.72, 0.25), 0.3), Vector3(s * 0.022, -0.045, 0.1), Vector3(s * 0.034, -0.18, 0.13), 0.019)
-
-
 # --- Signes des peuples ----------------------------------------------------------
 # Positions relatives à l'os « Head » : yeux à y = 0,10, dessus du crâne à 0,24, +Z = devant,
 # tempes à x = ±0,095.
+
+static var _grains := {}
+
+
+static func _grain(relief: bool) -> NoiseTexture2D:
+	if not _grains.has(relief):
+		var bruit := FastNoiseLite.new()
+		bruit.seed = 7
+		bruit.frequency = 0.035
+		bruit.fractal_octaves = 5
+		var g := NoiseTexture2D.new()
+		g.width = 256
+		g.height = 256
+		g.seamless = true
+		g.generate_mipmaps = true
+		g.as_normal_map = relief
+		g.bump_strength = 6.0
+		if not relief:
+			g.color_ramp = Gradient.new()
+			g.color_ramp.set_color(0, Color(0.62, 0.6, 0.58))
+			g.color_ramp.set_color(1, Color.WHITE)
+		g.noise = bruit
+		_grains[relief] = g
+	return _grains[relief]
+
 
 static func _mat(c: Color, rugosite := 0.7, lueur := 0.0) -> StandardMaterial3D:
 	var cle := "%s/%s/%s" % [c.to_html(), rugosite, lueur]
@@ -299,6 +234,14 @@ static func _mat(c: Color, rugosite := 0.7, lueur := 0.0) -> StandardMaterial3D:
 		m.roughness = rugosite
 		m.rim_enabled = true
 		m.rim = 0.08
+		if c.a >= 1.0:
+			# Un grain fin (corne, écorce, corail…) : rien de vivant n'est parfaitement lisse.
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3.ONE * 9.0
+			m.normal_enabled = true
+			m.normal_scale = 0.7
+			m.normal_texture = _grain(true)
+			m.albedo_texture = _grain(false)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED if c.a < 1.0 else BaseMaterial3D.CULL_BACK
 		if c.a < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -356,7 +299,8 @@ static func _traits_lanternois(sq: Skeleton3D, peau: Color) -> void:
 			_forme(sq, "Head", Habillage._sphere(1.0), voile, base + dir * l * 0.52, Vector3(0, s * 36.0, s * angle), Vector3(l * 0.5, 0.03, 0.004))
 		# Taches qui luisent sur les pommettes et le long du front.
 		for k in 3:
-			_forme(sq, "Head", Habillage._sphere(1.0), lueur, Vector3(s * (0.058 + 0.013 * k), 0.066 + 0.006 * k, 0.113 - 0.017 * k), Vector3.ZERO, Vector3.ONE * (0.0062 - 0.001 * k))
+			var c := Vector2(s * (0.046 + 0.0095 * k), 0.066 + 0.007 * k)
+			_trait(sq, _encre(Color(0.55, 1.0, 0.85), 0.4, 1.6), [c - Vector2(0.0038 - 0.0007 * k, 0), c + Vector2(0.0038 - 0.0007 * k, 0)], 0.0042 - 0.0007 * k)
 		for k in 4:
 			Habillage._sur_os(sq, "LowerArm" + (".L" if s > 0 else ".R"), Habillage._sphere(0.007), lueur, Vector3(0.0, 0.04 + 0.05 * k, 0.04 - 0.002 * k))
 
@@ -372,8 +316,9 @@ static func _traits_cendreux(sq: Skeleton3D) -> void:
 		_tige(sq, "Head", basalte, corne, 0.026, 0.003, 9)
 		_forme(sq, "Head", Habillage._anneau(0.021, 0.029), braise, corne[0] + Vector3(s * 0.004, 0.012, -0.003), Vector3(-15, 0, s * -25.0))
 		# Fissures de braise sous les yeux et sur les avant-bras.
-		_forme(sq, "Head", Habillage._boite(Vector3(0.004, 0.034, 0.004)), braise, Vector3(s * 0.066, 0.058, 0.107), Vector3(0, s * 35.0, s * 18.0))
-		_forme(sq, "Head", Habillage._boite(Vector3(0.0035, 0.02, 0.004)), braise, Vector3(s * 0.075, 0.045, 0.099), Vector3(0, s * 40.0, s * -30.0))
+		var feu := _encre(Color(1.0, 0.36, 0.06), 0.5, 2.2)
+		_trait(sq, feu, [Vector2(s * 0.044, 0.080), Vector2(s * 0.049, 0.068), Vector2(s * 0.047, 0.058), Vector2(s * 0.054, 0.042)], 0.0016)
+		_trait(sq, feu, [Vector2(s * 0.049, 0.066), Vector2(s * 0.058, 0.060), Vector2(s * 0.062, 0.050)], 0.0012)
 		for k in 3:
 			Habillage._sur_os(sq, "LowerArm" + (".L" if s > 0 else ".R"), Habillage._boite(Vector3(0.008, 0.05, 0.006)), braise, Vector3(0.008 * (k % 2), 0.05 + 0.055 * k, 0.041 - 0.002 * k))
 
@@ -481,71 +426,136 @@ static func _traits_aigrettes(sq: Skeleton3D, cheveux: Color, couvert: bool) -> 
 			_plume(sq, bras, Vector3(s * (0.012 + 0.018 * k), 0.045 - 0.014 * k, -0.02), Vector3(s * (0.4 + 0.15 * k), 0.12 - 0.3 * k, -0.6), 0.12, 0.024, vive if k % 2 else cheveux)
 
 
-## Pupille et point de lumière : les yeux des modèles sont d'une seule couleur.
-static func _regard(sq: Skeleton3D, iris := Color(0.3, 0.2, 0.12), peau := Color(0.85, 0.62, 0.48)) -> void:
-	# Positions relevées sur les modèles (toutes les têtes ont le même visage), dans les axes du maillage.
-	var pose := _pose_du_visage(sq)
-	var poser := func(m: Material, ou: Vector3, tourne: Vector3, taille: Vector3) -> void:
-		var b := Basis.from_euler(tourne * PI / 180.0) * Basis.from_scale(taille)
-		Habillage._poser(sq, "Head", Habillage._sphere(1.0), m, pose * Transform3D(b, ou))
-	# Le visage des femmes est six millimètres plus bas.
-	var femme := false
-	for m in sq.find_children("*_Head", "MeshInstance3D", true, false):
-		femme = femme or m.mesh.resource_path.contains("femmes")
-	var bas := -0.0055 if femme else 0.0
-	for s in [-1.0, 1.0]:
-		# L'œil du modèle (une boule sombre) sert de contour ; le blanc, l'iris et la pupille sont posés devant.
-		var oeil := Vector3(s * 0.0447, 1.6965 + bas, 0.1455 if not femme else 0.1475)
-		poser.call(_mat(Color(0.78, 0.75, 0.72), 0.25), oeil + Vector3(0, -0.0006, 0.0082), Vector3.ZERO, Vector3(0.0131, 0.008, 0.0085))
-		var centre := oeil + Vector3(-s * 0.001, 0.0, 0.016)
-		poser.call(_mat(iris.darkened(0.25), 0.12), centre, Vector3.ZERO, Vector3(0.0074, 0.0079, 0.0019))
-		poser.call(_mat(Color(0.02, 0.015, 0.02), 0.05), centre + Vector3(0, 0, 0.0009), Vector3.ZERO, Vector3(0.0036, 0.004, 0.0015))
-		poser.call(_mat(Color(1, 1, 1), 0.3, 0.5), centre + Vector3(0.0022, 0.0032, 0.002), Vector3.ZERO, Vector3.ONE * 0.0011)
-	# Bouche : deux lèvres qui suivent l'arrondi du visage, un trait d'ombre entre elles.
-	var levre := peau.darkened(0.14).lerp(Color(0.55, 0.16, 0.15), 0.34 if femme else 0.22)
-	var bouche := Vector3(0, 1.611 + bas, 0.1485)
-	poser.call(_mat(levre.darkened(0.12), 0.6), bouche + Vector3(0, 0.0032, 0), Vector3.ZERO, Vector3(0.0225, 0.0036, 0.0088))
-	poser.call(_mat(levre, 0.55), bouche + Vector3(0, -0.0042, -0.0003), Vector3.ZERO, Vector3(0.0195, 0.0046, 0.009))
-	poser.call(_mat(levre.darkened(0.6), 0.8), bouche, Vector3.ZERO, Vector3(0.0225, 0.0011, 0.0091))
+## Marque dessinée à même la peau du visage : un trait qui suit le relief et se fond sur ses bords.
+## points : (x, y) par rapport à l'os de la tête, vus de face ; large : demi-largeur au milieu.
+static func _trait(sq: Skeleton3D, matiere: StandardMaterial3D, points: Array, large: float, saillie := 0.0006) -> void:
+	var peau: TriangleMesh = null
+	for m in sq.get_children():
+		if m is MeshInstance3D and String(m.name).ends_with("_Head"):
+			peau = Habillage.forme_de(m, "Skin")
+	if peau == null:
+		return
+	var o := Habillage.liaison(sq, "Head").origin
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pas := 6 * (points.size() - 1)
+	for i in pas + 1:
+		var k := mini(i / 6, points.size() - 2)
+		var a: Vector2 = points[k]
+		var b: Vector2 = points[k + 1]
+		var p := a.lerp(b, i / 6.0 - k)
+		var cote := (b - a).normalized().orthogonal() * large * (0.25 + 0.75 * sqrt(sin(PI * (i + 0.3) / (pas + 0.6))))
+		for j in 5:
+			var q := p + cote * (j - 2) / 2.0
+			var r := Habillage.toucher(peau, o + Vector3(q.x, q.y, 0.3), Vector3.FORWARD)
+			var bord := absi(j - 2) == 2 or i == 0 or i == pas
+			st.set_color(Color(1, 1, 1, 0.0 if bord else 1.0))
+			var n: Vector3 = r.get("normal", Vector3.BACK)
+			st.set_normal(n if n.z > 0.0 else -n)
+			st.add_vertex(r.get("position", o + Vector3(q.x, q.y, 0.08)) + (n if n.z > 0.0 else -n) * saillie)
+	for i in pas:
+		for j in 4:
+			for c in [0, 1, 5, 1, 6, 5]:
+				st.add_index(i * 5 + j + c)
+	Habillage._poser(sq, "Head", st.commit(), matiere, Transform3D.IDENTITY, true)
 
 
-## Passage du maillage de la tête au squelette au repos (les deux sont un peu décalés).
-static func _pose_du_visage(sq: Skeleton3D) -> Transform3D:
-	var os := sq.find_bone("Head")
-	for m in sq.find_children("*_Head", "MeshInstance3D", true, false):
-		if m.skin == null:
-			continue
-		for k in m.skin.get_bind_count():
-			if m.skin.get_bind_bone(k) == os or m.skin.get_bind_name(k) == "Head":
-				return sq.get_bone_global_rest(os) * m.skin.get_bind_pose(k)
-	return Transform3D()
+## Matière d'une marque sur la peau (transparente vers ses bords).
+static func _encre(c: Color, rugosite := 0.6, lueur := 0.0) -> StandardMaterial3D:
+	var cle := "encre%s/%s/%s" % [c.to_html(), rugosite, lueur]
+	if not _matieres.has(cle):
+		var m: StandardMaterial3D = _mat(c, rugosite, lueur).duplicate()
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.rim_enabled = false
+		_matieres[cle] = m
+	return _matieres[cle]
+
+
+## Cache-œil : une coque de cuir posée sur l'orbite, et son lien autour de la tête.
+static func _cache_oeil(sq: Skeleton3D) -> void:
+	var peau: TriangleMesh = null
+	for m in sq.get_children():
+		if m is MeshInstance3D and String(m.name).ends_with("_Head"):
+			peau = Habillage.forme_de(m, "Skin")
+	if peau == null:
+		return
+	var o := Habillage.liaison(sq, "Head").origin
+	var cuir := _mat(Color(0.07, 0.05, 0.04), 0.55)
+	var centre := Vector2(0.033, 0.098)
+	var tour := []
+	for i in 28:
+		var a := TAU * i / 28.0
+		var q := centre + Vector2(cos(a) * 0.026, sin(a) * (0.021 if sin(a) > 0.0 else 0.025))
+		var p: Vector3 = Habillage.toucher(peau, o + Vector3(q.x, q.y, 0.3), Vector3.FORWARD).get("position", o + Vector3(q.x, q.y, 0.075))
+		tour.append(p + Vector3(0.0004, 0, 0.0016))
+	var milieu := Vector3.ZERO
+	for p in tour:
+		milieu += p / 28.0
+	milieu.z += 0.009
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 7:
+		for i in 29:
+			var r := j / 6.0
+			var p: Vector3 = milieu.lerp(tour[i % 28], r)
+			p.z = lerpf(milieu.z, tour[i % 28].z, r * r * r)
+			st.add_vertex(p)
+	for j in 6:
+		for i in 28:
+			for c in [0, 1, 29, 1, 30, 29]:
+				st.add_index(j * 29 + i + c)
+	st.generate_normals()
+	var double: StandardMaterial3D = cuir.duplicate()
+	double.cull_mode = BaseMaterial3D.CULL_DISABLED
+	Habillage._poser(sq, "Head", st.commit(), double, Transform3D.IDENTITY, true)
+	tour.append(tour[0])
+	Habillage._poser(sq, "Head", Habillage._tube(tour, 0.0013), cuir, Transform3D.IDENTITY, true)
+	# Le lien : un cercle penché, du front (à droite) à la nuque, en passant sous l'oreille gauche.
+	for bout in [1.0, -1.0]:
+		var lien := []
+		for i in 25:
+			var a := lerpf(0.42, PI, i / 24.0) if bout > 0.0 else lerpf(0.30, -PI, i / 24.0)
+			var h := 0.105 + (0.022 if bout < 0.0 else -0.004) * minf(1.0, i / 6.0) - 0.0 * i
+			if bout < 0.0:
+				h += 0.022 * sin(clampf(i / 24.0, 0, 1) * PI)
+			var dir := Vector3(sin(a), 0, cos(a))
+			var axe := o + Vector3(0, h, -0.005)
+			var r := Habillage.toucher(peau, axe + dir * 0.3, -dir)
+			lien.append(r.get("position", axe + dir * 0.09) + dir * 0.0022)
+		Habillage._poser(sq, "Head", Habillage._tube(lien, 0.0019), cuir, Transform3D.IDENTITY, true)
 
 
 ## Signe particulier (voir MARQUES).
 static func _marque(sq: Skeleton3D, n: int) -> void:
 	match n:
 		1:
-			var rose := _mat(Color(0.72, 0.36, 0.33), 0.5)
-			_forme(sq, "Head", Habillage._boite(Vector3(0.0045, 0.075, 0.004)), rose, Vector3(-0.048, 0.088, 0.118), Vector3(-4, -24, 12))
-			for k in 2:
-				_forme(sq, "Head", Habillage._boite(Vector3(0.016, 0.003, 0.004)), rose, Vector3(-0.049 + 0.004 * k, 0.064 + 0.012 * k, 0.118), Vector3(-4, -24, 12))
+			var rose := _encre(Color(0.70, 0.40, 0.35, 0.85), 0.35)
+			_trait(sq, rose, [Vector2(-0.040, 0.142), Vector2(-0.043, 0.122), Vector2(-0.0425, 0.105), Vector2(-0.047, 0.078), Vector2(-0.053, 0.052)], 0.0026, 0.0009)
+			for k in 3:
+				var c := Vector2(-0.046 - 0.0028 * k, 0.082 - 0.011 * k)
+				_trait(sq, rose, [c + Vector2(-0.006, 0.0015), c + Vector2(0.006, -0.0005)], 0.0011)
 		2:
-			var cuir := _mat(Color(0.07, 0.06, 0.06), 0.6)
-			_forme(sq, "Head", Habillage._sphere(1.0), cuir, Vector3(0.037, 0.1, 0.114), Vector3(0, 18, 0), Vector3(0.027, 0.024, 0.012))
-			_forme(sq, "Head", Habillage._anneau(0.97, 1.03), cuir, Vector3(0, 0.125, 0.012), Vector3(-4, 0, 17), Vector3(0.105, 0.1, 0.112))
+			_cache_oeil(sq)
 		3:
-			var ocre := _mat(Color(0.85, 0.86, 0.82), 0.8)
+			var ocre := _encre(Color(0.86, 0.85, 0.78, 0.8), 0.85)
 			for s in [-1.0, 1.0]:
 				for k in 2:
-					_forme(sq, "Head", Habillage._boite(Vector3(0.036, 0.0065, 0.003)), ocre, Vector3(s * 0.057, 0.066 - 0.014 * k, 0.1115 - 0.002 * k), Vector3(0, s * 34.0, s * 12.0))
-			_forme(sq, "Head", Habillage._boite(Vector3(0.006, 0.016, 0.003)), ocre, Vector3(0, -0.006, 0.116), Vector3(8, 0, 0))
+					_trait(sq, ocre, [Vector2(s * 0.029, 0.071 - 0.013 * k), Vector2(s * 0.045, 0.069 - 0.012 * k), Vector2(s * 0.061, 0.075 - 0.011 * k)], 0.0042)
+			_trait(sq, ocre, [Vector2(0, 0.012), Vector2(0, -0.012)], 0.0035)
 		4:
-			var brun := _mat(Color(0.42, 0.22, 0.14), 0.7)
-			for s in [-1.0, 1.0]:
-				for k in 6:
-					_forme(sq, "Head", Habillage._sphere(1.0), brun, Vector3(s * (0.034 + 0.0085 * k), 0.066 + 0.008 * ((k * 2) % 3), 0.1235 - 0.0045 * k), Vector3.ZERO, Vector3.ONE * 0.0027)
+			var brun := _encre(Color(0.36, 0.18, 0.10, 0.62), 0.6)
+			var g := RandomNumberGenerator.new()
+			g.seed = 4
+			for i in 34:
+				var c := Vector2(g.randfn(0.0, 0.028), g.randfn(0.070, 0.009))
+				if absf(c.x) < 0.06:
+					var t := g.randf_range(0.0009, 0.0018)
+					_trait(sq, brun, [c - Vector2(t, 0), c + Vector2(t, 0)], t)
 		5:
 			var dore := _mat(Color(1.0, 0.78, 0.25), 0.25)
 			dore.metallic = 0.9
+			var o := Habillage.liaison(sq, "Head").origin
 			for s in [-1.0, 1.0]:
-				_forme(sq, "Head", Habillage._anneau(0.011, 0.0155), dore, Vector3(s * 0.106, 0.04, 0.018), Vector3(0, 0, 90))
+				Habillage._poser(sq, "Head", Habillage._anneau(0.0085, 0.0108), dore, Transform3D(Basis.from_euler(Vector3(0, 0, PI / 2.0)), o + Habillage.LOBE * Vector3(s, 1, 1) + Vector3(0, -0.008, 0)), true)

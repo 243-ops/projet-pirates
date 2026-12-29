@@ -19,7 +19,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 ## État actuel (ce qui marche)
 
 - Île (plage, colline praticable, palmiers, ponton), océan à vagues (shader).
-- Joueur : personnage Quaternius modulaire (`hommes-modulaires/Adventurer.gltf`) : `personnage_modele.gd` traduit
+- Joueur : personnage réaliste (`assets/corps/<sexe>/<Tenue>.glb`, voir « Personnages réalistes ») : `personnage_modele.gd` traduit
   les animations KayKit (`ALIAS`), `porter(partie, scene)` change Body/Legs/Feet/Head, `tenir()` met une arme en main ;
   `scripts/habillage.gd` rend visible chaque objet équipé (parties Quaternius par niveau pour torse/jambes/pieds,
   chapeaux, gants, capes, bijoux, bâton/gourdin faits en code, armes du pack pirate ; couleurs par niveau sauf objet teint). Chapeau de pirate, ZQSD/caméra souris, course, saut,
@@ -237,6 +237,15 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   agent Sidonie Clédor, meubles `scripts/meubles.gd` chez Balthazar Copeau. Drapeaux `logis_<id>`, `meuble_<id>`, `place_<emplacement>`.
 - Rendu : tonemap AgX (main.tscn), étalonnage selon l'heure (`cycle_jour.gd`). Maisons du kit : `scenes/world/batisse.gdshader` remplace les textures
   dessinées par des matières scannées Poly Haven (`batisseur.gd` `VRAIES` : enduit, pierre, tuiles, bois ; usure et humidité). Bois du Pirate Kit : `matieres.gd` `planches()`.
+
+- Personnages réalistes : tout ce qui se voit est fabriqué par `outils/personnages/` (Blender 5.2, dossier de travail dans `$TRAVAIL`) :
+  `1_corps.py` (corps de Blender Studio, CC0, posé sur le squelette Quaternius), `2_peau.py` (textures), `3_coiffures.py` (cheveux mèche
+  par mèche), `4_tenues.py` + `couture.py` (habits), `5_exporter.py -- <hommes|femmes> [noms]` → `assets/corps/<sexe>/<Tenue>.glb`
+  (nœuds `<Tenue>_Body/_Legs/_Feet/_Head`) et `Accessoires.glb` (`Chapeau_1..6`, `Gants_1..5`, `Echarpe` : `Habillage.accessoire()`).
+  `6_animations.gd` → `animations_<sexe>.res`. La matière d'un tissu vient du préfixe du nom (`Lin_`, `Laine_`, `Cuir_`, `Velours_`…, `matieres.gd`).
+  Les maillages sont dessinés bras écartés : pour coudre au millimètre, `Habillage._poser(…, true)` + `liaison()` + `_dessus()` (rayon sur le corps).
+  Rayons : toujours `Habillage.toucher()` (les triangles sont trop petits pour `TriangleMesh.intersect_ray` en mètres).
+- Pièces de costume en code : `scripts/parures.gd` (tiges, pointes, fourrure, cristaux, épaulières, rubans, rose, profils tournés), utilisées par `costumes_chefs.gd`.
 
 ## Enchaînement des quêtes
 

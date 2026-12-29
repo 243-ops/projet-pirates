@@ -23,6 +23,9 @@ static var _feuilles := {}
 
 
 static func personnage(racine: Node) -> void:
+	if racine.scene_file_path.begins_with(CORPS):
+		_corps(racine, racine.scene_file_path.trim_prefix(CORPS).get_slice("/", 0))
+		return
 	for m in racine.find_children("*", "MeshInstance3D", true, false):
 		if m.mesh == null:
 			continue
@@ -48,6 +51,106 @@ static func personnage(racine: Node) -> void:
 				continue
 			_vues[matiere] = etoffe
 			_habiller(matiere, String(m.name) if lisse else "", etoffe)
+
+
+# --- Personnages réalistes (assets/corps, fabriqués par outils/personnages) ---------
+
+const CORPS := "res://assets/corps/"
+## Début du nom de la matière → étoffe, relief, rugosité ; la couleur vient du modèle.
+const SORTES := {
+	"Lin": ["lin", 0.75, 0.93], "Toile": ["lin", 1.0, 0.9], "Laine": ["laine", 0.7, 0.96], "Velours": ["laine", 0.4, 0.82],
+	"Paille": ["lin", 1.4, 0.85], "Cuir": ["cuir", 0.9, 0.55], "Corde": ["laine", 1.2, 0.95],
+}
+static var _neuves := {}
+
+
+## Donne aux maillages d'un personnage les matières partagées du jeu.
+static func _corps(racine: Node, sexe: String) -> void:
+	for m: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
+		var zone := "tete" if String(m.name).ends_with("Head") else "corps"
+		for i in m.mesh.get_surface_count():
+			var origine := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if origine == null or origine.has_meta("corps"):
+				continue
+			var nom := origine.resource_name
+			var cle := "%s/%s/%s" % [sexe, zone, nom] if nom == "Skin" else nom
+			if not _neuves.has(cle):
+				_neuves[cle] = _matiere_du_corps(nom, origine.albedo_color, sexe, zone)
+			m.mesh.surface_set_material(i, _neuves[cle])
+
+
+static func _image(nom: String) -> Texture2D:
+	return load(CORPS + "textures/" + nom)
+
+
+static func _matiere_du_corps(nom: String, couleur: Color, sexe: String, zone: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.resource_name = nom
+	m.set_meta("corps", true)
+	m.albedo_color = couleur
+	m.vertex_color_use_as_albedo = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	match nom:
+		"Skin":
+			m.albedo_texture = _image("%s_%s_teinte.webp" % [zone, sexe])
+			m.normal_enabled = true
+			m.normal_texture = _image("%s_%s_relief.webp" % [zone, sexe])
+			m.normal_scale = 1.5
+			var orm := _image("%s_%s_orm.webp" % [zone, sexe])
+			m.ao_enabled = true
+			m.ao_texture = orm
+			m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+			m.ao_light_affect = 0.35
+			m.roughness_texture = orm
+			m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+			m.roughness = 1.0
+			m.metallic_specular = 0.42
+			# Pores : un relief très fin répété, mélangé au relief de la peau par la transparence de « demi_grain ».
+			m.detail_enabled = true
+			m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+			m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+			m.detail_albedo = _image("demi_grain.png")
+			m.detail_normal = _image("pores_relief.webp")
+			m.uv2_scale = Vector3.ONE * (9.0 if zone == "tete" else 14.0)
+			m.subsurf_scatter_enabled = true
+			m.subsurf_scatter_strength = 0.22
+			m.subsurf_scatter_skin_mode = true
+		"Eye", "Iris":
+			m.albedo_texture = _image("oeil_blanc.webp" if nom == "Eye" else "oeil_iris.webp")
+			m.vertex_color_use_as_albedo = false
+			m.roughness = 0.12
+			m.metallic_specular = 0.6
+			m.clearcoat_enabled = true
+			m.clearcoat_roughness = 0.03
+		"Hair", "Hair_Dessous", "Sourcils":
+			m.albedo_texture = _image("meches.png")
+			m.normal_enabled = true
+			m.normal_texture = _image("meches_relief.png")
+			m.normal_scale = 0.8
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.roughness = 0.55 if nom != "Sourcils" else 0.9
+			m.anisotropy_enabled = nom != "Sourcils"
+			m.anisotropy = 0.5
+			m.metallic_specular = 0.22 if nom != "Sourcils" else 0.05
+		"Cils":
+			m.roughness = 0.6
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"Gold", "Gold_Chapeau", "Metal", "Metal_Dark":
+			m.metallic = 0.9
+			m.roughness = 0.34
+		_:
+			var sorte: Array = SORTES.get(nom.get_slice("_", 0), SORTES["Lin"])
+			_tisser(m, sorte[0])
+			m.normal_scale = sorte[1]
+			m.roughness = sorte[2]
+			m.detail_enabled = false
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if nom.begins_with("Velours"):
+				m.rim_enabled = true
+				m.rim = 0.7
+				m.rim_tint = 0.9
+	return m
 
 
 ## Tissu d'une pièce d'après le nom de sa matière et la partie du corps.

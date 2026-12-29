@@ -161,7 +161,7 @@ class Atelier:
             r = np.where(np.isnan(r), np.nanmean(r), r); q = np.stack([np.cos(a), np.sin(a)], 1) * r[:, None]
             # Tendu : la sangle passe par-dessus les creux.
             for i in range(96): r[i] = max(r[i], (q @ [np.cos(a[i]), np.sin(a[i])]).max() * .985)
-            L.append(flouligne(o + D * r[:, None], True, 5) + D * .003)
+            l_ = ((flouligne(o + D * r[:, None], True, 5) - o) * D).sum(1); L.append(o + D * (np.maximum(l_, r) + .003)[:, None])
         A_, M_, B_ = L; W = self.C.poids(M_, 8, np.stack([np.arange(96), np.roll(np.arange(96), -1)], 1)); M_ = np.maximum(((M_ - centre) * D).sum(1), (((A_ + B_) / 2 - centre) * D).sum(1))[:, None] * D + centre
         x = lambda s: M_ * (1 - abs(s)) + (A_ if s < 0 else B_) * abs(s)
         k = len(pc.s); anneau(pc, matiere, [A_ - D * .006, A_ + D * .002, x(-.9) + D * .004, M_ + D * .0046, x(.9) + D * .004, B_ + D * .002, B_ - D * .006], True, W, np.array([.5, .8, 1, 1, 1, .8, .5])); s = pc.s[k]
@@ -243,7 +243,7 @@ class Atelier:
         C = self.C; z = self.z; o = ouvert if callable(ouvert) else (lambda z: np.full_like(z, ouvert)); c = self.tronc(.965, manche, col, epaule=epaule)
         dv = (self.y < -.03) & (self.b < .4) & (z < 1.6); c = np.where(dv, np.minimum(c, self.x - o(z)), c)
         if haut: c = np.minimum(c, haut(self.y) - z)
-        self.champ = np.where(z < 1.1, GRAND, c)
+        self.champ = np.where(z < 1.03, GRAND, c)
         s = lambda r: sol + inter(r[:, 2], (.9, .012), (self.taille, .008 - serre), (1.2, .010), (1.5, .006)) + (0 if manche is None else np.where(r[:, 2] > 1.2, .012 * rampe(np.abs(r[:, 0]), .2, .5), 0))
         def pince(r): a = np.abs(r[:, 0]); q = rampe(r[:, 2], 1.40, 1.46); return np.maximum(q, 0 if manche is None else np.where(r[:, 2] > 1.2, rampe(a, manche - .05, manche - .02), 0))
         sous = [(s_['p'], s_['f'], BVHTree.FromPolygons(s_['p'].tolist(), nets(s_['f'])), s_['W']) for s_ in pc.tissus()] + self.dessous()
@@ -283,7 +283,7 @@ class Atelier:
             b = pc.surface()[2]
             for g in (1, -1):
                 x = self.C.co[(self.z < .08) & (self.C.co[:, 0] * g > 0)]; x = x[abs(x[:, 1] + .10) < .02][:, 0].mean(); h = b.ray_cast((x, -.105, .5), (0, 0, -1))
-                if h[0] is not None: cadre(pc, boucle, np.array(h[0]) + np.array(h[1]) * .002, np.array(h[1]), (0, .3, 1), .042, .032, .006, .004)
+                if h[0] is not None: cadre(pc, boucle, np.array(h[0]) + np.array(h[1]) * .0005, np.array(h[1]), (0, .3, 1), .034, .028, .005, .0035)
     def sangle(self, pc, z, matiere="Cuir_Noir", boucle="Metal", h=.02):
         """Sangle bouclée autour de chaque botte."""
         P, F, b = pc.surface()
@@ -291,7 +291,7 @@ class Atelier:
             q = P[(abs(P[:, 2] - z) < .012) & (P[:, 0] * g > 0)]; c = (q.min(0) + q.max(0)) / 2; a = np.linspace(0, 2 * np.pi, 40, endpoint=False); r = []
             for t in a:
                 x = b.ray_cast(c + np.array([np.sin(t), -np.cos(t), 0]) * .2, (-np.sin(t), np.cos(t), 0), .25)
-                if x[0] is not None: r.append(np.array(x[0]))
+                if x[0] is not None and x[0][0] * g > .012: r.append(np.array(x[0]))
             r, n = ruban(pc, matiere, r, h, .003, .001, True, b)
             i = int(np.argmax(r[:, 0] * g)); cadre(pc, boucle, r[i] + n[i] * .0045, n[i], (0, 0, 1), h * 1.1, h * 1.3, .0035, .0025)
     def manchette(self, pc, k, matiere, long=.09, evase=.03, galon=None, h=.014):
@@ -311,20 +311,20 @@ class Atelier:
     def jabot(self, pc, matiere="Lin_Blanc", z=1.47):
         """Cravate de dentelle : trois volants superposés sous le menton."""
         b = pc.surface()[2]; W = self.C.poids(np.array([[0, -.12, 1.4]]))
-        for e, (h, l, larg) in enumerate(((z - .055, .09, .05), (z - .028, .075, .043), (z, .06, .035))):
+        for e, (h, l, larg) in enumerate(((z - .065, .12, .062), (z - .034, .095, .054), (z, .07, .044))):
             t = np.linspace(-1, 1, 41); R = []
             for u in np.linspace(0, 1, 8):
-                x = t * larg * (.35 + .65 * u); zz = h - l * u + .012 * u * np.cos(t * 1.6); y = b.ray_cast((0, -1, h - l * u), (0, 1, 0)); y0 = (y[0].y if y[0] else -.12) - .012 - .006 * e - .010 * u
+                x = t * larg * (.35 + .65 * u); zz = h - l * u + .012 * u * np.cos(t * 1.6); y0 = min([y[0].y for y in (b.ray_cast((g, -1, h - l * u), (0, 1, 0)) for g in (-.05, -.025, 0, .025, .05)) if y[0]], default=-.12) - .012 - .006 * e - .010 * u
                 R.append(np.stack([x, y0 + .010 * u * np.sin(t * 17 + e) + .02 * t ** 2, np.full(41, h - l * u) + .012 * u * np.cos(t * 1.6)], 1))
             anneau(pc, matiere, R, False, np.tile(W, (41, 1)))
             if (pc.s[-1]["n"][20 + 41 * 4] @ np.array([0, -1, 0])) < 0: s = pc.s[-1]; s["f"] = s["f"][:, ::-1]; s["uv"] = s["uv"][:, ::-1]; s["n"] = -s["n"]
     def foulard(self, pc, matiere, sol=.004, pans=True):
         """Foulard noué autour du cou."""
         C = self.C; a = np.linspace(0, 2 * np.pi, 64, endpoint=False); b = pc.surface()[2] if pc.s else C.bvh; R = []
-        for i, (dz, s) in enumerate(((.03, .002), (.028, .012), (.012, .018), (-.008, .022), (-.026, .018), (-.034, .006))):
+        for i, (dz, s) in enumerate(((.03, .002), (.028, .012), (.012, .018), (-.008, .022), (-.026, .020), (-.044, .016), (-.058, .008))):
             q = []
             for t in a:
-                z = self.cou + dz - .035 * np.cos(t); d = np.array([np.sin(t), -np.cos(t), 0]); h = C.bvh.ray_cast(np.array([0, -.03, z]) + d * .3, -d); r = min(np.linalg.norm(np.array(h[0])[:2] - [0, -.03]), .085) if h[0] else .07
+                z = self.cou + dz - .035 * np.cos(t); d = np.array([np.sin(t), -np.cos(t), 0]); h = (b if dz < 0 else C.bvh).ray_cast(np.array([0, -.03, z]) + d * .3, -d); r = min(np.linalg.norm(np.array(h[0])[:2] - [0, -.03]), .085 if dz > -.02 else .105) if h[0] else .07
                 q.append(np.array([0, -.03, z]) + d * (r + s + sol + .003 * np.sin(t * 7 + i * 1.3)))
             R.append(q)
         R = np.array(R); W = C.poids(R[2], 6, np.stack([np.arange(64), np.roll(np.arange(64), -1)], 1)); anneau(pc, matiere, R, True, W, inverse=True)
@@ -361,12 +361,13 @@ class Atelier:
             q, n = ruban(pc, matiere, av + l + ar, large, .003, .001, False, b); cadre(pc, "Gold", q[6] + n[6] * .004, n[6], (0, 0, 1), large * 1.05, large)
     def tablier(self, pc, matiere="Cuir_Fauve", bas=.55, haut=1.33, l=.15):
         """Tablier d'artisan posé sur les vêtements."""
-        b = pc.surface()[2]; Z = np.linspace(haut, bas, 60); t = np.linspace(-1, 1, 31); R = []; gab = BVHTree.FromPolygons(np.concatenate([pc.surface()[0], self.dessous()[0][0]]).tolist(), list(pc.surface()[1]) + [[i + len(pc.surface()[0]) for i in q] for q in nets(self.dessous()[0][1])])
+        P0, F0, b = pc.surface(); Z = np.linspace(haut, bas, 60); t = np.linspace(-1, 1, 31); R = []; D0 = self.dessous()[0]
+        gab = BVHTree.FromPolygons(np.concatenate([P0, D0[0]]).tolist(), list(F0) + [[i + len(P0) for i in q] for q in nets(D0[1])])
         for z in Z:
             w = l * (.72 if z > 1.12 else inter(z, (bas, 1.25), (1.0, 1.12), (1.12, .72))); r = []
             for u in t:
                 o = np.array([0, -.03, z]); d = np.array([np.sin(u * w / .16), -np.cos(u * w / .16), 0]); h = gab.ray_cast(o + d * .6, -d, .6); r.append(np.linalg.norm(np.array(h[0]) - o) if h[0] else .1)
-            R.append(np.array(r) + .008)
+            R.append(np.array(r) + inter(z, (.62, .022), (.90, .008)))
         R = np.array(R); 
         for i in range(1, len(R)): R[i] = np.maximum(R[i], R[i - 1] - .004)
         R = flouligne(R, False, 5); P = [np.stack([np.sin(t * w0 / .16) * r, -.03 - np.cos(t * w0 / .16) * r, np.full(31, z)], 1) for r, z, w0 in zip(R, Z, [l * (.72 if z > 1.12 else inter(z, (bas, 1.25), (1.0, 1.12), (1.12, .72))) for z in Z])]
@@ -402,10 +403,13 @@ def H_Adventurer_Body(A, p):
     p.peau = q
 def H_Adventurer_Legs(A, p): A.pantalon(p, "Toile_Grise", bas=.36, ample=.10, large=.026)
 def H_Adventurer_Feet(A, p): A.botte(p, "Cuir_Fauve", .42, talon=.016, revers=(.085, .028)); A.sangle(p, .14, boucle="Gold")
+def plastron(A, p):
+    A.coudre(p, "Lin_Blanc", np.minimum(A.tronc(1.18, None, .008), np.where(A.y < .0, .12 - A.x, -1)), .005, simule=False, ourlet=False)
 def H_King_Body(A, p):
+    plastron(A, p)
     k = A.veste(p, "Velours_Ivoire", bas=.82, ouvert=lambda z: .003 + .06 * rampe(z, 1.30, 1.48), col=.03, ourlet="Gold", evase=.01, sol=.012); A.boutons(p, A.devant(p, 1.29, .9, 9, .012), "Gold")
     m = A.main - .035; k = A.veste(p, "Velours_Rouge", manche=m, bas=lambda d: .52 - .06 * rampe(d[:, 1], -.5, 1), ouvert=MARGE(.055, .12), ourlet="Gold", evase=lambda t, d: .11 * t * (1 + .25 * np.sin(np.arctan2(d[:, 0], -d[:, 1]) * 7) * t), images=26, ample=.03); A.galon(p, k, "Gold", lambda r: np.abs(r[:, 0]) < .2, .014, .02)
-    q = A.tronc(.9, m, .03); A.dentelle(p, k); A.manchette(p, k, "Velours_Rouge", .13, .035, "Gold", .02); A.col(p, k, "Velours_Noir", .05, .05); A.foulard(p, "Lin_Blanc", pans=False); A.jabot(p, z=1.45); A.echarpe(p, "Cuir_Noir", .06); A.nu(p, q, A.buste())
+    q = A.tronc(.9, m, .03); A.dentelle(p, k); A.manchette(p, k, "Velours_Rouge", .13, .035, "Gold", .02); A.col(p, k, "Velours_Noir", .05, .05); A.foulard(p, "Lin_Blanc", pans=False); A.jabot(p, z=1.45); A.echarpe(p, "Cuir_Noir", .06); A.nu(p, np.where(A.z > A.cou - .06, 0, q), A.buste())
     for g in (1, -1):
         A.poche(p, "Velours_Rouge", g * .13, .90, .10, .10, bouton="Gold")
 def H_King_Legs(A, p): A.pantalon(p, "Velours_Noir", bas=.40, ample=.07, large=.018)
@@ -415,8 +419,9 @@ def H_Punk_Body(A, p):
 def H_Punk_Legs(A, p): A.pantalon(p, "Toile_Noire", bas=.30, ample=.09, large=.028, dechire=3, serre=False)
 def H_Punk_Feet(A, p): A.botte(p, "Cuir_Noir", .27, talon=.014); [A.sangle(p, z) for z in (.14, .20)]
 def H_Suit_Body(A, p):
+    plastron(A, p)
     k = A.veste(p, "Laine_Grise", bas=.86, ouvert=.003, col=.03, sol=.012, evase=.01); A.boutons(p, A.devant(p, 1.36, .92, 7, .012), "Metal"); m = A.main - .02
-    k = A.veste(p, "Laine_Noire", manche=m, bas=.60, ouvert=MARGE(.05, .1), evase=.07, images=24, ourlet="Laine_Noire"); q = A.tronc(.9, m, .03); A.dentelle(p, k, long=.025); A.manchette(p, k, "Laine_Noire", .08, .016); A.col(p, k, "Velours_Noir", .05, .04); A.foulard(p, "Lin_Blanc"); A.nu(p, q, A.buste())
+    k = A.veste(p, "Laine_Noire", manche=m, bas=.60, ouvert=MARGE(.05, .1), evase=.07, images=24, ourlet="Laine_Noire"); q = A.tronc(.9, m, .03); A.dentelle(p, k, long=.025); A.manchette(p, k, "Laine_Noire", .08, .016); A.col(p, k, "Velours_Noir", .05, .04); A.foulard(p, "Lin_Blanc"); A.nu(p, np.where(A.z > A.cou - .06, 0, q), A.buste())
 def H_Suit_Legs(A, p): A.pantalon(p, "Laine_Noire", bas=.10, ample=.05, serre=False)
 def H_Suit_Feet(A, p): A.soulier(p, "Cuir_Noir", "Gold")
 def H_Swat_Body(A, p):
@@ -437,7 +442,7 @@ def F_Casual_Body(A, p): A.chemise(p, "Lin_Ecru", manche=.40, v=.10, vl=.05, col
 def F_Casual_Legs(A, p): A.pantalon(p, "Toile_Brune", bas=.20, ample=.07, serre=False)
 def F_Casual_Feet(A, p): A.soulier(p, "Cuir_Brun")
 def F_Formal_Body(A, p):
-    A.chemise(p, "Lin_Blanc", manche=.40, v=.08, vl=.06, col=.065, images=28); q = p.peau; k = A.veste(p, "Laine_Bleue", bas=.92, ouvert=.004, sol=.006, evase=.012, ourlet="Laine_Marine", haut=lambda y: 1.30 + .02 * rampe(y, 0, -.1), serre=.005); A.lacer(p, "Corde", 1.0, 1.28, .014, 8); p.peau = q
+    A.chemise(p, "Lin_Blanc", manche=.40, v=.08, vl=.06, col=.065, bas=.95, images=28); q = p.peau; k = A.veste(p, "Laine_Bleue", bas=.92, ouvert=.004, sol=.006, evase=.012, ourlet="Laine_Marine", haut=lambda y: 1.30 + .02 * rampe(y, 0, -.1), serre=.005); A.lacer(p, "Corde", 1.0, 1.28, .014, 8); p.peau = q
 def F_Formal_Legs(A, p): A.jupe(p, "Laine_Bleue", bas=.30, evase=.17)
 def F_Formal_Feet(A, p): A.pieds_nus(p)
 def F_Medieval_Body(A, p):
@@ -464,15 +469,46 @@ def F_Witch_Body(A, p):
     m = A.main - .02; k = A.coudre(p, "Laine_Violette", A.tronc(.965, m, .04, .08, .04), lambda r: .010 + .022 * rampe(np.abs(r[:, 0]), .25, m) * (r[:, 2] > 1.2), .08, lambda r: rampe(r[:, 2], 1.45, 1.5), 30, sous=A.dessous(), long=(.965, .24, lambda t, d: .20 * t * (1 + .3 * np.sin(np.arctan2(d[:, 0], -d[:, 1]) * 9) * t)), ecart=lambda r: np.where(r[:, 2] < 1.06, .012, .006), mat_ourlet="Gold")
     A.nu(p, A.tronc(.9, m, .04, .08, .04), A.buste()); A.ceinture(p, A.taille, .06, "Cuir_Noir", "Gold")
 def F_Witch_Legs(A, p): A.pantalon(p, "Toile_Noire", bas=.30, ample=.06)
-def F_Witch_Feet(A, p): A.botte(p, "Cuir_Noir", .30, talon=.022); A.sangle(p, .15, boucle="Gold")
+def F_Witch_Feet(A, p): A.botte(p, "Cuir_Noir", .18, talon=.018); A.sangle(p, .13, boucle="Gold")
 def F_Worker_Body(A, p):
     A.chemise(p, "Lin_Bleu", manche=.42, v=.11, vl=.03, bas=.87, images=28); q = p.peau; A.manchette(p, 0, "Lin_Bleu", .05, .008); A.col(p, 0, "Lin_Bleu", .04); A.veste(p, "Cuir_Brun", bas=.92, ouvert=.02, sol=.007, evase=.012, ourlet="Cuir_Noir", serre=.003); A.ceinture(p, A.taille - .02, .045, "Cuir_Noir", "Metal"); p.peau = q
 def F_Worker_Legs(A, p): A.pantalon(p, "Toile_Brune", bas=.14, ample=.08)
 def F_Worker_Feet(A, p): A.botte(p, "Cuir_Brun", .20, talon=.014); A.sangle(p, .15)
 
+# --- Accessoires que le jeu ajoute par-dessus une tenue -----------------------
+def gant(A, p, n):
+    """1 bandages, 2 gants de cuir, 3 mitaines, 4 gants d'escrime, 5 gantelets dorés : la peau de la main, décalée."""
+    C = A.C; long, bout, m, ep = [(.13, .088, "Lin_Ecru", .0022), (.045, 1, "Cuir_Brun", .0018), (.10, .100, "Cuir_Brun", .0024), (.03, 1, "Cuir_Fauve", .0020), (.03, 1, "Cuir_Noir", .0020)][n - 1]
+    x = A.x + (.006 * np.sin(C.r[:, 2] * 150) if n == 1 else 0); champ = np.where((A.b > .3) & (A.z > 1.2), np.minimum(x - (A.main - long), A.main + bout - x), -1); f, me = tailler(C, champ); r = mele(me, C.r); q = mele(me, C.co); no = mele(me, C.n); no /= np.linalg.norm(no, axis=1, keepdims=True); h = np.full(len(q), ep); u = np.abs(r[:, 0]) - A.main
+    if n == 1:  # bandes enroulées, qui se croisent
+        t = np.arctan2(r[:, 2] - A.epaule, r[:, 1]); s = ((u / .020 + t / (2 * np.pi) + .15 * np.sin(t * 2 + u * 40)) % 1); h = h + .0026 * s ** 2 - .0004
+    else: h = h + .0007 * np.sin(u * 260 + r[:, 2] * 90) * np.exp(-((u + .005) / .02) ** 2)
+    W = mele(me, C.W); W = W / W.sum(1, keepdims=True); p.ajouter(m, q + no * h[:, None], f, uv_corps(C, r, f), W); k = len(p.s) - 1; p.s[k]["r"] = r; p.s[k]["tissu"] = True
+    if n in (2, 3): lisiere(p, k, m, .012)
+    if n == 4: A.manchette(p, k, "Cuir_Fauve", .10, .028, "Cuir_Noir", .012)
+    if n == 5:
+        A.manchette(p, k, "Gold", .13, .024, "Cuir_Noir", .010)
+        for g in (1, -1):  # écailles sur le dos de la main
+            for u0, l in ((.022, .030), (.042, .033), (.062, .034)):
+                R = []
+                for a in np.linspace(-.013, .014, 6):
+                    o = []
+                    for y in np.linspace(-l, l, 11):
+                        i = np.nonzero((r[:, 0] * g > 0) & (no[:, 0] * 0 + mele(me, C.P.M[C.P.os.index("Wrist." + "LR"[g < 0])] @ C.n.T if False else (C.n @ C.P.M[C.P.os.index("Wrist." + "LR"[g < 0])].T)[:, 2:3])[:, 0] > .15))[0]
+                        j = i[np.argmin((u[i] - u0 - a + .006 * (y / l) ** 2) ** 2 + (r[i, 1] - C.P.repos["Wrist.L"][1] - y) ** 2)]; o.append(q[j] + no[j] * (.0045 + .0025 * (a + .013) / .027))
+                    R.append(flouligne(np.array(o), False, 2))
+                R = [flouligne(np.array(R)[:, c], False, 1) for c in range(11)]; R = np.array(R).transpose(1, 0, 2); w = np.zeros((11, C.W.shape[1])); w[:, C.P.os.index("Wrist." + "LR"[g < 0])] = 1; anneau(p, "Gold", R, False, w)
+                s = p.s[-1]; c = q[np.argmin(((q - s["p"].mean(0)) ** 2).sum(1))]; b = no[np.argmin(((q - s["p"].mean(0)) ** 2).sum(1))]
+                if s["n"].mean(0) @ b < 0: s["f"] = s["f"][:, ::-1]; s["uv"] = s["uv"][:, ::-1]; s["n"] = -s["n"]
+def accessoires(A):
+    for n in range(1, 6): p = Piece(A.C); gant(A, p, n); A.finir(p, "Acc_Gants_%d" % n)
+    d = np.load(TRAVAIL + "/tenues/%s_%s_Body.npz" % (A.C.sexe, "Medieval" if A.f else "Adventurer")); p = Piece(A.C); p.s = [dict(p=d[k].astype(float)) for k in d.files if k.endswith("|a")]; k = len(p.s)
+    A.echarpe_taille(p, A.taille + .01, "Laine_Rouge", .105); p.s = p.s[k:]; A.finir(p, "Acc_Echarpe")
+
 if __name__ == "__main__":
     import traceback
     sexe, *noms = sys.argv[sys.argv.index("--") + 1:]; A = Atelier(sexe); g = globals()
+    if noms == ["Accessoires"]: accessoires(A); noms = [""] * 0; sys.exit()
     for nom in noms or [n[2:] for n in list(g) if n.startswith("HF"[sexe == "femmes"] + "_")]:
         t = time.time(); pc = Piece(A.C)
         try: g["HF"[sexe == "femmes"] + "_" + nom](A, pc); A.finir(pc, nom); print("  %.0f s" % (time.time() - t), flush=True)

@@ -30,7 +30,7 @@ def fabriquer(sexe):
     a = bord([9], [80]); b = bord([80], [81]); c = bord([81], [82]); bout = co[par[82]][co[par[82]][:, 1].argmin()]
     J["Thumb1.L"] = a + (a - b) * 0.6; J["Thumb2.L"] = b; J["Thumb3.L"] = c; J["Thumb4.L"] = bout
     # --- Squelette du jeu au repos
-    bpy.ops.import_scene.gltf(filepath=PROJET + "/assets/quaternius/%s-modulaires/Adventurer.gltf" % sexe, bone_heuristic="BLENDER")
+    bpy.ops.import_scene.gltf(filepath=PROJET + "/outils/personnages/sources/%s.gltf" % sexe, bone_heuristic="BLENDER")
     arm = [x for x in bpy.context.selected_objects if x.type == "ARMATURE"][0]
     R = {b.name: np.array(arm.matrix_world @ b.head_local) for b in arm.data.bones}
     for x in list(bpy.context.selected_objects): bpy.data.objects.remove(x)

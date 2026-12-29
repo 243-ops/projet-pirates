@@ -9,12 +9,17 @@ func v(nom: String, vrai: bool, detail = ""):
 	else: rates += 1
 	print("  OK   " if vrai else "  RATE ", nom, " ", detail)
 
+## Bas et haut d'une partie du corps au repos (m).
+func etendue(p: MeshInstance3D) -> Vector2:
+	var b: AABB = p.mesh.get_aabb()
+	return Vector2(b.position.y, b.end.y)
+
 ## Hauteurs (m) couvertes par les jambes et les pieds : renvoie le plus grand vide sous la taille.
 func trou(m) -> float:
 	var bas_jambes := INF
 	var haut_pieds := -INF
 	for p in m._parties_du_corps():
-		var e: Vector2 = m._etendue(p)
+		var e: Vector2 = etendue(p)
 		if String(p.name).ends_with("Feet"): haut_pieds = maxf(haut_pieds, e.y)
 		elif m._partie_de(String(p.name)) == "Legs" and p.mesh.get_surface_count() > 0: bas_jambes = minf(bas_jambes, e.x)
 	return bas_jambes - haut_pieds

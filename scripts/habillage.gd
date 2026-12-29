@@ -18,7 +18,7 @@ const PARTIES_FEMMES := {
 	"pieds": ["Formal", "Casual", "Worker", "Witch", "Medieval", "Medieval"],
 }
 const PARTIE_DU_CORPS := {"torse": "Body", "jambes": "Legs", "pieds": "Feet"}
-const DOSSIER := "res://assets/quaternius/%s-modulaires/"
+const DOSSIER := "res://assets/corps/%s/"
 const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
 ## Armes du pack pirate par niveau (0 et 1 : bâton et gourdin faits en code).
 const ARMES := ["", "", "Weapon_Dagger", "Weapon_Cutlass", "Weapon_Sword_1", "Weapon_Sword_2"]
@@ -52,7 +52,7 @@ static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "homme
 		var n: int = clampi(infos.get("niveau", 0), 0, 5)
 		var partie: String = PARTIE_DU_CORPS[emplacement]
 		var habit: String = Armures.DESSOUS[silhouette][emplacement] if armures.has(emplacement) else parties[emplacement][n]
-		perso.porter(partie, load(DOSSIER % silhouette + habit + ".gltf"))
+		perso.porter(partie, load(DOSSIER % silhouette + habit + ".glb"))
 		var couleur: Color = infos.get("couleur", Color(0.85, 0.75, 0.65))
 		if emplacement == "torse":
 			perso.teindre(couleur)
@@ -60,7 +60,7 @@ static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "homme
 			teindre_partie(perso, partie, couleur)
 	var torse: Dictionary = objets.infos(e.get("torse", ""))
 	if torse.get("niveau", 0) == 4 and not armures.has("torse"):
-		_ceinture(sq, Color(0.6, 0.08, 0.08))
+		accessoire(sq, silhouette, "Echarpe", Color(0.5, 0.09, 0.08))
 	for emplacement in ["tete", "mains", "cape", "bijou"]:
 		var infos: Dictionary = objets.infos(e.get(emplacement, ""))
 		if infos.is_empty() or armures.has(emplacement):
@@ -70,8 +70,8 @@ static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "homme
 		if COULEURS.has(emplacement) and String(e[emplacement]).get_slice_count("_") <= 2:
 			c = COULEURS[emplacement][n]
 		match emplacement:
-			"tete": _chapeau(sq, n, c)
-			"mains": _gants(sq, n, c)
+			"tete": _chapeau(sq, n, c, silhouette)
+			"mains": _gants(sq, n, c, silhouette)
 			"cape": _cape(sq, n, c)
 			"bijou": _bijou(sq, n)
 	Armures.habiller(perso, armures)
@@ -103,11 +103,19 @@ static func _matiere(c: Color, metal := 0.0, rugosite := 0.8) -> StandardMateria
 	return m
 
 
-## Ajoute un maillage placé en espace squelette (au repos) qui suit l'os donné.
-static func _poser(sq: Skeleton3D, os: String, maillage: Mesh, matiere: Material, t: Transform3D) -> void:
+## Les accessoires de tête faits en code ont été dessinés pour un crâne plus gros : on les ramène au vrai.
+const TETE := Vector3(0.84, 0.93, 0.84)
+
+
+## Ajoute un maillage placé en espace squelette (au repos) qui suit l'os donné. 
+## « exact » : la position est donnée dans l'espace des maillages du corps (voir liaison), au millimètre.
+static func _poser(sq: Skeleton3D, os: String, maillage: Mesh, matiere: Material, t: Transform3D, exact := false) -> void:
 	var i := sq.find_bone(os)
 	if i < 0:
 		return
+	if os == "Head" and not exact:
+		var o: Vector3 = sq.get_bone_global_rest(i).origin
+		t = Transform3D(Basis.from_scale(TETE), o - TETE * o) * t
 	var nom := "Habit_" + os.replace(".", "_")
 	var attache: BoneAttachment3D = sq.get_node_or_null(nom)
 	if attache == null:
@@ -118,10 +126,21 @@ static func _poser(sq: Skeleton3D, os: String, maillage: Mesh, matiere: Material
 	var mi := MeshInstance3D.new()
 	mi.mesh = maillage
 	mi.material_override = matiere
-	mi.transform = sq.get_bone_global_rest(i).affine_inverse() * t
+	mi.transform = (liaison(sq, os).affine_inverse() if exact else sq.get_bone_global_rest(i).affine_inverse()) * t
 	if matiere is ShaderMaterial:
 		mi.set_meta("cape", true)
 	attache.add_child(mi)
+
+
+## Place de l'os dans l'espace où les maillages du corps ont été dessinés : elle diffère un peu de sa place au repos.
+static func liaison(sq: Skeleton3D, os: String) -> Transform3D:
+	var numero := sq.find_bone(os)
+	for m in sq.get_children():
+		if m is MeshInstance3D and m.skin:
+			for k in m.skin.get_bind_count():
+				if m.skin.get_bind_name(k) == os or (m.skin.get_bind_name(k) == &"" and m.skin.get_bind_bone(k) == numero):
+					return m.skin.get_bind_pose(k).affine_inverse()
+	return sq.get_bone_global_rest(numero)
 
 
 ## Comme _poser, mais la position est relative à l'origine de l'os (axes du squelette).
@@ -179,59 +198,35 @@ static func _boite(taille: Vector3) -> BoxMesh:
 	return m
 
 
+## Pièce taillée sur le corps (assets/corps/<sexe>/Accessoires.glb) : elle plie avec lui, comme un vêtement.
+## c : couleur de l'étoffe principale ; l'or, les plumes et les rubans gardent la leur.
+static func accessoire(sq: Skeleton3D, silhouette: String, nom: String, c := Color.WHITE) -> void:
+	var scene: Node = (load(DOSSIER % silhouette + "Accessoires.glb") as PackedScene).instantiate()
+	Matieres.personnage(scene)
+	var m: MeshInstance3D = scene.find_child(nom, true, false)
+	m.get_parent().remove_child(m)
+	m.owner = null
+	m.name = "Habit_" + nom
+	sq.add_child(m)
+	m.skeleton = NodePath("..")
+	var principale := m.mesh.surface_get_material(0).resource_name
+	for i in m.mesh.get_surface_count():
+		var origine := m.mesh.surface_get_material(i) as StandardMaterial3D
+		if origine.resource_name == principale and c != Color.WHITE:
+			var copie: StandardMaterial3D = origine.duplicate()
+			copie.albedo_color = c
+			m.set_surface_override_material(i, copie)
+	scene.free()
+
+
 ## 1 bandeau, 2 bonnet de cuir, 3 bonnet de marin, 4 tricorne, 5 chapeau de capitaine.
-static func _chapeau(sq: Skeleton3D, n: int, c: Color) -> void:
-	var tissu := _matiere(c)
-	var fonce := _matiere(c.darkened(0.15))
-	for m in [tissu, fonce]:
-		Matieres.tissu(m, "cuir" if n == 2 else ("laine" if n >= 3 else "lin"))
-	match n:
-		1:
-			_pres_de(sq, "Head", _cylindre(0.122, 0.122, 0.045), tissu, Vector3(0, 0.16, 0.0), Vector3(-8, 0, 0))
-			_pres_de(sq, "Head", _sphere(0.03), tissu, Vector3(0, 0.15, -0.13))
-			_pres_de(sq, "Head", _boite(Vector3(0.05, 0.12, 0.01)), tissu, Vector3(0.02, 0.08, -0.14), Vector3(10, 0, 15))
-		2:
-			_pres_de(sq, "Head", _sphere(0.132, 0.15, true), fonce, Vector3(0, 0.16, -0.005))
-			_pres_de(sq, "Head", _anneau(0.118, 0.137), fonce, Vector3(0, 0.165, 0))
-		3:
-			_pres_de(sq, "Head", _sphere(0.15, 0.2, true), tissu, Vector3(0, 0.17, -0.01))
-			_pres_de(sq, "Head", _anneau(0.13, 0.16), fonce, Vector3(0, 0.175, -0.01))
-			_pres_de(sq, "Head", _sphere(0.04), _matiere(Color(0.9, 0.15, 0.12)), Vector3(0, 0.28, -0.01))
-		4:
-			_pres_de(sq, "Head", _cylindre(0.11, 0.125, 0.12), fonce, Vector3(0, 0.25, 0))
-			# Bord à trois pointes : un cylindre à trois côtés, une pointe vers l'avant.
-			_pres_de(sq, "Head", _cylindre(0.25, 0.25, 0.05, 3), fonce, Vector3(0, 0.2, 0), Vector3(0, -90, 0))
-			_pres_de(sq, "Head", _cylindre(0.255, 0.255, 0.012, 3), _matiere(OR, 0.8, 0.3), Vector3(0, 0.226, 0), Vector3(0, -90, 0))
-		5:
-			_pres_de(sq, "Head", _cylindre(0.12, 0.135, 0.17), fonce, Vector3(0, 0.27, 0))
-			_pres_de(sq, "Head", _cylindre(0.3, 0.3, 0.025, 28), fonce, Vector3(0, 0.19, 0), Vector3(-6, 0, 0))
-			_pres_de(sq, "Head", _anneau(0.13, 0.145), _matiere(OR, 0.9, 0.25), Vector3(0, 0.22, 0))
-			_pres_de(sq, "Head", _sphere(0.045, 0.32), _matiere(Color(0.95, 0.95, 0.92)), Vector3(0.12, 0.33, -0.04), Vector3(0, 0, -35))
-			_pres_de(sq, "Head", _sphere(0.03, 0.22), _matiere(Color(0.75, 0.1, 0.1)), Vector3(0.1, 0.32, -0.08), Vector3(0, 0, -25))
+static func _chapeau(sq: Skeleton3D, n: int, c: Color, silhouette := "hommes") -> void:
+	accessoire(sq, silhouette, "Chapeau_%d" % n, c)
 
 
 ## 1 bandages, 2 gants de cuir, 3 mitaines, 4 gants d'escrime, 5 gantelets dorés.
-static func _gants(sq: Skeleton3D, n: int, c: Color) -> void:
-	var m := _matiere(c, 0.85 if n == 5 else 0.0, 0.3 if n == 5 else 0.8)
-	if n < 5:
-		Matieres.tissu(m, "lin" if n == 1 else "cuir")
-	for cote in [".L", ".R"]:
-		match n:
-			1:
-				_sur_os(sq, "LowerArm" + cote, _cylindre(0.042, 0.048, 0.16, 10), m, Vector3(0, 0.15, 0))
-				_sur_os(sq, "Wrist" + cote, _sphere(0.045, 0.1), m, Vector3(0, 0.04, 0), Vector3(1.0, 1.0, 0.6))
-			2:
-				_sur_os(sq, "Wrist" + cote, _sphere(0.05, 0.15), m, Vector3(0, 0.06, 0), Vector3(1.0, 1.0, 0.65))
-				_sur_os(sq, "Wrist" + cote, _cylindre(0.05, 0.045, 0.06), m, Vector3(0, -0.01, 0))
-			3:
-				_sur_os(sq, "Wrist" + cote, _sphere(0.05, 0.1), m, Vector3(0, 0.03, 0), Vector3(1.0, 1.0, 0.65))
-				_sur_os(sq, "LowerArm" + cote, _cylindre(0.048, 0.05, 0.1, 12), m, Vector3(0, 0.2, 0))
-			4:
-				_sur_os(sq, "Wrist" + cote, _sphere(0.05, 0.15), m, Vector3(0, 0.06, 0), Vector3(1.0, 1.0, 0.65))
-				_sur_os(sq, "Wrist" + cote, _cylindre(0.045, 0.075, 0.1), m, Vector3(0, -0.04, 0))
-			5:
-				_sur_os(sq, "Wrist" + cote, _sphere(0.056, 0.16), m, Vector3(0, 0.06, 0), Vector3(1.0, 1.0, 0.7))
-				_sur_os(sq, "LowerArm" + cote, _cylindre(0.055, 0.065, 0.18, 12), m, Vector3(0, 0.15, 0))
+static func _gants(sq: Skeleton3D, n: int, c: Color, silhouette := "hommes") -> void:
+	accessoire(sq, silhouette, "Gants_%d" % n, c if n < 5 else Color.WHITE)
 
 
 ## Cape dans le dos, de plus en plus longue ; ciré avec col, capitaine avec bordure d'or.
@@ -241,11 +236,12 @@ static func _cape(sq: Skeleton3D, n: int, c: Color) -> void:
 	var tissu := _etoffe(c)
 	_poser(sq, "Chest", _toile(longueur, ouverture, 0.0), tissu, Transform3D(Basis(), Vector3(0, 1.48, 0.04)))
 	if n >= 3:
-		_poser(sq, "Chest", _anneau(0.09, 0.13), _matiere(c), Transform3D(Basis.from_euler(Vector3(deg_to_rad(-15), 0, 0)), Vector3(0, 1.5, 0.06)))
+		_poser(sq, "Chest", _col(sq), tissu, Transform3D.IDENTITY, true)
 	if n == 5:
 		var bordure := _etoffe(OR, 0.8)
 		_poser(sq, "Chest", _toile(longueur + 0.04, ouverture + 0.06, -0.01), bordure, Transform3D(Basis(), Vector3(0, 1.48, 0.04)))
-		_poser(sq, "Chest", _sphere(0.03), _matiere(OR, 0.9, 0.25), Transform3D(Basis(), Vector3(0, 1.44, 0.19)))
+		var devant := _dessus(sq, Vector3(0, 1.43, 0), Vector3.BACK)
+		_poser(sq, "Chest", _cylindre(0.024, 0.027, 0.012, 24), _matiere(OR, 0.9, 0.25), Transform3D(Basis.from_euler(Vector3(PI / 2.0, 0, 0)), devant.get("position", Vector3(0, 1.43, 0.13)) + Vector3(0, 0, 0.014)), true)
 
 
 static func _etoffe(c: Color, metal := 0.0) -> ShaderMaterial:
@@ -256,6 +252,58 @@ static func _etoffe(c: Color, metal := 0.0) -> ShaderMaterial:
 	m.set_shader_parameter("tissu", Matieres.ETOFFES["laine"]["normale"])
 	m.set_shader_parameter("plis", Matieres.PLIS_NORMALE)
 	return m
+
+
+## Col drapé de la cape : une écharpe d'étoffe plissée qui repose sur les épaules, tout autour du cou.
+static func _col(sq: Skeleton3D) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nu := 72
+	var nv := 14
+	var axes: Array[Vector3] = []
+	var dirs: Array[Vector3] = []
+	var loins := PackedFloat32Array()
+	for j in nv + 1:
+		var v := float(j) / nv
+		for i in nu:
+			var a := TAU * i / nu
+			var devant := (1.0 - cos(a)) / 2.0
+			var axe := Vector3(0, lerpf(1.555, 1.475, v) - 0.055 * devant * v, 0.0)
+			var dir := Vector3(sin(a), lerpf(0.25, 1.0, v) * (1.0 - devant), -cos(a)).normalized()
+			var r := _dessus(sq, axe, dir, lerpf(0.13, 0.17, v) + 0.12 * devant)
+			axes.append(axe)
+			dirs.append(dir)
+			loins.append((r.get("position", axe + dir * 0.09) - axe).length())
+	# L'étoffe est tendue : elle passe par-dessus les creux et les revers au lieu de les suivre.
+	var tendu := PackedFloat32Array()
+	for j in nv + 1:
+		for i in nu:
+			var haut := 0.0
+			for dj in range(-2, 3):
+				for di in range(-3, 4):
+					haut = maxf(haut, loins[clampi(j + dj, 0, nv) * nu + posmod(i + di, nu)])
+			tendu.append(haut)
+	for j in nv + 1:
+		var v := float(j) / nv
+		for i in nu + 1:
+			var a := TAU * i / nu
+			var somme := 0.0
+			for dj in range(-1, 2):
+				for di in range(-2, 3):
+					somme += tendu[clampi(j + dj, 0, nv) * nu + posmod(i + di, nu)]
+			var pli := 0.0035 * sin(a * 9.0 + v * 7.0) + 0.0028 * sin(a * 5.0 - v * 15.0) + 0.0022 * sin(v * 22.0 + sin(a * 3.0) * 2.0)
+			var gonfle := 0.016 * pow(sin(PI * clampf(v * 0.92 + 0.06, 0.0, 1.0)), 0.6)
+			var n := j * nu + i % nu
+			st.set_uv(Vector2(float(i) / nu * 1.4, v * 0.25))
+			st.add_vertex(axes[n] + dirs[n] * (somme / 15.0 + 0.005 + gonfle + pli * sin(PI * v)))
+	for j in nv:
+		for i in nu:
+			var k := j * (nu + 1) + i
+			for coin in [0, nu + 1, 1, 1, nu + 1, nu + 2]:
+				st.add_index(k + coin)
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
 
 
 ## Toile de cape : arc autour des épaules qui s'évase et part vers l'arrière en descendant.
@@ -285,35 +333,123 @@ static func _toile(longueur: float, ouverture: float, ecart: float) -> ArrayMesh
 	return st.commit()
 
 
+## Forme d'un corps habillé, pour poser un objet dessus par un rayon. mots : début du nom des matières gardées ("" = toutes).
+static var _formes := {}
+
+
+static func forme_de(m: MeshInstance3D, mot := "") -> TriangleMesh:
+	var cle := "%d/%s" % [m.mesh.get_rid().get_id(), mot]
+	if not _formes.has(cle):
+		var points := PackedVector3Array()
+		for s in m.mesh.get_surface_count():
+			var matiere := m.mesh.surface_get_material(s)
+			if mot != "" and matiere and not matiere.resource_name.begins_with(mot):
+				continue
+			var t: Array = m.mesh.surface_get_arrays(s)
+			var pos: PackedVector3Array = t[Mesh.ARRAY_VERTEX]
+			for k in t[Mesh.ARRAY_INDEX]:
+				points.append(pos[k] * 100.0)
+		var f := TriangleMesh.new()
+		f.create_from_faces(points)
+		_formes[cle] = f
+	return _formes[cle]
+
+
+## Premier point touché par un rayon. (Les triangles sont plus petits que la tolérance de Godot : on calcule en centimètres.)
+static func toucher(forme: TriangleMesh, depuis: Vector3, vers: Vector3) -> Dictionary:
+	var r := forme.intersect_ray(depuis * 100.0, vers)
+	if not r.is_empty():
+		r["position"] = r["position"] / 100.0
+	return r
+
+
+## Point le plus en dehors du corps et des habits, sur le rayon qui part de « axe » (squelette au repos) vers « dir ».
+static func _dessus(sq: Skeleton3D, axe: Vector3, dir: Vector3, loin := 0.5) -> Dictionary:
+	var mieux := {}
+	for m in sq.get_children():
+		if m is MeshInstance3D and (String(m.name).ends_with("_Body") or String(m.name).ends_with("_Head")):
+			var tete := String(m.name).ends_with("_Head")
+			var r := toucher(forme_de(m, "Skin" if tete else ""), axe + dir * loin, -dir)
+			if not r.is_empty() and (mieux.is_empty() or (r["position"] - axe).dot(dir) > (mieux["position"] - axe).dot(dir)):
+				mieux = r
+	return mieux
+
+
+## Cordon ou chaîne qui retombe autour du cou et repose sur les habits. Rend les points, du dos au devant puis au dos.
+static func _collier(sq: Skeleton3D, matiere: Material, creux: float, rayon: float) -> Array:
+	var points := []
+	for i in 49:
+		var a := TAU * i / 48.0
+		var devant := (1.0 - cos(a)) / 2.0
+		var axe := Vector3(0, 1.515 - creux * pow(devant, 1.6), 0.0)
+		# Sur les côtés, le cordon se pose sur la pente des épaules : on le cherche en biais, d'en haut.
+		var dir := Vector3(sin(a), 1.0 - devant * devant, -cos(a)).normalized()
+		var r := _dessus(sq, axe, dir, lerpf(0.16, 0.4, devant))
+		points.append((r["position"] if not r.is_empty() else axe + dir * 0.075) + dir * rayon)
+	for tour in 2:
+		var lisse := points.duplicate()
+		for i in range(1, 48):
+			lisse[i] = (points[i - 1] + points[i] * 2.0 + points[i + 1]) / 4.0
+		points = lisse
+	_poser(sq, "Chest", _tube(points, rayon), matiere, Transform3D.IDENTITY, true)
+	return points
+
+
+static func _tube(points: Array, rayon: float, cotes := 6) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in points.size():
+		var t: Vector3 = (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
+		var x := t.cross(Vector3.UP if absf(t.y) < 0.9 else Vector3.RIGHT).normalized()
+		var y := x.cross(t)
+		for j in cotes + 1:
+			var n := x * cos(TAU * j / cotes) + y * sin(TAU * j / cotes)
+			st.set_normal(n)
+			st.add_vertex(points[i] + n * rayon)
+	for i in points.size() - 1:
+		for j in cotes:
+			var k := i * (cotes + 1) + j
+			for c in [0, 1, cotes + 1, 1, cotes + 2, cotes + 1]:
+				st.add_index(k + c)
+	return st.commit()
+
+
 ## 1 collier de coquillages, 2 bracelet de corail, 3 amulette de nacre, 4 anneau de perle, 5 médaillon d'or.
 static func _bijou(sq: Skeleton3D, n: int) -> void:
-	var cordon := _matiere(Color(0.35, 0.25, 0.15))
+	var cordon := _matiere(Color(0.3, 0.21, 0.12))
+	var perle := _matiere(Color(0.97, 0.97, 1.0), 0.2, 0.1)
 	match n:
 		1:
-			_pres_de(sq, "Neck", _anneau(0.075, 0.085), cordon, Vector3(0, -0.04, 0.0), Vector3(25, 0, 0))
-			for i in 5:
-				var a := deg_to_rad(-50.0 + 25.0 * i)
-				_pres_de(sq, "Neck", _sphere(0.016, 0.022), _matiere(Color(0.98, 0.94, 0.86)), Vector3(sin(a) * 0.085, -0.075 + absf(sin(a)) * 0.03, 0.08 + cos(a) * 0.02))
+			var p := _collier(sq, cordon, 0.05, 0.0018)
+			for i in range(15, 34, 3):
+				var taille := 0.011 + 0.004 * (1.0 - absf(i - 24) / 9.0)
+				_poser(sq, "Chest", _sphere(taille, taille * 2.6), _matiere(Color(0.95, 0.9, 0.8), 0.0, 0.3), Transform3D(Basis.from_euler(Vector3(0.2, 0, (i - 24) * 0.05)), p[i] + Vector3(0, -taille * 1.1, 0.003)), true)
 		2:
-			_sur_os(sq, "Wrist.L", _anneau(0.04, 0.056), _matiere(Color(0.95, 0.35, 0.3)), Vector3(0, -0.02, 0))
-			_sur_os(sq, "Wrist.R", _anneau(0.04, 0.056), _matiere(Color(0.95, 0.35, 0.3)), Vector3(0, -0.02, 0))
+			var corail := _matiere(Color(0.85, 0.25, 0.2), 0.0, 0.4)
+			for os in ["LowerArm.L", "LowerArm.R"]:
+				for i in 16:
+					var a := TAU * i / 16.0
+					_sur_os(sq, os, _sphere(0.0065 + 0.0015 * (i % 2)), corail, Vector3(cos(a) * 0.036, 0.205, sin(a) * 0.032))
 		3:
-			_pres_de(sq, "Neck", _anneau(0.078, 0.084), cordon, Vector3(0, -0.05, 0.0), Vector3(35, 0, 0))
-			_pres_de(sq, "Chest", _sphere(0.03, 0.05), _matiere(Color(0.85, 0.95, 1.0), 0.3, 0.15), Vector3(0, 0.03, 0.12))
+			var p := _collier(sq, cordon, 0.13, 0.0018)
+			_poser(sq, "Chest", _sphere(0.021, 0.056), _matiere(Color(0.8, 0.92, 0.95), 0.35, 0.12), Transform3D(Basis.from_scale(Vector3(1, 1, 0.45)), p[24] + Vector3(0, -0.028, 0.006)), true)
+			_poser(sq, "Chest", _anneau(0.004, 0.008), _matiere(OR, 0.9, 0.25), Transform3D(Basis(), p[24]), true)
 		4:
-			_sur_os(sq, "Wrist.L", _anneau(0.02, 0.03), _matiere(OR, 0.9, 0.25), Vector3(0, 0.09, 0))
-			_sur_os(sq, "Wrist.L", _sphere(0.022), _matiere(Color(0.97, 0.97, 1.0), 0.2, 0.1), Vector3(0, 0.09, 0.03))
-			_pres_de(sq, "Head", _sphere(0.016), _matiere(Color(0.97, 0.97, 1.0), 0.2, 0.1), Vector3(0.085, 0.06, 0.02))
+			for os in ["Ring1.L"]:
+				_sur_os(sq, os, _anneau(0.0085, 0.0115), _matiere(OR, 0.9, 0.25), Vector3(0, 0.022, 0))
+				_sur_os(sq, os, _sphere(0.0055), perle, Vector3(0, 0.022, 0.012))
+			for x in [-1.0, 1.0]:
+				_poser(sq, "Head", _sphere(0.0065), perle, Transform3D(Basis(), liaison(sq, "Head").origin + LOBE * Vector3(x, 1, 1) + Vector3(0, -0.006, 0)), true)
 		5:
-			_pres_de(sq, "Neck", _anneau(0.078, 0.086), _matiere(OR, 0.9, 0.3), Vector3(0, -0.05, 0.0), Vector3(35, 0, 0))
-			_pres_de(sq, "Chest", _cylindre(0.045, 0.045, 0.012), _matiere(OR, 0.95, 0.2), Vector3(0, 0.02, 0.125), Vector3(90, 0, 0))
+			var p := _collier(sq, _matiere(OR, 0.9, 0.3), 0.15, 0.0026)
+			var plat := Basis.from_euler(Vector3(PI / 2.0 - 0.15, 0, 0))
+			_poser(sq, "Chest", _cylindre(0.028, 0.028, 0.006, 32), _matiere(OR, 0.95, 0.25), Transform3D(plat, p[24] + Vector3(0, -0.028, 0.004)), true)
+			_poser(sq, "Chest", _anneau(0.024, 0.030), _matiere(OR.darkened(0.2), 0.95, 0.3), Transform3D(plat, p[24] + Vector3(0, -0.028, 0.006)), true)
+			_poser(sq, "Chest", _sphere(0.010, 0.012), _matiere(Color(0.55, 0.03, 0.05), 0.1, 0.05), Transform3D(plat, p[24] + Vector3(0, -0.028, 0.007)), true)
 
 
-## Écharpe de corsaire nouée à la taille.
-static func _ceinture(sq: Skeleton3D, c: Color) -> void:
-	_pres_de(sq, "Hips", _anneau(0.14, 0.17), _matiere(c), Vector3(0, 0.1, 0.0), Vector3(0, 0, 0))
-	_pres_de(sq, "Hips", _boite(Vector3(0.06, 0.2, 0.02)), _matiere(c), Vector3(0.1, 0.0, 0.14), Vector3(0, 0, 10))
-
+## Lobe de l'oreille gauche, par rapport à l'os de la tête.
+const LOBE := Vector3(0.078, 0.062, 0.0)
 
 ## Longueur réelle de chaque arme (m), par niveau.
 const LONGUEURS := [0.95, 0.72, 0.46, 0.86, 0.95, 1.02]

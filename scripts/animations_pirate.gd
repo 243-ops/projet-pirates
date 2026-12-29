@@ -1,5 +1,5 @@
 extends RefCounted
-## Mouvements écrits en code pour les personnages Quaternius modulaires (saut, nage, sabre, assis,
+## Mouvements écrits en code pour les personnages du jeu (assets/corps) (saut, nage, sabre, assis,
 ## métiers…), ajoutés une seule fois à la bibliothèque du modèle : `modele.jouer("Nage_Crawl")`.
 ##
 ## Une pose est un dictionnaire de rotations en degrés autour des axes du corps au repos

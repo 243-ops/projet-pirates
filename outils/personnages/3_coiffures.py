@@ -94,18 +94,22 @@ def calotte(T, A, masque, haut=.0015, bord=.016, ton=.72, bas=None, vm=(.36, .97
     if bas is None:
         u = np.stack([.875 + .12 * np.sin(f * 7 + p[:, 2] * 9), np.interp(dd, [-.004, bord, bord * 3], [vm[0], .66, vm[1]])], 1)
     else:  # barbe naissante : points répétés
-        q = np.stack([np.abs(((f * .09 * 9) % 2) - 1), np.abs(((p[:, 2] * 9) % 2) - 1)], 1); u = np.stack([.76 + .23 * q[:, 0], .01 + .27 * q[:, 1]], 1)
+        q = np.stack([np.abs(((f * .09 * 31 + .63) % 2) - 1), np.abs(((p[:, 2] * 31 + f * .37) % 2) - 1)], 1); u = np.stack([.76 + .23 * q[:, 0], .01 + .27 * q[:, 1]], 1)
     A.ajouter(p + n * (haut * np.interp(dd, [-.004, .01], [.25, 1]))[:, None], n, u, ton, inv.reshape(-1, 3))
 
 def pousser(T, p, n, dirs, long, pas=9, pesanteur=.5, lift=.35, ecart=.006, boucle=0.0, tours=2.5, rng=None, epaule=.02, vers=None):
     """Une mèche : part de la racine, suit dirs, tombe, glisse sur la tête et les épaules."""
+    if lift < 1: lift *= .5; pesanteur *= 1.9  # les cheveux se couchent sur la tête, sauf la crête
     d = dirs / (np.linalg.norm(dirs) + 1e-9); d = d + n * lift; d /= np.linalg.norm(d); ds = long / (pas - 1); P = [p + n * .0005]; N = [n]; ph = rng.uniform(0, 6.28)
-    q = P[0]
+    q = P[0]; colle = lift < 1 and vers is None; gonfle = rng.uniform(.5, 1.7)
     for i in range(1, pas):
         s = i / (pas - 1); d = d + np.array([0, 0, -1]) * pesanteur * (ds / .03) * .5; d /= np.linalg.norm(d); q = q + d * ds
         if vers is not None: q = q + (vers - q) * min(1, s * s * 1.1)
         c, m, h = T.proche(q); mini = (ecart if q[2] > T.b[2] - .05 else epaule) * min(1, i / 2)
         if h < mini and np.linalg.norm(q - c) < .08: q2 = c + m * mini; d = d + (q2 - q) / ds * .7; d /= np.linalg.norm(d); q = q2
+        elif colle and q[2] > T.b[2] + .01:  # la mèche épouse le crâne au lieu de partir tout droit
+            au = mini * gonfle + .004
+            if h > au: q2 = c + m * (au + (h - au) * .25); d = d + (q2 - q) / ds * .8; d /= np.linalg.norm(d); q = q2
         P.append(q.copy()); N.append(m if np.linalg.norm(q - c) < .06 else (q - T.c) * [1, 1, .1] / np.linalg.norm((q - T.c) * [1, 1, .1]))
     P = np.array(P); N = np.array(N); N /= np.linalg.norm(N, axis=1, keepdims=True)
     if boucle:
@@ -161,11 +165,11 @@ def sourcils(T, A):
     ep = 1.0 if T.sexe == "hommes" else .66; o = T.o
     for s in (-1, 1):
         rng = np.random.default_rng(5)
-        for i in range(44):
-            t = (i + rng.random()) / 44; x = np.interp(t, [0, 1], [.0125, .0565]); z = o[2] + np.interp(t, [0, .2, .65, 1], [.0165, .0195, .0245, .0165]) + rng.uniform(-1, 1) * .0028 * ep * np.interp(t, [0, .3, 1], [1.1, 1, .3])
+        for i in range(90):
+            t = (i + rng.random()) / 90; x = np.interp(t, [0, 1], [.0125, .0565]); z = o[2] + np.interp(t, [0, .2, .65, 1], [.0165, .0195, .0245, .0165]) + rng.uniform(-1, 1) * .0036 * ep * np.interp(t, [0, .3, 1], [1.1, 1, .3])
             c, n, h = T.proche(np.array([s * x, o[1] - .03, z]));  d = np.array([s * np.interp(t, [0, .25, 1], [.35, .9, 1]), .25 * t, np.interp(t, [0, .2, .6, 1], [1, .45, .05, -.45])]); d -= n * np.dot(d, n); d /= np.linalg.norm(d); l = .0095 * rng.uniform(.8, 1.2) * np.interp(t, [0, .8, 1], [.8, 1, .75]); P = []
             for q in np.linspace(-.3, .7, 4): cc, nn, _ = T.proche(c + d * l * q); P.append(cc + nn * (.0006 + .0009 * max(q, 0)))
-            A.ruban(P, np.repeat(n[None], 4, 0), .0050 * (ep * .5 + .5), MOYENNE if rng.random() < .6 * ep else FINE, rng.uniform(.8, 1.1), effile=.6)
+            A.ruban(P, np.repeat(n[None], 4, 0), .0032 * (ep * .5 + .5), FINE, rng.uniform(.9, 1.4), effile=.5)
 
 def cils(T, A):
     """Cils plantés sur le bord des paupières (limite entre la peau et l'orbite)."""
@@ -202,11 +206,11 @@ def fabriquer(sexe):
     def naissante(A, joue=0.0): calotte(T, A, lambda q: T.barbe(q, joue), haut=.0004, ton=.6, bas=True)
     def moustache(A, long=.022, nb=70): poils(A, nb, long, .006, 21, zone=lambda q: np.minimum.reduce([T.barbe(q), .031 - abs(q[:, 0]), q[:, 2] - T.b[2] - .002]), pesanteur=.18, lift=.5)
     if not F:
-        A, L = commencer("Beach"); coupe(T, A, 520, .065, .017, lambda p, n: chute(p, n) + V(np.sin(p[1] * 90) * .7, np.cos(p[0] * 80) * .6, .2), 1, lift=.75, pesanteur=.35, ecart=.007, boucle=.004, tours=.8, bord_court=.02, pas=7); naissante(A)
-        A, L = commencer("Casual_2"); coupe(T, A, 560, lambda p: np.interp(p[2] - o[2], [0, .05, .1], [.016, .026, .042]), .014, lambda p, n: V(p[0] * 3, -1.0 if p[2] > o[2] + .085 else .5, -.25 if p[2] < o[2] + .07 else 0), 2, lift=.5, pesanteur=.2, ecart=.004, pas=6, bord_court=.012); naissante(A)
+        A, L = commencer("Beach"); coupe(T, A, 560, .058, .017, lambda p, n: chute(p, n) + V(np.sin(p[1] * 90) * .5, np.cos(p[0] * 80) * .5, 0), 1, lift=.3, pesanteur=.6, ecart=.007, boucle=.004, tours=.8, bord_court=.02, pas=7); naissante(A)
+        A, L = commencer("Casual_2"); coupe(T, A, 560, lambda p: np.interp(p[2] - o[2], [0, .05, .1], [.016, .026, .042]), .014, lambda p, n: V(p[0] * 1.5, -1.0 if p[2] > o[2] + .085 else .5, -.25 if p[2] < o[2] + .07 else 0), 2, lift=.5, pesanteur=.2, ecart=.004, pas=6, bord_court=.012); naissante(A)
         A, L = commencer("Casual_Hoodie"); coupe(T, A, 620, .075, .015, chute, 3, lift=.9, pesanteur=.35, ecart=.008, boucle=.0095, tours=2.2, pas=14, bord_court=.015)
-        A, L = commencer("Suit"); coupe(T, A, 520, lambda p: np.interp(p[2] - o[2], [0, .06, .1], [.022, .05, .105]), .017, lambda p, n: V(1.0 if p[0] > -.03 else -.9, .55, 0), 4, lift=.42, pesanteur=.3, ecart=.006, pas=9, bord_court=.01)
-        A, L = commencer("Adventurer"); coupe(T, A, 520, lambda p: np.interp(p[2] - o[2], [0, .05, .1], [.03, .05, .075]), .017, arriere, 5, lift=.45, pesanteur=.3, ecart=.006, pas=8, bord_court=.01); naissante(A); poils(A, 520, lambda p: np.interp(p[2] - T.b[2], [-.06, -.02, .03], [.034, .034, .014]), .010, 6); moustache(A)
+        A, L = commencer("Suit"); coupe(T, A, 520, lambda p: np.interp(p[2] - o[2], [0, .06, .1], [.022, .05, .105]), .017, lambda p, n: V((1.0 if p[0] > -.03 else -.9) * (1 if p[2] > o[2] + .07 else .15), .55, -.3), 4, lift=.25, pesanteur=.3, ecart=.006, pas=9, bord_court=.01)
+        A, L = commencer("Adventurer"); coupe(T, A, 520, lambda p: np.interp(p[2] - o[2], [0, .05, .1], [.022, .042, .075]), .017, arriere, 5, lift=.2, pesanteur=.35, ecart=.006, pas=8, bord_court=.01); naissante(A); poils(A, 520, lambda p: np.interp(p[2] - T.b[2], [-.06, -.02, .03], [.034, .034, .014]), .010, 6); moustache(A)
         A, L = commencer("Punk", ton=.55); coupe(T, A, 330, lambda p: np.interp(abs(p[0]), [0, .02], [.105, .075]), .016, lambda p, n: V(-p[0] * 6, .35, 1.0), 7, zone=lambda q: np.minimum(T.implantation(q), .021 - abs(q[:, 0])), lift=1.6, pesanteur=.05, pas=6); naissante(A)
         A, L = commencer("King", recul=.018); coupe(T, A, 520, lambda p: np.interp(p[2] - o[2], [-.05, .05, .1], [.09, .13, .17]), .019, lambda p, n: chute(p, n) + V(0, .8, 0), 8, recul=.018, lift=.4, pesanteur=.6, ecart=.008, boucle=.004, tours=1.6, pas=11, bord_court=.01); naissante(A)
         poils(A, 620, lambda p: np.interp(p[2] - T.b[2], [-.06, -.02, .03], [.115, .09, .022]), .013, 9); moustache(A, .034, 90)
@@ -228,7 +232,7 @@ def fabriquer(sexe):
         for i in range(90):  # chignon : mèches enroulées
             a0 = rng.uniform(0, 6.283); inc = rng.normal(0, .5); s = np.linspace(0, rng.uniform(1.6, 3.4), 9); ax = V(0, .85, .5); ax /= np.linalg.norm(ax); u = V(1, 0, 0); w = np.cross(ax, u); rr = .031 * np.cos(inc); P = ct + (u * np.cos(a0 + s)[:, None] + w * np.sin(a0 + s)[:, None]) * rr + ax * .023 * np.sin(inc) + ax * np.sin(s * 2 + a0)[:, None] * .003; N = P - ct + ax * .003; N /= np.linalg.norm(N, axis=1, keepdims=True); A.ruban(P, N, .015, DENSE if rng.random() < .7 else MOYENNE, rng.uniform(.75, 1.1), v=(.05, .8), effile=.5)
         A, L = commencer("Soldier"); coupe(T, A, 640, lg(.09, .19, .26), .022, raie(.028), 3, lift=.28, pesanteur=.7, ecart=.008, boucle=.005, tours=1.3, pas=13, var=.1)
-        A, L = commencer("Adventurer"); coupe(T, A, 560, lambda p: np.interp(p[2] - o[2], [0, .06, .1], [.018, .03, .055]), .014, lambda p, n: V(1.0 if p[0] > -.025 else -.8, -.1, -.1), 4, lift=.4, pesanteur=.25, ecart=.005, pas=7, bord_court=.01)
+        A, L = commencer("Adventurer"); coupe(T, A, 560, lambda p: np.interp(p[2] - o[2], [0, .06, .1], [.018, .03, .055]), .014, lambda p, n: V((1.0 if p[0] > -.025 else -.8) * (1 if p[2] > o[2] + .07 else .15), -.1, -.4), 4, lift=.22, pesanteur=.25, ecart=.005, pas=7, bord_court=.01)
         A, L = commencer("SciFi"); coupe(T, A, 600, lambda p: np.interp(p[2] - o[2], [-.03, .05, .1], [.03, .08, .16]) * (1 if p[0] > -.03 else .45), .021, lambda p, n: V(1.0 if p[0] > -.03 else -.7, -.05, -.1), 5, lift=.32, pesanteur=.6, ecart=.007, pas=10, var=.1)
         A, L = commencer("Punk", ton=.55); coupe(T, A, 330, lambda p: np.interp(abs(p[0]), [0, .02], [.10, .07]), .016, lambda p, n: V(-p[0] * 6, .5, 1.0), 7, zone=lambda q: np.minimum(T.implantation(q), .021 - abs(q[:, 0])), lift=1.5, pesanteur=.07, pas=6)
         A, L = commencer("Witch"); coupe(T, A, 700, lg(.24, .34, .42), .025, raie(0), 6, lift=.25, pesanteur=.75, ecart=.008, boucle=.006, tours=1.8, pas=17, var=.1, epaule=.028)

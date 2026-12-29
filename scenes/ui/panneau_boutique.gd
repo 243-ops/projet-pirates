@@ -303,7 +303,7 @@ func _essayer(a: Dictionary) -> void:
 	if mannequin == null:
 		mannequin = preload("res://scripts/personnage_modele.gd").new()
 		plateau.add_child(mannequin)
-		mannequin.charger(load("res://assets/quaternius/hommes-modulaires/Adventurer.gltf"))
+		mannequin.charger(load("res://assets/corps/hommes/Adventurer.glb"))
 		mannequin.rotation.y = PI
 	Apparence.appliquer(mannequin, GameState.apparence, montre.get("tenue", GameState.equipes), Objets)
 	mannequin.jouer("Idle")

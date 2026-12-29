@@ -1,0 +1,10 @@
+Personnages du jeu (corps, visages, cheveux, habits, textures)
+==============================================================
+Fabriqués pour ce projet par les scripts de `outils/personnages/` avec Blender.
+
+- Formes de départ du corps : « Human Base Meshes » v1.4.1, Blender Studio, CC0 1.0
+  https://www.blender.org/download/demo-files/  (domaine public)
+- Squelette et une partie des animations : « Ultimate Modular Men / Women » de Quaternius, CC0 1.0
+  https://quaternius.com  (domaine public)
+- Peau, cheveux, habits et accessoires : créés pour le projet, CC0 1.0
+  https://creativecommons.org/publicdomain/zero/1.0/

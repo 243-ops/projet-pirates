@@ -21,9 +21,9 @@ func couleur_peau(m) -> Color:
 					return p.get_active_material(i).albedo_color
 	return Color.BLACK
 
-## Parties de la tenue, sans la peau ajoutée sous un pantalon trop court.
+## Parties de la tenue.
 func parties(m) -> Array:
-	return m._parties_du_corps().filter(func(p): return p.name != &"Nu_Legs")
+	return m._parties_du_corps()
 
 func _initialize():
 	await process_frame
