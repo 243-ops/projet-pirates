@@ -737,6 +737,28 @@ func _vivres() -> void:
 
 
 ## Un médaillon de marin, à demi pris dans le sable contre un galet, sa chaîne étalée devant lui.
+func _fiole_sable() -> void:
+	var verre := StandardMaterial3D.new()
+	verre.albedo_color = Color(0.7, 0.85, 0.78, 0.28)
+	verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	verre.roughness = 0.05
+	verre.metallic_specular = 0.8
+	var grains := _unie(Color(1.0, 0.68, 0.3), 0.8, 0.0, 0.35)
+	var bronze := _unie(Color(0.4, 0.26, 0.1), 0.35, 0.85)
+	var sable := _glane("fiole_dune", Color(0.55, 0.34, 0.17), Color(0.8, 0.55, 0.3), {"relief": 0.4, "rugueux": 0.95})
+	_motte(sable, Vector3(0, -0.02, 0), Vector3(0.24, 0.06, 0.2), 0.3, 16, 8)
+	# Un petit sablier de poche, fiché de travers dans le sable.
+	var t := _tourne(Vector3(0, 0.05, 0), _h(-24, 24), 0, _h(-20, 20))
+	_vase(verre, [Vector2(0.0, 0.03), Vector2(0.06, 0.035), Vector2(0.075, 0.075), Vector2(0.05, 0.125), Vector2(0.012, 0.155), Vector2(0.05, 0.185), Vector2(0.075, 0.235), Vector2(0.06, 0.275), Vector2(0.0, 0.28)], t, 28)
+	# Le sable est en haut, collé au bouchon.
+	_vase(grains, [Vector2(0.0, 0.2), Vector2(0.03, 0.225), Vector2(0.066, 0.243), Vector2(0.054, 0.27), Vector2(0.0, 0.273)], t, 24)
+	for y: float in [0.015, 0.28]:
+		_vase(bronze, [Vector2(0.0, y), Vector2(0.085, y), Vector2(0.092, y + 0.008), Vector2(0.085, y + 0.018), Vector2(0.0, y + 0.018)], t, 28)
+	for k in 3:
+		var a := TAU * k / 3.0
+		_tige(bronze, [t * Vector3(cos(a) * 0.08, 0.02, sin(a) * 0.08), t * Vector3(cos(a) * 0.08, 0.29, sin(a) * 0.08)], 0.006, 0.006)
+
+
 func _medaillon() -> void:
 	var laiton := _glane("medaillon", Color(0.2, 0.2, 0.1), Color(0.72, 0.52, 0.22), {"relief": 0.5, "taches": 0.35, "rugueux": 0.32, "metal": 0.75, "bascule": 0.4})
 	var creux := _glane("medaillon_creux", Color(0.07, 0.08, 0.045), Color(0.14, 0.13, 0.07), {"rugueux": 0.8, "metal": 0.3})

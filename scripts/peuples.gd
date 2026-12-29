@@ -70,6 +70,7 @@ const HABITANTS := {
 	"Gontran l'affûteur": "cendreux", "Barnabé le docker": "corallin", "Nella la cartographe": "aigrette",
 	"Maël le calfat": "corallin", "Firmin l'allumeur": "lanternois", "Brunehaut l'enclume": "cendreux",
 	"Aldric": "cendreux", "Siv la trappeuse": "givrin", "Vieux Torv": "givrin", "Octave le récupérateur": "corallin",
+	"Isarine la veilleuse": "lanternois", "Tamarek le puisatier": "cendreux",
 }
 ## Peuple des bandits selon le thème de l'île (environ deux sur trois ; les autres viennent d'ailleurs).
 const BANDITS := {"champignons": "mycelien", "marais": "lanternois", "volcan": "cendreux", "glacier": "givrin"}

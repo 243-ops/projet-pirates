@@ -332,7 +332,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd`, `test_commerces.gd` et `test_grottes.gd` (28, 14, 30, 22, 19, 21, 26, 8, 36, 17, 73, 22 et 67 vérifications ; manette et commerces avec `--fixed-fps 60` ; grottes : `-- depart givre` pour n'en essayer que certaines ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd`, `test_commerces.gd` et `test_grottes.gd` (29, 14, 30, 22, 19, 21, 26, 8, 36, 17, 73, 22 et 67 vérifications ; manette et commerces avec `--fixed-fps 60` ; grottes : `-- depart givre` pour n'en essayer que certaines ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash
@@ -370,3 +370,8 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   `scripts/aubemer.gd` (tables `ETAGES`, `ESCALIERS`, `MAISONS`, `CAMPANILES`, `LAMPES` ; `place(angle, distance)` = repère d'un lieu ; `surgir()`, `briser()`), pierre `engloutie.gdshader`,
   toits `toit_bronze.gdshader`, nuit par le groupe « cite_nuit ». Chef : la Commodore Sourdine. Deux fins : `mer_chante` (bateau +10 %) ou `mer_libre` (combat +8 %).
   Test : `test_recit.gd -- debut` et `-- finale` (`--fixed-fps 60`, 75 et 42 vérifications).
+- Île Sablier (Mer d'Ocre, désert) : thème « desert », `ile_thematique.gd` `_desert()` avec `GRES` (arches, cheminées, pierres dressées). Dunes = `dunes` / `haut` de `RELIEFS`
+  (`relief.gd` `_dune()`), plan du sol `outils/masque_sablier.py` → `sablier_sol.png` (rouge pistes, vert oasis, bleu reg ; `BUTTES` et `PIERRES` recopient relief et `GRES`),
+  matière `sablier_sol.gdshader`. `scripts/gres.gd` (arche, cheminée, borne, colonne ; strates de `gres.gdshaderinc`), `scripts/grand_sablier.gd` (monument du centre, le sable remonte),
+  `scripts/decor_sablier.gd` (nœud « Nature » : palmiers, colonnade de l'arène), `scripts/hameau_sablier.gd` (caravansérail : `TENTES`, `TAPIS`, `COUSSINS`). Chef : le Marchand d'Heures
+  (`chef.gd` `_cadran()` : coups en cercle dans l'ordre d'un cadran, il remonte le temps deux fois).

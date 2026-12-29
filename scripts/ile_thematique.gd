@@ -69,6 +69,7 @@ func _ready() -> void:
 		"volcan": _volcan()
 		"glacier": _glacier()
 		"epaves": _epaves()
+		"desert": _desert()
 		"aubemer":
 			hauteur_rive = 1.25
 			cite = Aubemer.new()
@@ -985,6 +986,70 @@ func _epaves() -> void:
 	add_child(hameau)
 	_particules(Vector3(0, 1.6, 0), 26, Vector3(30, 0.6, 30), Color(0.72, 0.77, 0.82, 0.12), 9.0,
 		Vector3(0.5, 0, 0.1), 13.0)
+
+
+# --- Désert (Île Sablier) --------------------------------------------------------
+
+## Arches et cheminées de grès : genre, x, z, tour, taille…, graine (voir scripts/gres.gd). Recopiées dans outils/masque_sablier.py.
+const GRES := [["arche", -34.0, 23.0, 35.0, 15.0, 10.5, 2.1, 3], ["arche", 15.0, -58.0, -20.0, 11.0, 7.5, 1.5, 8], ["cheminee", -41.0, 13.0, 0.0, 9.5, 1.5, 0.0, 4], ["cheminee", -45.0, 18.0, 90.0, 7.0, 1.2, 0.0, 6],
+	["cheminee", -37.5, 7.5, 40.0, 5.6, 1.0, 0.0, 9], ["cheminee", 50.0, -8.0, 10.0, 8.0, 1.3, 0.0, 12], ["cheminee", 54.0, 12.0, 70.0, 7.5, 1.25, 0.0, 15], ["cheminee", 50.5, 17.0, 20.0, 5.0, 0.95, 0.0, 17],
+	["cheminee", 6.0, 58.0, 0.0, 8.5, 1.35, 0.0, 21]]
+
+
+func _desert() -> void:
+	roche_gris = 0.4
+	roche_teinte = Color(0.9, 0.6, 0.4)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/sablier_sol.gdshader")
+	for paire: Array in [["sable", "sable"], ["herbe", "lande"], ["reg", "neige_maigre"], ["roche", "roche"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("plan", load("res://assets/textures/sablier_sol.png"))
+	m.set_shader_parameter("bruit", load("res://scripts/atelier.gd")._nuages())
+	occupes.append(Vector3(0, 0, 18.5))
+	var Gres := load("res://scripts/gres.gd")
+	for g: Array in GRES:
+		occupes.append(Vector3(g[1], g[2], 1.0))
+	_relief("sable", {}, [], m)
+	for i in GRES.size():
+		occupes.pop_back()
+	for g: Array in GRES:
+		var pierre: StaticBody3D = Gres.arche(g[4], g[5], g[6], g[7]) if g[0] == "arche" else Gres.cheminee(g[4], g[5], g[7])
+		var tour := Basis(Vector3.UP, deg_to_rad(g[3]))
+		pierre.transform = Transform3D(tour, Vector3(g[1], _hauteur(g[1], g[2]) - 0.9, g[2]))
+		add_child(pierre, true)
+		if g[0] == "arche":
+			for s in [-0.5, 0.5]:
+				var q: Vector3 = pierre.position + tour.x * float(g[4]) * s
+				occupes.append(Vector3(q.x, q.z, float(g[6]) * 1.6))
+		else:
+			occupes.append(Vector3(g[1], g[2], float(g[5]) * 1.6))
+	var mare := sol.point(240.9, 40.0)
+	occupes.append(Vector3(mare.x, mare.z, 8.5))
+	_eau(mare, 10.0, Color(0.02, 0.07, 0.065), 0.04, Color(0.0, 0.05, 0.045))
+	_tapis(Color(0.1, 0.13, 0.04), Color(0.5, 0.5, 0.2), 9.0, 1.2, Vector2(0.6, 9.0), 1.0, load("res://assets/textures/sablier_sol.png"), 160.0)
+	var vers := atan2(-global_position.x, -global_position.z)
+	var machine: Node3D = load("res://scripts/grand_sablier.gd").new()
+	machine.name = "GrandSablier"
+	machine.position = _pose(Vector3.ZERO)
+	machine.rotation.y = vers
+	add_child(machine)
+	var coffre := COFFRE.instantiate()
+	coffre.recompense_or = 700
+	coffre.drapeau = "coffre_sablier"
+	coffre.position = _pose(sol.point(46.9, 48.0), 0.05)
+	add_child(coffre)
+	var nature: Node3D = load("res://scripts/decor_sablier.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	nature.etang = mare
+	add_child(nature)
+	var camp := Lieux.zones(id)[0]
+	var hameau: Node3D = load("res://scripts/hameau_sablier.gd").new()
+	hameau.name = "Hameau"
+	hameau.position = _pose(Vector3(camp.x, 0, camp.y))
+	hameau.rotation.y = atan2(-camp.x, -camp.y)
+	add_child(hameau)
 
 
 # --- Ressources et ennemis -------------------------------------------------------

@@ -75,6 +75,14 @@ const LIEUX := {
 		{"angle": 205.0, "r": 24.0, "rayon": 8.0, "elements": [],
 		 "coffre": [0.0, 2.6, 260]},
 	],
+	"sablier": [
+		{"angle": 206.9, "r": 47.0, "rayon": 11.0, "elements": [],
+		 "pnj": [{"nom": "Isarine la veilleuse", "tenue": "femmes/Medieval", "x": 1.7, "z": 0.2, "rot": -20, "mission": "fioles_sable"},
+			{"nom": "Tamarek le puisatier", "tenue": "hommes/Farmer,Adventurer,Adventurer,Farmer", "x": -4.6, "z": 3.4, "rot": 60},
+			{"nom": "Grand-mère Soufa", "tenue": "femmes/Witch", "x": -2.4, "z": -3.6, "rot": 10}]},
+		{"angle": 124.9, "r": 38.0, "rayon": 7.0, "elements": [["n:tent_smallOpen", 0.0, -2.8, 1.0, 0.0], ["feu", 0.0, 1.6, 1.0, 0.0], ["v:Prop_Crate", -3.2, -0.6, 1.0, 30.0]],
+		 "coffre": [2.6, -1.8, 320]},
+	],
 	"recif": [
 		{"angle": 130.0, "r": 25.0, "rayon": 5.5, "elements": []},  # le canot tiré à terre : scripts/camp_recif.gd
 	],
@@ -108,6 +116,13 @@ const MISSIONS := {
 		"proposition": ["Notre navire est pris dans la glace depuis deux lunes.", "La tempête a dispersé %d caisses de vivres. Sans elles, on ne passera pas la semaine.", "Tu nous aides ?"],
 		"en_cours": ["Il manque des caisses : %d en tout, éparpillées dans la neige."], "reussite": ["Du lard ! Des biscuits ! Tu nous sauves la vie."],
 		"apres": ["Au printemps, on repart. S'il y a un printemps."]},
+	"fioles_sable": {"titre": "Une heure de sable", "nombre": 5, "or": 340, "modele": "fiole_sable", "objet": "fiole de sable", "taille": 0.75,
+		"description": "Une fiole où le sable s'entasse contre le bouchon.",
+		"proposition": ["Avant, le sable tombait. Puis une cloche a sonné, loin au large, et il s'est mis à remonter.", "Depuis, le Marchand d'Heures passe chez nous. Il achète une heure de ta vie, il la met en fiole, et toi, tu ne sais plus laquelle.",
+			"Le vent lui en a pris %d. Elles sont tombées dans les dunes. Rapporte-les : ce sont les nôtres."],
+		"en_cours": ["%d fioles. Le sable y colle au bouchon, tu ne peux pas te tromper."],
+		"reussite": ["Attends… oui. Celle-ci, c'est le matin où j'ai appris à nager. Merci. Merci !"],
+		"apres": ["Le Marchand frappe comme une horloge : une heure après l'autre, en tournant. Compte, et tu passeras entre les coups."]},
 	"medaillons_marins": {"titre": "Les médaillons des marins", "nombre": 5, "or": 320, "modele": "medaillon", "objet": "médaillon de marin", "taille": 1.0,
 		"description": "Un médaillon gravé d'un prénom, à moitié effacé.",
 		"proposition": ["Je ne pille pas les morts, moi. Je rends leurs affaires aux familles.", "Il reste %d médaillons quelque part entre les coques.", "Trouve-les, et ces marins-là rentreront un peu chez eux."],

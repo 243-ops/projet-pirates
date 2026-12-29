@@ -4,6 +4,7 @@ extends StaticBody3D
 ## - bosses : [genre, angle, distance, rayon, hauteur] ; angle en degrés, 0 = vers le centre du monde
 ##   (comme dans scripts/lieux.gd). Genres : « dome », « table » (plateau à falaises), « pic »,
 ##   « bassin » (creux ; la hauteur est l'altitude du fond) ;
+## - dunes : hauteur des dunes que le vent pousse sur toute l'île (raides sous le vent) ; haut : altitude encore accessible (3,5 sinon) ;
 ## - rampes : [angle1, distance1, angle2, distance2, largeur] : un chemin en pente entre deux points.
 ## Les hameaux, les stèles et l'arène du chef restent plats (`plats`).
 ## altitude(x, z) donne la hauteur du sol sans passer par la physique.
@@ -25,6 +26,9 @@ const RELIEFS := {
 	"coques": {"ondes": 1.3, "bosses": [["dome", 255.0, 11.0, 17.0, 5.0], ["pic", 305.0, 28.0, 9.0, 13.0], ["pic", 282.0, 31.0, 7.0, 9.0], ["pic", 325.0, 31.0, 6.0, 7.0],
 			["dome", 95.0, 26.0, 9.0, 2.5], ["pic", 166.0, 30.0, 6.0, 6.0]],
 		"rampes": []},
+	"sablier": {"ondes": 0.5, "dunes": 3.6, "haut": 7.0, "bosses": [["table", 46.9, 47.0, 18.0, 9.0], ["table", 18.9, 60.0, 11.0, 16.0], ["table", 316.9, 58.0, 9.0, 6.0],
+			["table", 96.9, 54.0, 13.0, 13.0], ["table", 114.9, 60.0, 8.0, 7.0], ["table", 276.9, 56.0, 8.0, 10.0], ["bassin", 240.9, 40.0, 10.5, 0.15]],
+		"rampes": [[72.9, 22.0, 50.9, 41.0, 2.8]]},
 }
 const COTES := 216
 const PAS := 0.9
@@ -114,7 +118,7 @@ func couche(x: float, z: float, y: float) -> float:
 ## Vrai si l'on peut y marcher depuis la plage (ni pic, ni falaise, ni eau).
 func accessible(x: float, z: float) -> bool:
 	var y := altitude(x, z)
-	return y > 0.6 and y < 3.5 and normale(x, z).y > 0.8
+	return y > 0.6 and y < float(_fiche.get("haut", 3.5)) and normale(x, z).y > 0.8
 
 
 func _crique(angle: float) -> float:
@@ -174,6 +178,8 @@ func _brut(p: Vector2) -> Vector2:
 				relief = maxf(relief, pic)
 			"bassin":
 				fond = minf(fond, lerpf(b[3], 9.0, smoothstep(0.62, 1.1, e)))
+	if _fiche.has("dunes"):
+		relief += _dune(p) * float(_fiche["dunes"]) * smoothstep(rayon * 0.2, rayon * 0.34, r) * (1.0 - smoothstep(2.0, 6.0, relief))
 	if not _coulees.is_empty():
 		var v := _volcan(p, n)
 		relief = maxf(relief, v.x)
@@ -189,6 +195,23 @@ func _brut(p: Vector2) -> Vector2:
 	h += relief * plat
 	h = minf(h, lerpf(9.0, fond, plat)) if fond < 9.0 and plat > 0.0 else h
 	return Vector2(h, lave * plat * smoothstep(-0.2, 0.3, h))
+
+
+## Une dune (0 à 1) : longue pente au vent, crête vive, talus raide de l'autre côté.
+func _dune(p: Vector2) -> float:
+	var s := p.dot(Vector2(0.86, 0.5)) / 19.0 + _bruit.get_noise_2d(p.x * 0.42 + 90.0, p.y * 0.42) * 1.15
+	var f := fposmod(s, 1.0)
+	var profil := pow(f / 0.7, 1.35) if f < 0.7 else pow(1.0 - (f - 0.7) / 0.3, 1.25)
+	return profil * clampf(0.62 + 1.1 * _bruit.get_noise_2d(p.x * 0.3 - 70.0, p.y * 0.3 + 40.0), 0.12, 1.0)
+
+
+## Part de roche (0 à 1) : les buttes et les pics, pas les dunes.
+func _roche(p: Vector2) -> float:
+	var part := 0.0
+	for b in _bosses:
+		if b[0] in ["table", "pic"]:
+			part = maxf(part, 1.0 - smoothstep(1.05, 1.25, p.distance_to(b[1]) / b[2]))
+	return part
 
 
 ## Le cône : flancs ravinés, cratère ébréché et coulées de lave jusqu'au pied (et à la mer).
@@ -255,7 +278,7 @@ func _construire() -> void:
 			for k in 6:
 				var q := p + Vector2.from_angle(TAU * k / 6.0) * 2.2
 				autour += altitude(q.x, q.y) / 6.0
-			couleurs.append(Color(laves[i * COTES + a], clampf(0.62 + (h - autour) * 0.42, 0.0, 1.0), 0.0))
+			couleurs.append(Color(laves[i * COTES + a], clampf(0.62 + (h - autour) * 0.42, 0.0, 1.0), _roche(p)))
 	for i in n - 1:
 		for a in COTES:
 			var b := (a + 1) % COTES

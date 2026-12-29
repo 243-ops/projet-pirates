@@ -74,7 +74,7 @@ func _initialize():
 	e2.subir_degats(9999, j.global_position); await t(0.2); v("verrou relache", j.verrou == null)
 	# chefs
 	var chefs := get_nodes_in_group("ennemi").filter(func(x): return x.get("nom") != null and x.get("phase") != null)
-	v("5 chefs", chefs.size() == 5, chefs.map(func(c): return c.nom))
+	v("6 chefs", chefs.size() == 6, chefs.map(func(c): return c.nom))
 	for c in chefs: v("  " + c.nom + " sur terre", c.global_position.y > 0.4, c.global_position)
 	var c = chefs[0]
 	j.global_position = c.global_position + Vector3(5, 0.5, 0)

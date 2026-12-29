@@ -9,6 +9,7 @@ const MERS := [
 	{"nom": "Mer de Givre", "centre": Vector2(-120, -420), "couleur": Color(0.85, 0.95, 1.0)},
 	{"nom": "Mer des Naufrages", "centre": Vector2(-360, 330), "couleur": Color(0.55, 0.6, 0.75)},
 	{"nom": "Mer d'Orvelane", "centre": Vector2(1080, 60), "couleur": Color(0.6, 0.85, 0.8), "rayon": 520.0},
+	{"nom": "Mer d'Ocre", "centre": Vector2(530, 410), "couleur": Color(0.95, 0.72, 0.42)},
 ]
 
 ## theme vide = île déjà construite à la main dans une scène.
@@ -55,6 +56,11 @@ const ILES := {
 		"description": "Le courant y pousse tous les navires perdus. Des dizaines d'épaves s'entassent sur le sable gris, et leurs cales cachent encore des trésors.",
 		"dangers": "Pilleurs d'épaves redoutables.",
 		"materiaux": ["fer", "soie", "perle", "fil_or"], "filons": ["sel", "fer"], "nombre_filons": 3, "bois": 7, "bandits": 7},
+	"sablier": {"nom": "Île Sablier", "position": Vector2(470, 330), "rayon": 72.0, "niveau": 5,
+		"mer": "Mer d'Ocre", "theme": "desert", "couleur": Color(0.87, 0.62, 0.34),
+		"description": "Un désert posé sur l'eau. En son milieu, un sablier haut comme un phare, fêlé depuis mille ans… et dont le sable coule vers le haut.",
+		"dangers": "Pillards des dunes, et celui qui rachète les heures des autres.",
+		"materiaux": ["soie", "fil_or", "cuir", "fer"], "filons": ["cuivre", "or", "sel", "argent"], "nombre_filons": 9, "bois": 5, "bandits": 9},
 	# L'île engloutie de la quête principale : elle n'apparaît (monde, carte) qu'une fois le drapeau « cachee » levé (scripts/saga.gd).
 	"aubemer": {"nom": "Aubemer", "position": Vector2(175, 185), "rayon": 62.0, "niveau": 5, "cachee": "aubemer_remontee",
 		"mer": "Mer des Alizés", "theme": "aubemer", "couleur": Color(0.55, 0.78, 0.72),

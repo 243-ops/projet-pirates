@@ -26,6 +26,10 @@ const TENUES := {
 	"aubemer": {"tenue": "femmes/Suit", "couleurs": {
 		"Laine_Grise": Color(0.36, 0.385, 0.43), "Laine_Noire": Color(0.3, 0.32, 0.36), "Velours_Noir": Color(0.24, 0.255, 0.29), "Lin_Blanc": Color(0.7, 0.72, 0.75),
 		"Gold": Color(0.6, 0.63, 0.68), "Cuir_Noir": Color(0.05, 0.052, 0.058), "Hair": Color(0.78, 0.79, 0.81), "Hair_Dessous": Color(0.7, 0.71, 0.74), "Sourcils": Color(0.5, 0.5, 0.52)}},
+	"sablier": {"tenue": "hommes/Suit,Suit,Suit,Adventurer_barbe_tressee", "couleurs": {
+		"Skin": Color(0.62, 0.42, 0.28), "Laine_Noire": Color(0.2, 0.1, 0.05), "Laine_Grise": Color(0.24, 0.17, 0.11), "Velours_Noir": Color(0.2, 0.07, 0.06),
+		"Cuir_Noir": Color(0.16, 0.08, 0.04), "Metal": Color(0.8, 0.56, 0.24), "Gold": Color(0.8, 0.56, 0.24), "Lin_Blanc": Color(0.75, 0.62, 0.42),
+		"Hair": Color(0.72, 0.66, 0.58), "Hair_Dessous": Color(0.72, 0.66, 0.58), "Sourcils": Color(0.6, 0.54, 0.46)}},
 	"coques": {"tenue": "hommes/Suit,Suit,Suit,Adventurer", "couleurs": {
 		"Skin": Color(0.42, 0.62, 0.55), "Laine_Noire": Color(0.05, 0.2, 0.18), "Laine_Grise": Color(0.1, 0.26, 0.23), "Velours_Noir": Color(0.04, 0.13, 0.12),
 		"Cuir_Noir": Color(0.05, 0.1, 0.1), "Metal": Color(0.28, 0.62, 0.5), "Gold": Color(0.28, 0.62, 0.5), "Lin_Blanc": Color(0.62, 0.74, 0.66),
@@ -47,6 +51,7 @@ static func habiller(perso: Node3D, id: String) -> void:
 		"marais": _veilleur(perso, sq)
 		"braisebec": _forgeron(perso, sq)
 		"givre": _mordgel(perso, sq)
+		"sablier": _marchand_heures(perso, sq)
 		"coques": _amiral(perso, sq)
 		"orvelane": _baron(perso, sq)
 		"aubemer": _commodore(perso, sq)
@@ -399,3 +404,40 @@ static func _amiral(perso: Node3D, sq: Skeleton3D) -> void:
 			P.tige(franges, P.courbe(d * 0.074 + Vector3(0, h, 0), d * 0.082 + Vector3(0, h - 0.062 - 0.004 * sin(i * 2.1), 0), d * 0.006, 6), 0.0030, 0.0036, 6, 0.12)
 		_epaule(sq, cote, P._fin(franges), cuivre)
 	perso.tenir(load(ARMES + "Weapon_Cutlass.gltf"), 1.2)
+
+
+## Marchand d'Heures : cape d'ocre, haut-de-forme, une roue dentée sur chaque épaule, un cadran sur la poitrine et, dans le dos, un sablier de
+## bronze où luisent les heures qu'il a achetées.
+static func _marchand_heures(perso: Node3D, sq: Skeleton3D) -> void:
+	var laiton := P.matiere(Color(0.62, 0.4, 0.15), 0.85, 0.34, 0.0, 0.9, 11.0)
+	var fonce := P.matiere(Color(0.2, 0.12, 0.05), 0.7, 0.5, 0.0, 1.0, 9.0)
+	H._cape(sq, 5, Color(0.5, 0.27, 0.08))
+	H.accessoire(sq, "hommes", "Chapeau_5", Color(0.2, 0.08, 0.05))
+	_recolorer(sq.get_node("Habit_Chapeau_5"), {"Gold": Color(0.8, 0.56, 0.24), "Gold_Chapeau": Color(0.8, 0.56, 0.24)})
+	for cote in [-1.0, 1.0]:
+		_epaule(sq, cote, _roue(0.1, 14, 0.016), laiton, Vector3(0.012, 0.075, 0), -18.0)
+		_epaule(sq, cote, _roue(0.058, 9, 0.016), fonce, Vector3(0.004, 0.095, 0.02), -18.0)
+	# Le sablier du dos : deux plateaux dentés, quatre tiges, le verre et son sable de lumière.
+	var dos := Vector3(0, 0.1, -0.215)
+	for y in [-0.2, 0.2]:
+		_coudre(sq, "Chest", _roue(0.105, 16, 0.02), laiton, dos + Vector3(0, y, 0))
+	var tiges := P._debut()
+	for k in 4:
+		var a := TAU * (k + 0.5) / 4.0
+		var d := Vector3(cos(a), 0, sin(a)) * 0.086
+		P.tige(tiges, [d + Vector3(0, -0.2, 0), d, d + Vector3(0, 0.2, 0)], 0.008, 0.008)
+	_coudre(sq, "Chest", P._fin(tiges), fonce, dos)
+	var verre := H._matiere(Color(0.75, 0.9, 0.82, 0.25), 0.0, 0.06)
+	verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_coudre(sq, "Chest", P.tour(P.lisse([[0.03, -0.185], [0.074, -0.16], [0.078, -0.1], [0.04, -0.035], [0.012, 0.0], [0.04, 0.035], [0.078, 0.1], [0.074, 0.16], [0.03, 0.185]]), 32), verre, dos)
+	_coudre(sq, "Chest", P.tour(P.lisse([[0.008, 0.02], [0.03, 0.045], [0.068, 0.1], [0.066, 0.155], [0.02, 0.178]]), 28), _brillant(Color(1.0, 0.62, 0.2), 1.5), dos)
+	# Le cadran sur la poitrine.
+	_coudre(sq, "Chest", _roue(0.05, 12, 0.012), laiton, Vector3(0, 0.06, 0.165), Vector3(90, 0, 0))
+	perso.tenir(load(ARMES + "Weapon_Cutlass.gltf"), 1.15)
+
+
+## Roue dentée à plat (axe Y), avec un moyeu.
+static func _roue(rayon: float, dents: int, epais: float) -> ArrayMesh:
+	return P.tour([[0.0, epais * 1.5], [rayon * 0.2, epais * 1.4], [rayon * 0.26, epais * 0.5], [rayon * 0.62, epais * 0.5], [rayon * 0.68, epais], [rayon * 0.86, epais],
+		[rayon, epais * 0.7], [rayon, -epais * 0.7], [rayon * 0.86, -epais], [0.0, -epais]], dents * 8,
+		func(a: float, u: float) -> Array: return [rayon * 0.09 * clampf(sin(a * dents) * 3.0, -1.0, 1.0) * float(u > 0.6 and u < 0.85), 0.0])

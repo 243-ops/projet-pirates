@@ -18,6 +18,7 @@ const CHEFS := {
 	"givre": {"nom": "Mordgel", "couleur": Color(0.5, 0.85, 1.0), "replique": "Le froid garde tout. Il te gardera aussi."},
 	"orvelane": {"nom": "Le Baron Ronce", "couleur": Color(0.75, 0.95, 0.25), "replique": "Cette terre m'a tout pris. Je la reprends, épine par épine."},
 	"aubemer": {"nom": "La Commodore Sourdine", "couleur": Color(0.72, 0.78, 0.9), "replique": "Une île, c'est un nom sur une carte. J'efface les noms."},
+	"sablier": {"nom": "Le Marchand d'Heures", "couleur": Color(1.0, 0.7, 0.28), "replique": "Ton temps, petit pirate… Je le rachète au poids."},
 	"coques": {"nom": "L'Amiral Vert-de-Gris", "couleur": Color(0.35, 0.95, 0.75), "replique": "À l'abordage… pour l'éternité !"},
 }
 
@@ -136,6 +137,7 @@ func _signature(joueur: Node3D, numero: int) -> void:
 		"braisebec": await _braises(joueur, numero)
 		"givre": await _crocs(joueur, numero)
 		"coques": await _bordee(joueur, numero)
+		"sablier": await _cadran(joueur, numero)
 		"orvelane": await _ronces(joueur, numero)
 		"aubemer": await _silence(joueur, numero)
 
@@ -208,6 +210,44 @@ func _appeler_les_gris() -> void:
 		vaincu.connect(func(_b: Node3D) -> void:
 			if is_instance_valid(m):
 				m.queue_free())
+
+
+## Marchand d'Heures : les coups tombent en rond autour du joueur, dans l'ordre d'un cadran, puis midi sonne au milieu. En colère, l'aiguille
+## des minutes court en face, et deux fois il remonte le temps : il reprend sa place et un peu de la vie d'avant.
+var _memoire := {}
+var _retours := 0
+
+
+func _cadran(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Wave", 1.1)
+	_armer(0.6)
+	Sons.jouer("vent", global_position)
+	if phase == 2 and _retours < 2 and not _memoire.is_empty():
+		_retours += 1
+		Effets.onde(get_parent(), global_position + Vector3.UP * 0.2, couleur, 3.0, 0.5)
+		Effets.bouffee(get_parent(), global_position + Vector3.UP, Color(couleur, 0.8), 26, 1.4, 1.0, 1.5, Vector3.UP * 2.0, false)
+		global_position = _memoire["lieu"]
+		vie = mini(vie_max, maxi(vie, mini(int(_memoire["vie"]), vie + int(vie_max * 0.1))))
+		Effets.onde(get_parent(), global_position + Vector3.UP * 0.2, couleur, 3.0, 0.5)
+		GameState.afficher_message("« Reprenons un peu plus tôt, veux-tu ? »")
+	_memoire = {"lieu": global_position, "vie": vie}
+	var centre := _sol(joueur.global_position)
+	var depart := atan2(global_position.z - centre.z, global_position.x - centre.x)
+	var pas := 0.15 if phase == 2 else 0.19
+	for i in 8:
+		for aiguille in (2 if phase == 2 else 1):
+			var a := depart + TAU * i / 8.0 + PI * aiguille
+			_impact(_sol(centre + Vector3(cos(a), 0, sin(a)) * 3.1), 1.25, 0.75, 0.6, _sonner.bind(1.25))
+		if not await _attendre(pas, numero):
+			return
+	_impact(centre, 2.0, 0.7, 1.0, _sonner.bind(2.0))
+	await _attendre(0.7, numero)
+
+
+func _sonner(lieu: Vector3, rayon: float) -> void:
+	Sons.jouer("impact", lieu, -6.0)
+	Effets.onde(get_parent(), lieu + Vector3.UP * 0.2, couleur, rayon, 0.4)
+	Effets.bouffee(get_parent(), lieu + Vector3.UP * 0.3, Color(0.85, 0.6, 0.32, 0.85), 14, 0.7, 0.9, 3.2, Vector3.UP * 1.6, false)
 
 
 ## Baron Ronce : une racine court vers le joueur en faisant jaillir des ronces, puis un cercle d'épines se referme.
