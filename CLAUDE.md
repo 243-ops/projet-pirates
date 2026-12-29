@@ -375,3 +375,9 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   matière `sablier_sol.gdshader`. `scripts/gres.gd` (arche, cheminée, borne, colonne ; strates de `gres.gdshaderinc`), `scripts/grand_sablier.gd` (monument du centre, le sable remonte),
   `scripts/decor_sablier.gd` (nœud « Nature » : palmiers, colonnade de l'arène), `scripts/hameau_sablier.gd` (caravansérail : `TENTES`, `TAPIS`, `COUSSINS`). Chef : le Marchand d'Heures
   (`chef.gd` `_cadran()` : coups en cercle dans l'ordre d'un cadran, il remonte le temps deux fois).
+- Haut-Perchoir (Mer des Vents Hauts) : thème « pitons », `ile_thematique.gd` `_pitons()`. `scripts/pitons.gd` = tables `PITONS` (les 7 premiers se visitent), `PONTS`, `SOUFFLES`
+  et la forme de la roche (`sommet(k, x, z)`, `lisiere(k, angle, retrait)` ; `piton.gdshader`). `scripts/souffle.gd` : colonnes d'air qui portent le joueur (groupe « souffle », lu par `player.gd`).
+  `scripts/ponts_perchoir.gd` (ponts de corde), `scripts/decor_perchoir.gd` (nœud « Nature » : éboulis, `PERCHES`, `VALLEE`), `scripts/hameau_perchoir.gd` (nœud « Hameau » : huttes d'osier
+  `HUTTES`, manches à air, cerfs-volants), `scripts/harpe_vents.gd` (drapeau `ami_du_vent` : saut plus haut). Plan du sol `outils/masque_perchoir.py`, posé avec `sous_bois.gdshader`.
+  Lieu posé en hauteur : `"haut"` et `"places"` dans `lieux.gd`.
+- Suite du jeu après la carte : `PLAN.md` (vol et évolution des fruits, barres, Amirauté d'Airain et fiche de recherche, archéologie, Grand Registre, 20 royaumes à gouverner).

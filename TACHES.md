@@ -75,5 +75,6 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 
 - [x] Le Chant des Sept Cloches (12 chapitres, toutes les îles, deux fins) et Aubemer, la cité engloutie
 - [x] Île Sablier (grande, désert) : le Grand Sablier, l'oasis, le caravansérail, le Marchand d'Heures
-- [ ] Haut-Perchoir (piliers et ponts suspendus), la Vieille Dormeuse (île-tortue), Caillou-du-Phare (minuscule)
+- [x] Haut-Perchoir : pitons, ponts de corde, colonnes de vent, village d'osier
+- [ ] La Vieille Dormeuse (île-tortue), Caillou-du-Phare (minuscule)
 - [ ] Aurore boréale sur la Mer de Givre

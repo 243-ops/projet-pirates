@@ -133,18 +133,22 @@ func _semer_sommets() -> void:
 	for k in Pitons.PITONS.size():
 		var p: Array = Pitons.PITONS[k]
 		var gros: float = p[2]
-		for i in int(gros * gros * (4.2 if k > 0 else 2.6)):
+		for i in int(gros * gros * (8.5 if k > 0 else 6.0)):
 			var a := _hasard.randf() * TAU
 			var part := sqrt(_hasard.randf())
 			var retrait := gros * (1.0 - part) + 0.12
 			var taille := _hasard.randf_range(0.75, 1.3)
 			var q := Pitons.lisiere(k, a, retrait)
-			if k == 0 and retrait > 3.0 and _hasard.randf() < 0.8 or _sur_un_pont(k, a):
+			if k == 0 and retrait > 3.0 and _hasard.randf() < 0.85 or _sur_un_pont(k, a):
 				continue
 			var de := _hasard.randf()
 			var g := _ile + q
 			if de < 0.55:
-				_coller("grass_medium_01", g, Vector3.UP, taille * 1.35, 46.0)
+				for j in 5:
+					var ou := Vector2(q.x + _hasard.randfn(0, 0.22), q.z + _hasard.randfn(0, 0.22))
+					var d := ou - Vector2(p[0], p[1])
+					if d.length() < Pitons.bord(k, d.angle()) - 0.08:
+						_touffe(_ile + Vector3(ou.x, Pitons.sommet(k, ou.x, ou.y), ou.y), Vector3.UP, taille * _hasard.randf_range(1.1, 2.0))
 			elif de < 0.72:
 				_coller("celandine_01", g, Vector3.UP, taille * 1.2, 32.0)
 			elif de < 0.8:
@@ -159,7 +163,19 @@ func _semer_sommets() -> void:
 			if _sur_un_pont(k, a):
 				continue
 			var n := (Vector3(cos(a), 0, sin(a)) * _hasard.randf_range(0.8, 1.6) + Vector3.UP).normalized()
-			_coller("fern_02" if i % 5 == 0 else "grass_medium_01", _ile + Pitons.lisiere(k, a, 0.05), n, _hasard.randf_range(0.9, 1.5), 60.0)
+			var bord := _ile + Pitons.lisiere(k, a, 0.05)
+			if i % 5 == 0:
+				_coller("fern_02", bord, n, _hasard.randf_range(0.9, 1.5), 60.0)
+			else:
+				_touffe(bord, n, _hasard.randf_range(1.7, 2.6))
+
+
+func _touffe(p: Vector3, n: Vector3, taille: float) -> void:
+	var cle := ["grass_medium_01", "tall", _hasard.randi() % Nature.variantes("grass_medium_01", "tall").size(), 55.0, false]
+	if not _semis.has(cle):
+		_semis[cle] = []
+	var base := Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, _hasard.randf() * TAU)
+	_semis[cle].append(Transform3D(base.scaled(Vector3.ONE * taille), p - n * 0.02))
 
 
 func _sur_un_pont(k: int, a: float) -> bool:

@@ -7,13 +7,17 @@ uniform float sens = 1.0;
 uniform float hauteur = 15.0;
 
 void fragment() {
-	vec2 q = vec2(UV.x * 3.0 + UV.y * hauteur * 0.1 - TIME * 0.22 * sens, UV.y * hauteur * 0.035 + TIME * 0.32);
-	float a = texture(bruit, q).r;
-	float b = texture(bruit, q * vec2(2.0, 1.0) + vec2(0.3, TIME * 0.21)).r;
-	float filet = smoothstep(0.42, 0.95, a * 0.62 + b * 0.55);
-	float bouts = smoothstep(0.0, 0.22, UV.y) * (1.0 - smoothstep(0.84, 1.0, UV.y));
-	float tranche = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
+	// Hélices fines et inégales qui montent, cassées par le bruit.
+	float y = UV.y * hauteur;
+	float tour = UV.x + y * 0.045 * sens;
+	float casse = texture(bruit, vec2(tour * 2.0, y * 0.03 + TIME * 0.24)).r;
+	float a = texture(bruit, vec2(tour * 5.0 - TIME * 0.05 * sens, y * 0.012 + TIME * 0.17)).r;
+	float b = texture(bruit, vec2(tour * 9.0 + 0.4, y * 0.02 + TIME * 0.28)).r;
+	float filet = smoothstep(0.52, 0.86, a * 0.6 + b * 0.4) * smoothstep(0.35, 0.7, casse);
+	float bouts = smoothstep(0.0, 0.3, UV.y) * (1.0 - smoothstep(0.65, 1.0, UV.y));
+	// S'efface au bord de la colonne : jamais de contour net.
+	float face = smoothstep(0.08, 0.75, abs(dot(normalize(NORMAL), normalize(VIEW))));
 	float pres = smoothstep(1.5, 6.0, -VERTEX.z);
-	ALBEDO = vec3(0.86, 0.92, 0.95);
-	ALPHA = clamp(filet * bouts * (0.35 + 0.65 * tranche) * force, 0.0, 0.6) * pres;
+	ALBEDO = vec3(0.8, 0.86, 0.88);
+	ALPHA = clamp(filet * bouts * face * force * 0.42, 0.0, 0.4) * pres;
 }

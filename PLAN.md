@@ -62,6 +62,16 @@ Le jeu compte déjà 100 fruits (20 familles de 5). Chacun aura son propre chemi
 - **Ça se voit** : couleur, taille, son, traces sur le corps du pirate et barre de pouvoir changent à chaque stade.
 - **Construction** : d'abord un fruit complet pour valider le ressenti, puis une famille, puis les vingt.
 
+### Un fruit unique pour chaque joueur
+
+- **Au hasard pour chacun** : le premier fruit est tiré au sort parmi les 100 au début de l'aventure.
+- **Aucun doublon en multijoueur** : dans un même monde, un fruit n'appartient qu'à un seul joueur à la fois.
+- **Le monde tient le registre des fruits** : c'est le serveur, et non le jeu de chacun, qui tire et réserve le fruit, pour que deux joueurs
+  arrivés en même temps ne reçoivent jamais le même.
+- **Un fruit abandonné ou échangé** retourne dans le monde et peut être trouvé par quelqu'un d'autre.
+- **Les personnages du jeu** (chefs, amiraux, équipage) ont des fruits réservés, hors du tirage des joueurs.
+- **À prévoir** : 100 fruits, c'est 100 joueurs au plus par monde. Au-delà, ouvrir plusieurs mondes ou inventer de nouveaux fruits.
+
 ## Étape 2 : la grande enquête archéologique, « Les Pages de Pierre »
 
 Deuxième quête principale, menée en parallèle du Chant des Sept Cloches. Elle raconte **l'histoire du monde du jeu**.
