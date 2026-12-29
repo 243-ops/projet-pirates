@@ -26,6 +26,10 @@ func _ready() -> void:
 	var chemins := preload("res://scripts/chemins.gd").new()
 	chemins.name = "Chemins"
 	add_child(chemins)
+	# La quête principale (scripts/recit.gd).
+	var saga := preload("res://scripts/saga.gd").new()
+	saga.name = "Saga"
+	add_child(saga)
 	# Le repaire de la Dévoreuse, sur la route du Marais des Lanternes.
 	var pieuvre := preload("res://scenes/ennemis/pieuvre.gd").new()
 	pieuvre.name = "Pieuvre"
@@ -38,7 +42,7 @@ func _ready() -> void:
 func _creer_archipel() -> void:
 	var fiches: Dictionary = preload("res://scripts/iles.gd").ILES
 	for id in fiches:
-		if fiches[id]["theme"] == "":
+		if fiches[id]["theme"] == "" or fiches[id].has("cachee"):
 			continue
 		var ile := Node3D.new()
 		ile.set_script(preload("res://scripts/royaume.gd") if fiches[id]["theme"] == "royaume" else preload("res://scripts/ile_thematique.gd"))

@@ -165,7 +165,7 @@ func _degats_canon() -> int:
 
 func _vitesse_max() -> float:
 	return float(_infos()["vitesse"]) * (1.0 + 0.06 * Equipement.niveau_piece(niveau, "voiles") + Equipage.total("vitesse")
-		+ 0.02 * (GameState.niveau_competence("navigation") - 1))
+		+ 0.02 * (GameState.niveau_competence("navigation") - 1) + (0.1 if GameState.drapeaux.get("mer_chante", false) else 0.0))
 
 
 func _places() -> Array:

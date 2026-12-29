@@ -144,6 +144,7 @@ func _appliquer() -> void:
 	Batisseur.eclairer_vitres(nuit)
 	Champignon.regler_nuit(nuit)
 	Glaces.regler_nuit(nuit)
+	get_tree().call_group("cite_nuit", "regler_nuit", nuit)
 	ciel.set_shader_parameter("couverture", couverture)
 	ciel.set_shader_parameter("vent", vent)
 	# Une seule lampe : le soleil le jour, la lune la nuit (à l'opposé).

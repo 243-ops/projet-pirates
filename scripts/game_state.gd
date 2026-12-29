@@ -372,7 +372,7 @@ func prix(base: int) -> int:
 
 ## Multiplicateur de dégâts de la compétence de combat.
 func bonus_combat() -> float:
-	return 1.0 + 0.04 * (niveau_competence("combat") - 1)
+	return 1.0 + 0.04 * (niveau_competence("combat") - 1) + (0.08 if drapeaux.get("mer_libre", false) else 0.0)
 
 
 func _tenue_de_depart() -> void:

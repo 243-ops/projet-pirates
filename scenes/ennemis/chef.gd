@@ -17,6 +17,7 @@ const CHEFS := {
 	"braisebec": {"nom": "Henrik Cœur-de-Forge", "couleur": Color(1.0, 0.45, 0.12), "replique": "Approche, que je te martèle !"},
 	"givre": {"nom": "Mordgel", "couleur": Color(0.5, 0.85, 1.0), "replique": "Le froid garde tout. Il te gardera aussi."},
 	"orvelane": {"nom": "Le Baron Ronce", "couleur": Color(0.75, 0.95, 0.25), "replique": "Cette terre m'a tout pris. Je la reprends, épine par épine."},
+	"aubemer": {"nom": "La Commodore Sourdine", "couleur": Color(0.72, 0.78, 0.9), "replique": "Une île, c'est un nom sur une carte. J'efface les noms."},
 	"coques": {"nom": "L'Amiral Vert-de-Gris", "couleur": Color(0.35, 0.95, 0.75), "replique": "À l'abordage… pour l'éternité !"},
 }
 
@@ -42,6 +43,8 @@ func _ready() -> void:
 	corps.scale = Vector3.ONE * 1.45
 	super._ready()
 	Costumes.habiller(modele, id)
+	if id == "aubemer":
+		modele.tenir(load(Costumes.ARMES + "Weapon_Cutlass.gltf"), 1.05)
 	$BarreDeVie.hide()
 	var lueur := OmniLight3D.new()
 	lueur.light_color = couleur
@@ -134,6 +137,7 @@ func _signature(joueur: Node3D, numero: int) -> void:
 		"givre": await _crocs(joueur, numero)
 		"coques": await _bordee(joueur, numero)
 		"orvelane": await _ronces(joueur, numero)
+		"aubemer": await _silence(joueur, numero)
 
 
 ## Le sol à cet endroit.
@@ -159,6 +163,51 @@ func _impact(lieu: Vector3, rayon: float, delai: float, force: float, apres: Cal
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
 	if joueur and _a_plat(joueur.global_position - lieu) < rayon and absf(joueur.global_position.y - lieu.y) < 1.6:
 		joueur.subir_degats(int(degats * force), lieu)
+
+
+## Sourdine : le silence tombe par cercles qui suivent le joueur. Touché, on ne peut plus lancer son pouvoir pendant quatre secondes.
+func _silence(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Wave", 1.1)
+	_armer(0.6)
+	if phase == 2 and not renforts:
+		renforts = true
+		_appeler_les_gris()
+	for i in (5 if phase == 2 else 3):
+		if not is_instance_valid(joueur):
+			return
+		_impact(_sol(joueur.global_position), 2.1, 0.95, 0.7, _etouffer.bind(2.1))
+		if not await _attendre(0.42, numero):
+			return
+	if phase == 2:
+		_impact(_sol(global_position), 5.2, 1.1, 0.8, _etouffer.bind(5.2))
+		await _attendre(1.1, numero)
+
+
+func _etouffer(lieu: Vector3, rayon: float) -> void:
+	Sons.jouer("impact", lieu, -4.0)
+	Effets.onde(get_parent(), lieu + Vector3.UP * 0.2, couleur, rayon, 0.5)
+	Effets.bouffee(get_parent(), lieu + Vector3.UP * 0.4, Color(0.3, 0.32, 0.36, 0.75), 18, 0.9, 1.1, 2.6, Vector3.UP * 0.6, false)
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur and _a_plat(joueur.global_position - lieu) < rayon and absf(joueur.global_position.y - lieu.y) < 1.6:
+		if joueur.recharge_pouvoir < 1.0:
+			GameState.afficher_message("Le silence t'enveloppe : ton pouvoir se tait un moment.")
+		joueur.recharge_pouvoir = maxf(joueur.recharge_pouvoir, 4.0)
+
+
+func _appeler_les_gris() -> void:
+	GameState.afficher_message("« Procès-verbal. Deux agents. »")
+	for cote in [-1.0, 1.0]:
+		var m: Node3D = load("res://scenes/ennemis/bandit.tscn").instantiate()
+		m.vie_max = 120
+		m.degats = int(degats * 0.5)
+		m.butin = 0
+		m.get_node("Corps/Modele").tenue = "hommes/Suit"
+		m.position = position + Vector3(3.0 * cote, 0.4, 0)
+		get_parent().add_child(m)
+		Costumes.uniforme(m.modele)
+		vaincu.connect(func(_b: Node3D) -> void:
+			if is_instance_valid(m):
+				m.queue_free())
 
 
 ## Baron Ronce : une racine court vers le joueur en faisant jaillir des ronces, puis un cercle d'épines se referme.

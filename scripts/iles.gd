@@ -55,6 +55,12 @@ const ILES := {
 		"description": "Le courant y pousse tous les navires perdus. Des dizaines d'épaves s'entassent sur le sable gris, et leurs cales cachent encore des trésors.",
 		"dangers": "Pilleurs d'épaves redoutables.",
 		"materiaux": ["fer", "soie", "perle", "fil_or"], "filons": ["sel", "fer"], "nombre_filons": 3, "bois": 7, "bandits": 7},
+	# L'île engloutie de la quête principale : elle n'apparaît (monde, carte) qu'une fois le drapeau « cachee » levé (scripts/saga.gd).
+	"aubemer": {"nom": "Aubemer", "position": Vector2(175, 185), "rayon": 62.0, "niveau": 5, "cachee": "aubemer_remontee",
+		"mer": "Mer des Alizés", "theme": "aubemer", "couleur": Color(0.55, 0.78, 0.72),
+		"description": "La cité des Fondeurs, remontée du fond après soixante ans. Ses toits de bronze ruissellent encore, et ses lampes ne se sont jamais éteintes.",
+		"dangers": "La Compagnie du Silence.",
+		"materiaux": ["corail", "nacre", "perle"], "bandits": 0},
 	# Un royaume : bien plus grand, construit par scripts/royaume.gd à partir de scripts/orvelane.gd.
 	"orvelane": {"nom": "Royaume d'Orvelane", "position": Vector2(1150, 60), "rayon": 440.0, "niveau": 3,
 		"mer": "Mer d'Orvelane", "theme": "royaume", "couleur": Color(0.45, 0.62, 0.32),
@@ -62,3 +68,13 @@ const ILES := {
 		"dangers": "La bande des Ronces tient la forêt.",
 		"materiaux": ["lin", "coton", "cuir", "fer", "soie"], "bandits": 0},
 }
+
+
+## Les îles que le joueur peut connaître (Aubemer reste cachée tant qu'elle est au fond).
+static func connues() -> Array[String]:
+	var etat := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameState")
+	var liste: Array[String] = []
+	for id: String in ILES:
+		if not ILES[id].has("cachee") or (etat and etat.drapeaux.get(ILES[id]["cachee"], false)):
+			liste.append(id)
+	return liste

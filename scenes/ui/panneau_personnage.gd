@@ -9,6 +9,7 @@ const Objets = preload("res://scripts/objets.gd")
 const Fruits = preload("res://scripts/fruits.gd")
 
 var onglets: TabContainer
+var texte_recit: Label
 var _place := -1
 var grille_tenue: GridContainer
 var total_tenue: Label
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_onglet_couture()
 	_onglet_competences()
 	_onglet_pouvoir()
+	_onglet_recit()
 	for s in [GameState.tenue_change, GameState.inventaire_change, GameState.competence_change, GameState.or_change]:
 		s.connect(func(_a = null): if visible: rafraichir())
 
@@ -108,6 +110,7 @@ func rafraichir() -> void:
 	_remplir_sac()
 	_remplir_couture()
 	_remplir_competences()
+	_remplir_recit()
 	_remplir_pouvoir()
 
 
@@ -282,6 +285,25 @@ func _remplir_competences() -> void:
 			30 * GameState.niveau_competence(id), c["effet"]])
 	lignes.append("\nCombat : vaincre des ennemis. Couture : coudre. Récolte : ramasser des matériaux.\nNavigation : couler des navires. Commerce : acheter. Défense : encaisser en garde.")
 	texte_competences.text = "\n".join(lignes)
+
+
+# --- Récit : le carnet de la quête principale ------------------------------------
+
+func _onglet_recit() -> void:
+	texte_recit = _texte(_defilant("Récit"))
+
+
+func _remplir_recit() -> void:
+	var recit := preload("res://scripts/recit.gd")
+	var pages := preload("res://scripts/saga.gd").carnet()
+	var lignes := [recit.TITRE, ""]
+	if not GameState.drapeaux.has("saga"):
+		lignes.append("Les pages sont blanches. On dit que le vieux Bartok, au village, en sait plus long qu'il ne veut bien l'avouer.\nIl se confie plus volontiers à un pirate qui a un vrai navire et un équipage.")
+	for p in pages:
+		lignes.append("%s\n%s\n" % [p[0].to_upper(), p[1]])
+	if GameState.quete_actuelle != "":
+		lignes.append("En ce moment : %s" % GameState.quete_actuelle)
+	texte_recit.text = "\n".join(lignes)
 
 
 # --- Pouvoir -------------------------------------------------------------------

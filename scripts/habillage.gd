@@ -230,7 +230,7 @@ static func _gants(sq: Skeleton3D, n: int, c: Color, silhouette := "hommes") -> 
 
 
 ## Cape dans le dos, de plus en plus longue ; ciré avec col, capitaine avec bordure d'or.
-static func _cape(sq: Skeleton3D, n: int, c: Color) -> void:
+static func _cape(sq: Skeleton3D, n: int, c: Color, galon := OR) -> void:
 	var longueur: float = [0.0, 0.38, 0.75, 0.85, 1.0, 1.1][n]
 	var ouverture: float = [0.0, 1.5, 1.15, 1.25, 1.1, 1.2][n]
 	var tissu := _etoffe(c)
@@ -238,10 +238,10 @@ static func _cape(sq: Skeleton3D, n: int, c: Color) -> void:
 	if n >= 3:
 		_poser(sq, "Chest", _col(sq), tissu, Transform3D.IDENTITY, true)
 	if n == 5:
-		var bordure := _etoffe(OR, 0.8)
+		var bordure := _etoffe(galon, 0.8)
 		_poser(sq, "Chest", _toile(longueur + 0.04, ouverture + 0.06, -0.01), bordure, Transform3D(Basis(), Vector3(0, 1.48, 0.04)))
 		var devant := _dessus(sq, Vector3(0, 1.43, 0), Vector3.BACK)
-		_poser(sq, "Chest", _cylindre(0.024, 0.027, 0.012, 24), _matiere(OR, 0.9, 0.25), Transform3D(Basis.from_euler(Vector3(PI / 2.0, 0, 0)), devant.get("position", Vector3(0, 1.43, 0.13)) + Vector3(0, 0, 0.014)), true)
+		_poser(sq, "Chest", _cylindre(0.024, 0.027, 0.012, 24), _matiere(galon, 0.9, 0.25), Transform3D(Basis.from_euler(Vector3(PI / 2.0, 0, 0)), devant.get("position", Vector3(0, 1.43, 0.13)) + Vector3(0, 0, 0.014)), true)
 
 
 static func _etoffe(c: Color, metal := 0.0) -> ShaderMaterial:

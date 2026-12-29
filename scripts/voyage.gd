@@ -15,12 +15,19 @@ var en_cours := false
 
 func _ready() -> void:
 	add_to_group("voyage")
-	for id: String in Iles.ILES:
-		var d := Drapeau.new()
-		d.name = "Drapeau_" + id
-		d.id = id
-		drapeaux[id] = d
-		get_parent().add_child.call_deferred(d)
+	for id: String in Iles.connues():
+		ajouter(id)
+
+
+## Le drapeau d'une île (Aubemer reçoit le sien en remontant).
+func ajouter(id: String) -> void:
+	if drapeaux.has(id):
+		return
+	var d := Drapeau.new()
+	d.name = "Drapeau_" + id
+	d.id = id
+	drapeaux[id] = d
+	get_parent().add_child.call_deferred(d)
 
 
 ## Pourquoi on ne peut pas partir vers cette île ("" = on peut).

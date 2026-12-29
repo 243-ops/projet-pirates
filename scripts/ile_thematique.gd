@@ -7,6 +7,7 @@ const Iles := preload("res://scripts/iles.gd")
 const Decor := preload("res://scripts/decor.gd")
 const Recolte := preload("res://scripts/recolte.gd")
 const Navire = preload("res://scripts/navire.gd")
+const Aubemer := preload("res://scripts/aubemer.gd")
 const ModeleImporte := preload("res://scripts/modele_importe.gd")
 const Rodeurs := preload("res://scripts/rodeurs.gd")
 const BANDIT := preload("res://scenes/ennemis/bandit.tscn")
@@ -38,6 +39,8 @@ const Ouvrages = preload("res://scripts/ouvrages.gd")
 const BRUIT = preload("res://assets/textures/ecume.png")
 const TEXTURES := "res://assets/polyhaven/textures/"
 
+## La cité engloutie (scripts/aubemer.gd), sur son île seulement.
+var cite: Node3D
 ## Le sol sculpté (null pour la cité sur pilotis, qui a un plancher).
 var sol: Relief = null
 ## Aspect des rochers et des feuillages posés par le décor (voir _retoucher).
@@ -66,13 +69,18 @@ func _ready() -> void:
 		"volcan": _volcan()
 		"glacier": _glacier()
 		"epaves": _epaves()
+		"aubemer":
+			hauteur_rive = 1.25
+			cite = Aubemer.new()
+			cite.name = "Cite"
+			add_child(cite)
 	_recolte()
 	_bandits()
 	var lieux := Lieux.new()
 	lieux.name = "Lieux"
 	lieux.id = id
 	add_child(lieux)
-	if fiche["theme"] != "pilotis":
+	if fiche["theme"] not in ["pilotis", "aubemer"]:
 		var faune := Faune.new()
 		faune.name = "Faune"
 		faune.rayon = rayon
@@ -108,6 +116,8 @@ func point_de_debarquement(p: Vector3) -> Variant:
 func _hauteur(x: float, z: float) -> float:
 	if sol:
 		return sol.altitude(x, z)
+	if fiche["theme"] == "aubemer":
+		return Aubemer.altitude(x, z)
 	return QUAI if _sur_le_quai(Vector2(x, z)) else -5.0
 
 
@@ -1039,7 +1049,7 @@ func _un_bandit(i: int, n: int) -> Node3D:
 func _chef(n: int) -> void:
 	await get_tree().process_frame  # la sauvegarde est rechargée après la construction des îles
 	await get_tree().process_frame
-	if not Chef.CHEFS.has(id) or GameState.drapeaux.get("chef_" + id, false):
+	if fiche.has("cachee") or not Chef.CHEFS.has(id) or GameState.drapeaux.get("chef_" + id, false):
 		return
 	var c := BANDIT.instantiate()
 	c.set_script(Chef)

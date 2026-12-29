@@ -23,6 +23,9 @@ const TENUES := {
 		"Skin": Color(0.6, 0.74, 0.85), "Velours_Rouge": Color(0.12, 0.24, 0.4), "Velours_Ivoire": Color(0.75, 0.82, 0.9), "Velours_Noir": Color(0.1, 0.14, 0.22),
 		"Gold": Color(0.7, 0.88, 1.0), "Cuir_Noir": Color(0.16, 0.18, 0.24), "Lin_Blanc": Color(0.8, 0.88, 0.95), "Hair": Color(0.85, 0.9, 0.96),
 		"Hair_Dessous": Color(0.85, 0.9, 0.96), "Sourcils": Color(0.85, 0.9, 0.96)}},
+	"aubemer": {"tenue": "femmes/Suit", "couleurs": {
+		"Laine_Grise": Color(0.36, 0.385, 0.43), "Laine_Noire": Color(0.3, 0.32, 0.36), "Velours_Noir": Color(0.24, 0.255, 0.29), "Lin_Blanc": Color(0.7, 0.72, 0.75),
+		"Gold": Color(0.6, 0.63, 0.68), "Cuir_Noir": Color(0.05, 0.052, 0.058), "Hair": Color(0.78, 0.79, 0.81), "Hair_Dessous": Color(0.7, 0.71, 0.74), "Sourcils": Color(0.5, 0.5, 0.52)}},
 	"coques": {"tenue": "hommes/Suit,Suit,Suit,Adventurer", "couleurs": {
 		"Skin": Color(0.42, 0.62, 0.55), "Laine_Noire": Color(0.05, 0.2, 0.18), "Laine_Grise": Color(0.1, 0.26, 0.23), "Velours_Noir": Color(0.04, 0.13, 0.12),
 		"Cuir_Noir": Color(0.05, 0.1, 0.1), "Metal": Color(0.28, 0.62, 0.5), "Gold": Color(0.28, 0.62, 0.5), "Lin_Blanc": Color(0.62, 0.74, 0.66),
@@ -46,6 +49,7 @@ static func habiller(perso: Node3D, id: String) -> void:
 		"givre": _mordgel(perso, sq)
 		"coques": _amiral(perso, sq)
 		"orvelane": _baron(perso, sq)
+		"aubemer": _commodore(perso, sq)
 
 
 static func _recolorer(maillage: MeshInstance3D, couleurs: Dictionary) -> void:
@@ -55,6 +59,14 @@ static func _recolorer(maillage: MeshInstance3D, couleurs: Dictionary) -> void:
 			var copie: StandardMaterial3D = m.duplicate()
 			copie.albedo_color = couleurs[m.resource_name]
 			maillage.set_surface_override_material(i, copie)
+
+
+## L'uniforme de la Compagnie Grise : laine cendre de la tête aux pieds, boutons d'étain.
+static func uniforme(perso: Node3D, clarte := 1.0) -> void:
+	var laine := Color(0.31, 0.33, 0.365) * clarte
+	for m: MeshInstance3D in perso.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh and m.visible:
+			_recolorer(m, {"Laine_Noire": laine, "Laine_Grise": laine, "Velours_Noir": laine * 0.75, "Laine": laine, "Gold": Color(0.5, 0.52, 0.56)})
 
 
 static func _brillant(c: Color, force: float) -> StandardMaterial3D:
@@ -355,6 +367,18 @@ static func _baron(perso: Node3D, sq: Skeleton3D) -> void:
 	if not revers.is_empty():
 		_coudre(sq, "Chest", P.rose(0.034), P.matiere(Color(0.36, 0.02, 0.04), 0.0, 0.7, 0.0, 0.3), revers["position"] - H.liaison(sq, "Chest").origin, Vector3(75, 0, -12))
 	perso.tenir(load(ARMES + "Weapon_DoubleAxe.gltf"), 1.2)
+
+
+## La Commodore Sourdine : tout en gris, cape d'uniforme, bicorne, foulard remonté, épaulettes d'argent ; à la ceinture, une cloche sans battant.
+static func _commodore(perso: Node3D, sq: Skeleton3D) -> void:
+	var argent := P.matiere(Color(0.55, 0.58, 0.63), 0.85, 0.35, 0.0, 0.8, 12.0)
+	H._cape(sq, 5, Color(0.29, 0.31, 0.35), Color(0.6, 0.63, 0.68))
+	H.accessoire(sq, "femmes", "Chapeau_5", Color(0.2, 0.215, 0.245))
+	_recolorer(sq.get_node("Habit_Chapeau_5"), {"Gold": Color(0.6, 0.63, 0.68), "Gold_Chapeau": Color(0.6, 0.63, 0.68), "Plume_Chapeau": Color(0.5, 0.52, 0.56)})
+	H.accessoire(sq, "femmes", "Echarpe", Color(0.27, 0.29, 0.33))
+	for cote in [-1.0, 1.0]:
+		_epaule(sq, cote, P.tour(P.lisse([[0.0, 0.010], [0.045, 0.009], [0.058, 0.004], [0.064, 0.007], [0.069, 0.0], [0.064, -0.007], [0.052, -0.005]]), 48,
+			func(a: float, u: float) -> Array: return [0.0, 0.0018 * sin(a * 36.0) * smoothstep(0.4, 0.7, u)]), argent, Vector3(0.0, 0.064, 0), -16.0)
 
 
 ## L'Amiral Vert-de-Gris : grand uniforme rongé par la mer, chapeau à plumes, épaulettes de cuivre à franges, sabre.

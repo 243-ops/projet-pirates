@@ -138,7 +138,7 @@ func _initialize():
 	v("B ne fait pas rouler", j.esquive <= 0.0)
 	await appui(JOY_BUTTON_DPAD_UP)
 	v("croix haut : personnage", menu.personnage.is_visible_in_tree())
-	for i in 5:
+	for i in menu.personnage.onglets.get_tab_count():
 		v("focus onglet %d" % i, root.gui_get_focus_owner() != null and menu.personnage.is_ancestor_of(root.gui_get_focus_owner()))
 		await appui(JOY_BUTTON_RIGHT_SHOULDER)
 	v("tour des onglets", menu.personnage.onglets.current_tab == 0, menu.personnage.onglets.current_tab)

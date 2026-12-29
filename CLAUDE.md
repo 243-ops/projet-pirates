@@ -332,7 +332,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd`, `test_commerces.gd` et `test_grottes.gd` (28, 14, 30, 22, 19, 21, 26, 8, 36, 17, 72, 22 et 43 vérifications ; manette et commerces avec `--fixed-fps 60` ; grottes : `-- depart givre` pour n'en essayer que certaines ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd`, `test_commerces.gd` et `test_grottes.gd` (28, 14, 30, 22, 19, 21, 26, 8, 36, 17, 73, 22 et 67 vérifications ; manette et commerces avec `--fixed-fps 60` ; grottes : `-- depart givre` pour n'en essayer que certaines ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash
@@ -362,3 +362,11 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   `scripts/accessoires.gd` : `SORTES` (ancien nom de modèle → objet dessiné : feu, lampe, étal, charrette, tonneau, tente, colonne…), posé par `lieux.gd` `_element()`
   sur toutes les îles. Bois des bâtisses du royaume : `_charpente()` (éclairci), jamais `_boiserie()` directement.
 - Pixel infiniment brillant (halo blanc) = `pow()` d'un nombre négatif ou `normalize()` d'un vecteur nul dans un shader : borner avec `max(…, 0.0)`.
+- Quête principale « Le Chant des Sept Cloches » : `scripts/recit.gd` = toutes les données (`CLOCHES`, `CHAPITRES` (12), `ETAPES` ; genres « parler », « apporter », « cloche »,
+  « combat », « ramasser », « suite », « concert », « chef » ; `existant` = habitant déjà sur l'île, `gain` = drapeau de chaque réponse), `scripts/saga.gd` la joue (nœud « Saga » créé par
+  `main.gd`, étape en cours dans `drapeaux["saga"]`). Elle commence avec le premier membre d'équipage. Ajouter une étape = une entrée dans `ETAPES`. Carnet : onglet Récit du panneau Personnage.
+  `scripts/cloche.gd` (bronze, portique, `habit` propre à chaque île), `scenes/items/objet_recit.gd`, `scenes/world/fanal_recit.gd`. Soldats gris : `Costumes.uniforme()`.
+- Aubemer, la cité engloutie : île `cachee` (drapeau) d'`iles.gd`, invisible sur les cartes tant qu'elle n'est pas remontée : toujours passer par `Iles.connues()` et non `ILES` pour montrer les îles.
+  `scripts/aubemer.gd` (tables `ETAGES`, `ESCALIERS`, `MAISONS`, `CAMPANILES`, `LAMPES` ; `place(angle, distance)` = repère d'un lieu ; `surgir()`, `briser()`), pierre `engloutie.gdshader`,
+  toits `toit_bronze.gdshader`, nuit par le groupe « cite_nuit ». Chef : la Commodore Sourdine. Deux fins : `mer_chante` (bateau +10 %) ou `mer_libre` (combat +8 %).
+  Test : `test_recit.gd -- debut` et `-- finale` (`--fixed-fps 60`, 75 et 42 vérifications).

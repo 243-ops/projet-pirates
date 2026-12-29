@@ -377,6 +377,27 @@ def grotte():
     return grave * (0.7 + 0.3 * np.sin(2 * np.pi * t / duree * 2)) + air * 0.18 * (0.5 + 0.5 * np.sin(2 * np.pi * t / duree * 3 + 1))
 
 
+def cloche(freq, duree=5.0):
+    """Cloche de bronze : partiels légèrement faux qui battent, les aigus s'éteignent d'abord."""
+    n = secondes(duree)
+    t = np.arange(n) / TAUX
+    son = np.zeros(n)
+    for rapport, force, declin in [(0.5, 0.55, 2.4), (1.0, 1.0, 1.7), (1.19, 0.6, 1.3), (1.5, 0.35, 1.0), (2.0, 0.6, 0.8),
+                                   (2.51, 0.3, 0.45), (3.01, 0.25, 0.3), (4.17, 0.18, 0.16), (5.43, 0.12, 0.09)]:
+        for ecart in (-0.6, 0.6):
+            son += force * np.sin(2 * np.pi * (freq * rapport + ecart) * t) * np.exp(-t / declin)
+    choc = passe_bas(bruit_bref(0.05), 3500) * enveloppe(secondes(0.05), 0, 0.01)
+    son[:len(choc)] += choc * 1.2
+    return son * np.linspace(1, 0, n) ** 0.5
+
+
+def cloches():
+    """Les sept cloches du récit (scripts/recit.gd), chacune sa note, et la Mère-Cloche."""
+    for i, freq in enumerate([523.3, 293.7, 440.0, 349.2, 220.0, 587.3, 261.6]):
+        enregistrer("cloche_%d" % (i + 1), cloche(freq), 0.75)
+    enregistrer("cloche_mere", cloche(98.0, 9.0), 0.9)
+
+
 def main():
     os.makedirs(DOSSIER, exist_ok=True)
     print("Génération des sons dans", os.path.abspath(DOSSIER))
@@ -402,6 +423,7 @@ def main():
     enregistrer("grotte", grotte(), 0.6)
     enregistrer("pas_pierre", pas(3200, 60, 0.45, 0.11), 0.6)
     enregistrer("pas_eau", balayage(0.35, 2400, 500)[:secondes(0.35)] * enveloppe(secondes(0.35), 0.02, 0.09), 0.5)
+    cloches()
 
 
 if __name__ == "__main__":

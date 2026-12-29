@@ -65,7 +65,7 @@ func _on_dialogue_termine(_pnj: Node3D) -> void:
 	GameState.afficher_message("%s rejoint ton équipage : %s !" % [nom, infos.get("role", "")])
 	Sons.jouer("pieces")
 	if GameState.equipage.size() >= Equipage.MEMBRES.size():
-		GameState.definir_quete("Ton équipage est au complet ! La mer est vaste : d'autres îles t'attendent… (à suivre)")
+		GameState.afficher_message("Ton équipage est au complet !")
 	GameState.sauvegarder(true)
 	remove_from_group("interactif")
 	var depart := create_tween()

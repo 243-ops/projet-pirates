@@ -58,6 +58,17 @@ const LIEUX := {
 		{"angle": 205.0, "r": 31.0, "rayon": 10.0, "elements": [],
 		 "coffre": [2.6, 5.6, 320]},
 	],
+	"aubemer": [
+		{"angle": 304.0, "r": 51.0, "rayon": 6.0, "elements": [], "pnj": [
+			{"nom": "Perrette Bourdon, marchande de clochettes", "tenue": "femmes/Medieval", "x": 2.0, "z": 0.5, "lignes": ["Clochettes ! Clochettes toutes fraîches ! … Enfin, d'il y a soixante ans.", "Le poisson, par contre, je l'ai jeté."]},
+			{"nom": "Tibert le veilleur", "tenue": "hommes/Worker", "x": -4.0, "z": 1.0, "marche": [[-4, 1], [6, 2], [8, -3], [-3, -3]],
+				"lignes": ["J'ai fermé un œil cinq minutes. Cinq minutes ! Et maintenant il y a une étoile de mer sur ma lanterne."]}]},
+		{"angle": 150.0, "r": 50.0, "rayon": 6.0, "elements": [], "coffre": [0.0, -4.5, 500], "pnj": [
+			{"nom": "Ombeline la tisserande", "tenue": "femmes/Casual", "x": 1.0, "z": 2.0, "lignes": ["Tout est encore mouillé. Mes draps, mes rideaux, mon mari.",
+				"On dit qu'en rêvant, la ville entière chantait la même note. Moi, je rêvais de tartines."]}]},
+		{"angle": 214.0, "r": 33.0, "rayon": 6.0, "elements": [], "pnj": [
+			{"nom": "Le petit Colas", "tenue": "hommes/Casual_Hoodie", "x": 0.0, "z": 0.0, "lignes": ["Mon grand frère est parti pêcher juste avant la nuit.", "Il doit être drôlement vieux, maintenant. Je vais enfin pouvoir le battre à la course."]}]},
+	],
 	"coques": [
 		{"angle": 60.0, "r": 24.0, "rayon": 8.0, "elements": [],
 		 "pnj": [{"nom": "Octave le récupérateur", "tenue": "hommes/Worker,Adventurer,Adventurer,Farmer", "x": -1.6, "z": 0.4, "rot": 150, "mission": "medaillons_marins"}]},

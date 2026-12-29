@@ -42,6 +42,7 @@ var _matiere_herbe: ShaderMaterial
 var _touffe: ArrayMesh
 var _dalles := {}
 var _tache := -1
+var _abandon := false
 var _cle_tache := Vector2i.ZERO
 var _resultat := {}
 var _corps: StaticBody3D
@@ -63,10 +64,11 @@ func _ready() -> void:
 
 ## Calcule toute la forêt (dans un fil à part) puis l'affiche.
 func semer() -> void:
-	var tache := WorkerThreadPool.add_task(_calculer)
-	while not WorkerThreadPool.is_task_completed(tache):
+	_tache = WorkerThreadPool.add_task(_calculer)
+	while not WorkerThreadPool.is_task_completed(_tache):
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(tache)
+	WorkerThreadPool.wait_for_task_completion(_tache)
+	_tache = -1
 	for nom in ESPECES:
 		_formes.append(forme(nom))
 	for p in SOUS_BOIS:
@@ -111,6 +113,8 @@ func _calculer() -> void:
 	h.seed = 4051
 	var n := int(440.0 / PAS)
 	for j in range(-n, n):
+		if _abandon:
+			return
 		for i in range(-n, n):
 			var x := (i + h.randf()) * PAS
 			var z := (j + h.randf()) * PAS
@@ -340,6 +344,7 @@ func finir(p: Vector3) -> void:
 
 
 func _exit_tree() -> void:
+	_abandon = true  # quitter pendant la préparation : le calcul en arrière-plan s'arrête avant que la forêt disparaisse
 	if _tache >= 0:
 		WorkerThreadPool.wait_for_task_completion(_tache)
 		_tache = -1

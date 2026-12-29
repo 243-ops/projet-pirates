@@ -144,7 +144,7 @@ func _process(delta: float) -> void:
 	if joueur == null or not joueur.is_visible_in_tree():
 		return
 	var p := Vector2(joueur.global_position.x, joueur.global_position.z)
-	for id in Iles.ILES:
+	for id in Iles.connues():
 		var ile: Dictionary = Iles.ILES[id]
 		if not GameState.drapeaux.get("visite_" + id, false) and _sur(id, ile, joueur.global_position):
 			GameState.drapeaux["visite_" + id] = true
@@ -198,7 +198,7 @@ func _dessiner() -> void:
 		_texte(police, mer["nom"], centre, 13, Color(1, 1, 1, 0.35))
 	zone.draw_rect(Rect2(Vector2.ZERO, zone.size), Color(0.85, 0.7, 0.45), false, 3.0)
 	_texte(police, "N", Vector2(c * 0.5, 22), 20, Color(1.0, 0.4, 0.35))
-	for id in Iles.ILES:
+	for id in Iles.connues():
 		var ile: Dictionary = Iles.ILES[id]
 		var p := _vers_carte(ile["position"])
 		var r := maxf(ile["rayon"] * echelle, 6.0)
@@ -250,7 +250,7 @@ func _texte(police: Font, texte: String, centre: Vector2, taille: int, couleur: 
 
 func _ile_sous(p: Vector2) -> String:
 	var echelle := _echelle()
-	for id in Iles.ILES:
+	for id in Iles.connues():
 		var ile: Dictionary = Iles.ILES[id]
 		if p.distance_to(_vers_carte(ile["position"])) < maxf(ile["rayon"] * echelle, 6.0) + 10.0:
 			return id
@@ -302,7 +302,7 @@ func _voyager() -> void:
 func _remplir_fiche(id: String) -> void:
 	if id == "":
 		titre.text = "Carte du monde"
-		infos.text = "%d îles connues · %d visitées" % [Iles.ILES.size(), _nombre_visitees()]
+		infos.text = "%d îles connues · %d visitées" % [Iles.connues().size(), _nombre_visitees()]
 		description.text = "Les mers sont de plus en plus dangereuses à mesure qu'on s'éloigne de l'Île du Départ. Regarde le niveau conseillé avant de lever l'ancre !"
 		dangers.text = ""
 		etat.text = ""
@@ -331,7 +331,7 @@ func _distance(ile: Dictionary) -> int:
 
 func _nombre_visitees() -> int:
 	var n := 0
-	for id in Iles.ILES:
+	for id in Iles.connues():
 		if GameState.drapeaux.get("visite_" + id, false):
 			n += 1
 	return n

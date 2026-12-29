@@ -70,3 +70,9 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 - Idéalement : un morceau calme pour l'île, et un plus rythmé pour les combats navals.
 
 *EN: Better music: a calm island theme and a livelier naval-battle theme (own work or CC0, .ogg).*
+
+## Quête principale et nouvelles îles
+
+- [x] Le Chant des Sept Cloches (12 chapitres, toutes les îles, deux fins) et Aubemer, la cité engloutie
+- [ ] Île Sablier (grande, désert), Haut-Perchoir (piliers et ponts suspendus), la Vieille Dormeuse (île-tortue), Caillou-du-Phare (minuscule)
+- [ ] Aurore boréale sur la Mer de Givre

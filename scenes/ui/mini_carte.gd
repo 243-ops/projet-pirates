@@ -91,7 +91,7 @@ func _choisir_vue() -> void:
 		return
 	var ici := ""
 	var plus_pres := 90.0
-	for id: String in Iles.ILES:
+	for id: String in Iles.connues():
 		var f: Dictionary = Iles.ILES[id]
 		var d: float = Vector2(centre.x, centre.z).distance_to(f["position"]) - f["rayon"]
 		if d < plus_pres:
@@ -212,7 +212,7 @@ func _dessiner() -> void:
 	var rond := PackedVector2Array()
 	for i in 40:
 		rond.append(m + Vector2.from_angle(TAU * i / 40.0) * (r - 2.0))
-	for id: String in Iles.ILES if get_tree().get_first_node_in_group("sous_terre") == null else {}:
+	for id: String in Iles.connues() if get_tree().get_first_node_in_group("sous_terre") == null else []:
 		var f: Dictionary = Iles.ILES[id]
 		var d: Vector2 = f["position"] - Vector2(centre.x, centre.z)
 		if vues.has(id) or d.length() > f["rayon"] + portee:
