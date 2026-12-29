@@ -8,9 +8,9 @@ extends Node3D
 ## - genre : « feu », « lampe » (la taille est la hauteur), « etal », « lave ».
 ## Tout est posé sur le sol par un rayon, une fois les collisions prêtes.
 
+const Accessoires := preload("res://scripts/accessoires.gd")
 const ModeleImporte = preload("res://scripts/modele_importe.gd")
 const Epreuve = preload("res://scenes/world/epreuve.gd")
-const Effets = preload("res://scripts/effets.gd")
 const Nature = preload("res://scripts/nature.gd")
 const PNJ_SCENE = "res://scenes/pnj/pnj.tscn"
 const COFFRE_SCENE = "res://scenes/items/coffre.tscn"
@@ -192,11 +192,16 @@ func _au_sol(p: Vector3) -> Vector3:
 
 func _element(e: Array, lieu: Vector3, lacet: float) -> void:
 	var tourne: float = lacet + deg_to_rad(e[4])
+	if Accessoires.SORTES.has(e[0]):
+		var objet := Accessoires.new()
+		objet.sorte = e[0]
+		objet.taille = e[3]
+		objet.position = lieu
+		objet.rotation.y = tourne
+		add_child(objet)
+		return
 	match e[0]:
-		"feu": _feu(lieu, e[3])
-		"lampe": _lampe(lieu, e[3])
 		"lave": _lave(lieu, e[3])
-		"etal": _etal(lieu, e[3], tourne)
 		_: _modele(e[0], lieu, e[3], tourne, not SANS_COLLISION.has(e[0]))
 
 
@@ -252,56 +257,6 @@ func _couleur(c: Color, lumiere := 0.0) -> StandardMaterial3D:
 	return m
 
 
-func _feu(lieu: Vector3, taille: float) -> void:
-	_modele("n:campfire_stones", lieu, -2.0 * taille, 0.0, false)
-	_modele("n:campfire_logs", lieu, -1.5 * taille, 0.4, false)
-	_lumiere(lieu + Vector3.UP * 1.1, Color(1.0, 0.55, 0.2), 2.4, 11.0)
-	var f := CPUParticles3D.new()
-	f.amount = 22
-	f.lifetime = 0.8
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * 0.75
-	quad.material = Effets.matiere_particule(true)
-	f.mesh = quad
-	f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	f.emission_sphere_radius = 0.22
-	f.direction = Vector3.UP
-	f.spread = 12.0
-	f.gravity = Vector3(0, 1.6, 0)
-	f.initial_velocity_min = 0.5
-	f.initial_velocity_max = 1.3
-	var taille_vie := Curve.new()
-	taille_vie.add_point(Vector2(0, 1))
-	taille_vie.add_point(Vector2(1, 0))
-	f.scale_amount_curve = taille_vie
-	var teintes := Gradient.new()
-	teintes.set_color(0, Color(1.0, 0.75, 0.3, 0.9))
-	teintes.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
-	f.color_ramp = teintes
-	f.position = lieu + Vector3.UP * 0.3
-	f.visibility_range_end = 90.0
-	add_child(f)
-
-
-func _lampe(lieu: Vector3, h: float) -> void:
-	var bois: Material = load("res://assets/materiaux/bois.tres")
-	var poteau := CylinderMesh.new()
-	poteau.top_radius = 0.06
-	poteau.bottom_radius = 0.1
-	poteau.height = h
-	_maille(poteau, bois, Transform3D(Basis(), lieu + Vector3.UP * h * 0.5))
-	var bras := BoxMesh.new()
-	bras.size = Vector3(0.8, 0.07, 0.07)
-	_maille(bras, bois, Transform3D(Basis(), lieu + Vector3(0.3, h - 0.1, 0)))
-	var verre := CylinderMesh.new()
-	verre.top_radius = 0.14
-	verre.bottom_radius = 0.17
-	verre.height = 0.34
-	verre.radial_segments = 6
-	_maille(verre, _couleur(Color(1.0, 0.72, 0.35), 3.0), Transform3D(Basis(), lieu + Vector3(0.62, h - 0.42, 0)))
-	_lumiere(lieu + Vector3(0.62, h - 0.42, 0), Color(1.0, 0.68, 0.35), 1.2, 8.0)
-
-
 func _lave(lieu: Vector3, rayon: float) -> void:
 	var disque := CylinderMesh.new()
 	disque.top_radius = rayon
@@ -348,34 +303,6 @@ func _lave(lieu: Vector3, rayon: float) -> void:
 
 
 ## Un étal : comptoir, quatre poteaux, toile rayée et marchandises.
-func _etal(lieu: Vector3, h: float, tourne: float) -> void:
-	var t := Transform3D(Basis(Vector3.UP, tourne), lieu)
-	var bois: Material = load("res://assets/materiaux/bois.tres")
-	var teinte := Color.from_hsv(fposmod(lieu.x * 0.13 + lieu.z * 0.07, 1.0), 0.6, 0.75)
-	var comptoir := BoxMesh.new()
-	comptoir.size = Vector3(2.6, 0.95, 0.8)
-	_maille(comptoir, bois, t * Transform3D(Basis(), Vector3(0, 0.47, 0.5)), true)
-	var poteau := BoxMesh.new()
-	poteau.size = Vector3(0.1, h, 0.1)
-	for x in [-1.35, 1.35]:
-		for z in [-0.9, 0.95]:
-			_maille(poteau, bois, t * Transform3D(Basis(), Vector3(x, h * 0.5, z)))
-	var bande := BoxMesh.new()
-	bande.size = Vector3(0.5, 0.05, 2.5)
-	for i in 6:
-		_maille(bande, _couleur(teinte if i % 2 == 0 else Color(0.93, 0.89, 0.8)),
-			t * Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(-1.25 + 0.5 * i, h, 0.05)))
-	var article := SphereMesh.new()
-	article.radius = 0.12
-	article.height = 0.22
-	article.radial_segments = 8
-	article.rings = 4
-	for i in 12:
-		_maille(article, _couleur(Color.from_hsv(fposmod(0.02 + 0.09 * (i / 4), 1.0), 0.75, 0.85)),
-			t * Transform3D(Basis(), Vector3(-1.05 + 0.19 * i, 1.04, 0.38 + 0.22 * (i % 2))))
-
-
-
 func _habitant(p: Dictionary, lieu: Vector3, lacet: float, repere: Transform3D) -> void:
 	var pnj: Node3D = load(PNJ_SCENE).instantiate()
 	if p.has("mission"):

@@ -22,12 +22,6 @@ varying vec3 face;
 void vertex() {
 	lieu = VERTEX;
 	face = NORMAL;
-	if (genre < 2) {
-		// Repère à plat sur le mur : u à l'horizontale, v vers le bas.
-		vec3 a = abs(NORMAL);
-		TANGENT = a.y > max(a.x, a.z) ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL));
-		BINORMAL = cross(NORMAL, TANGENT);
-	}
 }
 
 float gris(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
@@ -35,6 +29,13 @@ float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 
 void fragment() {
 	vec3 a = abs(face);
+	if (genre < 2) {
+		// Repère à plat sur le mur : u à l'horizontale, v vers le bas. Calculé ici : entre deux sommets opposés il s'annulait
+		// et donnait un pixel infiniment brillant.
+		vec3 droite = a.y > max(a.x, a.z) ? vec3(1.0, 0.0, 0.0) : cross(vec3(0.0, 1.0, 0.0), face);
+		TANGENT = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(droite + vec3(1e-4, 0.0, 1e-4), 0.0)).xyz);
+		BINORMAL = normalize(cross(NORMAL, TANGENT) + 1e-5);
+	}
 	vec2 plat = a.y > max(a.x, a.z) ? lieu.xz : (a.x > a.z ? vec2(-lieu.z * sign(face.x), -lieu.y) : vec2(lieu.x * sign(face.z), -lieu.y));
 	float grand = gris(texture(taches, plat * 0.09 + 0.3).rgb) * 3.4;
 	float moyen = gris(texture(taches, plat.yx * 0.31).rgb) * 3.4;

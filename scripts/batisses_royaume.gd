@@ -214,7 +214,7 @@ func _creneaux(a: Vector3, b: Vector3, ep: float) -> void:
 func _banniere(p: Vector3, angle: float, l: float, h: float) -> void:
 	var t := _ici(p, Vector3(0, angle, 0))
 	var or_ := _unie(Color(0.85, 0.62, 0.2), 0.5, 0.4)
-	_boite(_boiserie(Color(0.4, 0.28, 0.18)), Vector3(l + 0.5, 0.12, 0.12), t * _ici(Vector3(0, 0, 0.3)))
+	_boite(_charpente(Color(0.4, 0.28, 0.18)), Vector3(l + 0.5, 0.12, 0.12), t * _ici(Vector3(0, 0, 0.3)))
 	var m := _drap(Color(0.07, 0.13, 0.32))
 	var z := 0.3
 	_quad(m, [t * Vector3(-l / 2, 0, z), t * Vector3(l / 2, 0, z), t * Vector3(l / 2, -h, z), t * Vector3(0, -h - l * 0.4, z)], t.basis.z)
@@ -231,7 +231,7 @@ func _banniere(p: Vector3, angle: float, l: float, h: float) -> void:
 
 func _porte(p: Vector3, angle: float, l: float, h: float) -> void:
 	var t := _ici(p, Vector3(0, angle, 0))
-	var bois := _boiserie(Color(0.42, 0.29, 0.19))
+	var bois := _charpente(Color(0.42, 0.29, 0.19))
 	var fer := _unie(Color(0.15, 0.15, 0.16), 0.5, 0.7)
 	var n := maxi(4, int(l / 0.4))
 	for i in n:
@@ -249,7 +249,7 @@ func _porte(p: Vector3, angle: float, l: float, h: float) -> void:
 
 
 func _oriflamme(p: Vector3, h: float, taille := 2.4) -> void:
-	var bois := _boiserie(Color(0.45, 0.33, 0.22))
+	var bois := _charpente(Color(0.45, 0.33, 0.22))
 	_tube(bois, p, p + Vector3.UP * h, 0.09, 0.05, 6)
 	var f := MeshInstance3D.new()
 	var plan := PlaneMesh.new()
@@ -290,8 +290,8 @@ void fragment() {
 
 ## Moulin à vent : base de pierre, tour crépie, galerie, calotte de tuiles, quatre ailes qui tournent.
 func _moulin(_r: Dictionary) -> void:
-	var bois := _boiserie(Color(0.62, 0.47, 0.33))
-	var sombre := _boiserie(Color(0.4, 0.29, 0.2))
+	var bois := _charpente(Color(0.62, 0.47, 0.33))
+	var sombre := _charpente(Color(0.4, 0.29, 0.2))
 	_tour(_pierre(), [Vector2(4.0, -SOUS_SOL), Vector2(3.8, 1.8), Vector2(3.6, 1.9)], Transform3D(), 20)
 	_tour(_crepi(), [Vector2(3.55, 1.9), Vector2(2.6, 10.2), Vector2(2.75, 10.4)], Transform3D(), 20)
 	for y in [1.95, 10.3]:
@@ -333,7 +333,7 @@ func _moulin(_r: Dictionary) -> void:
 
 
 func _ailes() -> void:
-	var bois := _boiserie(Color(0.45, 0.33, 0.23))
+	var bois := _charpente(Color(0.45, 0.33, 0.23))
 	var toile := _drap(Color(0.88, 0.82, 0.68))
 	_tube(bois, Vector3(0, 0, -0.25), Vector3(0, 0, 0.35), 0.45, 0.32, 10)
 	for i in 4:
@@ -351,7 +351,7 @@ func _ailes() -> void:
 func _ruche(r: Dictionary) -> void:
 	var paille := _unie(Color(0.8, 0.6, 0.28), 0.95, 0.0)
 	var ombre := _unie(Color(0.55, 0.38, 0.16), 0.95, 0.0)
-	var bois := _boiserie(Color(0.6, 0.46, 0.34))
+	var bois := _charpente(Color(0.6, 0.46, 0.34))
 	var n: int = r.get("nombre", 3)
 	var l := n * 1.05
 	_boite(bois, Vector3(l + 0.2, 0.1, 0.9), _ici(Vector3(0, 0.62, 0)))
@@ -509,7 +509,7 @@ func _donjon(_r: Dictionary) -> void:
 
 ## Halle du marché : poteaux, charpente et grand toit de tuiles.
 func _halle(_r: Dictionary) -> void:
-	var bois := _boiserie(Color(0.55, 0.4, 0.28))
+	var bois := _charpente(Color(0.55, 0.4, 0.28))
 	for x in [-3.4, 3.4]:
 		for z in [-5.4, -1.8, 1.8, 5.4]:
 			_bloc(_pierre_claire(), Vector3(0.7, 1.6, 0.7), Vector3(x, -1.0, z))
@@ -614,13 +614,13 @@ func _fanal(_r: Dictionary) -> void:
 	_tour(_unie(Color(0.24, 0.2, 0.17), 0.5, 0.7), [Vector2(0.5, 17.0), Vector2(0.7, 18.2), Vector2(2.4, 19.4), Vector2(2.5, 19.8), Vector2(2.2, 19.7), Vector2(0, 18.9)], Transform3D(), 16)
 	for k in 7:
 		var a := TAU * k / 7.0
-		_tube(_boiserie(Color(0.25, 0.17, 0.12)), Vector3(sin(a) * 1.7, 19.2, cos(a) * 1.7), Vector3(-sin(a) * 0.3, 20.6, -cos(a) * 0.3), 0.18, 0.12, 6)
+		_tube(_charpente(Color(0.25, 0.17, 0.12)), Vector3(sin(a) * 1.7, 19.2, cos(a) * 1.7), Vector3(-sin(a) * 0.3, 20.6, -cos(a) * 0.3), 0.18, 0.12, 6)
 	_oriflamme(Vector3(0, 1.0, -5.9), 9.0, 3.0)
 
 
 ## Clôture de rondins taillés en pointe, en cercle, ouverte face aux angles `ouvertures` (0 = +Z).
 func _palissade(r: Dictionary) -> void:
-	var bois := _boiserie(Color(0.45, 0.34, 0.25))
+	var bois := _charpente(Color(0.4, 0.37, 0.32))
 	var rayon: float = r["rayon"]
 	var n := int(TAU * rayon / 0.42)
 	var h := RandomNumberGenerator.new()
@@ -641,8 +641,9 @@ func _palissade(r: Dictionary) -> void:
 
 ## Ronces géantes : tiges arquées hérissées d'épines, tout autour d'un cercle.
 func _ronces(r: Dictionary) -> void:
-	var tige := _unie(Color(0.2, 0.13, 0.12), 0.85, 0.0)
-	var epine := _unie(Color(0.55, 0.3, 0.22), 0.6, 0.0)
+	var tiges := [_charpente(Color(0.4, 0.33, 0.3)), _charpente(Color(0.36, 0.35, 0.28)), _charpente(Color(0.44, 0.31, 0.27))]
+	var epine := _unie(Color(0.42, 0.2, 0.13), 0.55, 0.0)
+	var feuilles: Material = load("res://scripts/arbre_feuillu.gd")._feuillage(Color(1.1, 0.95, 0.75))
 	var h := RandomNumberGenerator.new()
 	h.seed = r.get("graine", 5)
 	for i in r.get("nombre", 14):
@@ -652,27 +653,44 @@ func _ronces(r: Dictionary) -> void:
 		var rayon: float = r["rayon"] + h.randf_range(-1.0, 1.0)
 		var depart := Vector3(sin(a) * rayon, 0, cos(a) * rayon)
 		var vers := Vector3(cos(a), 0, -sin(a)) * (1.0 if h.randf() < 0.5 else -1.0)
-		var portee := h.randf_range(4.0, 7.5)
-		var haut := h.randf_range(1.8, 4.2)
-		var avant := depart + Vector3.DOWN * 0.6
-		for k in 9:
-			var u := (k + 1) / 9.0
-			var p: Vector3 = depart + vers * portee * u + Vector3(sin(u * 5.0 + i) * 0.5, sin(PI * minf(u * 1.05, 1.0)) * haut - 0.3 * u, cos(u * 4.0 + i) * 0.4)
-			var g := lerpf(0.34, 0.08, u)
-			_tube(tige, avant, p, g * 1.1, g, 7)
-			for e in 3:
-				var q := avant.lerp(p, (e + 0.5) / 3.0)
-				var d := Vector3(h.randf_range(-1, 1), h.randf_range(-0.2, 1), h.randf_range(-1, 1)).normalized()
-				_tube(epine, q, q + d * (g + 0.28), 0.06, 0.0, 4)
-			avant = p
+		# Chaque pied donne une grosse tige et deux ou trois plus fines qui s'enroulent autour.
+		for brin in h.randi_range(3, 4):
+			var gros := 0.17 if brin == 0 else h.randf_range(0.05, 0.09)
+			var portee := h.randf_range(3.5, 7.5)
+			var haut := h.randf_range(1.8, 3.8) if brin == 0 else h.randf_range(0.8, 3.2)
+			var cap := vers.rotated(Vector3.UP, 0.0 if brin == 0 else h.randf_range(-0.9, 0.9))
+			var phase := h.randf() * TAU
+			var tige: Material = tiges[h.randi() % 3]
+			var avant := depart + Vector3(h.randf_range(-0.3, 0.3), -0.6, h.randf_range(-0.3, 0.3))
+			for k in 15:
+				var u := (k + 1) / 15.0
+				var p: Vector3 = depart + cap * portee * u + Vector3(sin(u * 9.0 + phase) * 0.35, sin(PI * minf(u * 1.05, 1.0)) * haut + sin(u * 17.0 + phase) * 0.09 - 0.3 * u, cos(u * 8.0 + phase) * 0.35)
+				var g := lerpf(gros, gros * 0.25, u)
+				_tube(tige, avant, p, g * 1.06, g, 8 if brin == 0 else 6)
+				var axe := (p - avant).normalized()
+				for e in 2:
+					var q := avant.lerp(p, h.randf())
+					var d := axe.cross(Vector3(h.randf_range(-1, 1), h.randf_range(-1, 1), h.randf_range(-1, 1))).normalized()
+					var long := 0.07 + g * 1.1
+					var coude := q + d * (g + long * 0.55)
+					# Épine crochue : large à la base, recourbée vers le pied.
+					_tube(epine, q + d * g * 0.8, coude, 0.022 + g * 0.16, 0.012 + g * 0.08, 5)
+					_tube(epine, coude, coude + (d * 0.4 - axe * 0.8) * long, 0.012 + g * 0.08, 0.0, 5)
+				if k > 2 and h.randf() < 0.62:
+					var sens := (Vector3(h.randf_range(-1, 1), h.randf_range(-0.1, 0.9), h.randf_range(-1, 1))).normalized()
+					var cote := sens.cross(Vector3.UP).normalized() * h.randf_range(0.28, 0.45)
+					var coin := Vector2(h.randi() % 2, h.randi() % 2) * 0.5
+					var bout := p + sens * cote.length() * 2.0
+					_quad(feuilles, [p - cote, p + cote, bout + cote, bout - cote], Vector3.UP, [coin + Vector2(0.01, 0.49), coin + Vector2(0.49, 0.49), coin + Vector2(0.49, 0.01), coin + Vector2(0.01, 0.01)])
+				avant = p
 
 
 ## Ponton du port : planches sur pilotis, de z = 0 vers +Z, tablier à y = 0.
 func _ponton(r: Dictionary) -> void:
 	var L: float = r["longueur"]
 	var l: float = r.get("largeur", 4.0)
-	var bois := _boiserie(Color(0.66, 0.54, 0.42))
-	var pieu := _boiserie(Color(0.36, 0.29, 0.23))
+	var bois := _charpente(Color(0.66, 0.54, 0.42))
+	var pieu := _charpente(Color(0.36, 0.29, 0.23))
 	var h := RandomNumberGenerator.new()
 	h.seed = 3
 	for i in int(L / 0.32):
@@ -707,7 +725,7 @@ func _quai(r: Dictionary) -> void:
 
 ## Grue de port en bois, avec sa caisse suspendue.
 func _grue(_r: Dictionary) -> void:
-	var bois := _boiserie(Color(0.5, 0.38, 0.27))
+	var bois := _charpente(Color(0.5, 0.38, 0.27))
 	_bloc(bois, Vector3(1.6, 0.4, 1.6), Vector3.ZERO)
 	_tube(bois, Vector3.ZERO, Vector3(0, 6.0, 0), 0.28, 0.2, 8)
 	_solide_rond(0.4, 6.0, Vector3.ZERO)
@@ -719,7 +737,7 @@ func _grue(_r: Dictionary) -> void:
 	for x in [-0.45, 0.45]:
 		for z in [-0.45, 0.45]:
 			_cordage(Vector3(0, 2.9, 4.6), Vector3(x, 2.1, 4.6 + z), 0.02)
-	_boite(_boiserie(Color(0.72, 0.56, 0.38)), Vector3(1.0, 0.9, 1.0), _ici(Vector3(0, 1.65, 4.6), Vector3(0, 0.3, 0)))
+	_boite(_charpente(Color(0.72, 0.56, 0.38)), Vector3(1.0, 0.9, 1.0), _ici(Vector3(0, 1.65, 4.6), Vector3(0, 0.3, 0)))
 	for y in [1.25, 2.05]:
 		_boite(bois, Vector3(1.08, 0.12, 1.08), _ici(Vector3(0, y, 4.6), Vector3(0, 0.3, 0)))
 
@@ -742,7 +760,7 @@ func _bottes(r: Dictionary) -> void:
 
 ## Clôture de bois suivant des points au sol.
 func _cloture(r: Dictionary) -> void:
-	var bois := _boiserie(Color(0.6, 0.5, 0.4))
+	var bois := _charpente(Color(0.6, 0.5, 0.4))
 	var points: Array = r["points"]
 	for i in points.size() - 1:
 		var a: Vector3 = points[i]
@@ -757,7 +775,7 @@ func _cloture(r: Dictionary) -> void:
 
 ## Puits de village : margelle, toit de tuiles, treuil et seau.
 func _puits(_r: Dictionary) -> void:
-	var bois := _boiserie(Color(0.5, 0.38, 0.27))
+	var bois := _charpente(Color(0.5, 0.38, 0.27))
 	_tour(_pierre(), [Vector2(1.05, -1.0), Vector2(1.05, 0.85), Vector2(1.15, 0.9), Vector2(1.15, 1.02), Vector2(0.78, 1.02), Vector2(0.78, 0.2)], Transform3D(), 18)
 	_tour(_unie(Color(0.03, 0.07, 0.09), 0.05, 0.0), [Vector2(0.79, 0.35), Vector2(0, 0.35)], Transform3D(), 18)
 	_solide_rond(1.12, 2.0, Vector3.DOWN)
@@ -767,3 +785,8 @@ func _puits(_r: Dictionary) -> void:
 	_cordage(Vector3(0.1, 1.85, 0), Vector3(0.1, 1.25, 0), 0.025)
 	_tour(bois, [Vector2(0.13, 0.95), Vector2(0.17, 1.25), Vector2(0.14, 1.25), Vector2(0.12, 1.0), Vector2(0, 1.0)], _ici(Vector3(0.1, 0, 0)), 10)
 	_toit(false, 2.1, 2.7, 0.95, _ici(Vector3(0, 2.35, 0), Vector3(0, PI * 0.5, 0)))
+
+
+## Bois de charpente : la photo du bois est sombre, on l'éclaircit pour qu'il ne sorte pas noir au soleil.
+static func _charpente(teinte: Color) -> StandardMaterial3D:
+	return _boiserie(Color(teinte.r * 1.9, teinte.g * 1.9, teinte.b * 1.9))

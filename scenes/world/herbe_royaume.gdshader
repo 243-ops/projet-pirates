@@ -31,7 +31,7 @@ void vertex() {
 
 void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz + NORMAL * 0.25);
-	ALBEDO = teinte * mix(vec3(0.40, 0.42, 0.25), vec3(1.0, 1.0, 0.75), haut);
+	ALBEDO = teinte * mix(vec3(0.40, 0.42, 0.25), vec3(0.86, 0.72, 0.6), haut);
 	BACKLIGHT = teinte * 0.3 * haut;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.12;

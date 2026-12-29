@@ -8,12 +8,12 @@ const CASE := Vector2i(256, 384)
 const SHADER := "shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D motif : source_color;
-uniform vec4 teinte : source_color = vec4(1.0);
+uniform vec3 teinte = vec3(1.0);
 uniform bool decoupe = false;
 varying float jour;
 void vertex() { jour = 0.72 + 0.28 * NORMAL.y + 0.12 * NORMAL.x; }
 void fragment() {
-	vec4 t = texture(motif, UV) * teinte;
+	vec4 t = texture(motif, UV) * vec4(teinte, 1.0);
 	if (decoupe && t.a < 0.45) { discard; }
 	ALBEDO = t.rgb * jour;
 }"
@@ -39,16 +39,21 @@ func _photographier() -> void:
 	var shader := Shader.new()
 	shader.code = SHADER
 	for k in Foret.ESPECES.size():
-		var modele: Node3D = load(Foret.NATURE % Foret.ESPECES[k]).instantiate()
-		vue.add_child(modele)
-		var m: MeshInstance3D = modele.find_children("*", "MeshInstance3D", true, false)[0]
+		var m := MeshInstance3D.new()
+		m.mesh = Foret.forme(Foret.ESPECES[k])
+		vue.add_child(m)
 		for i in m.mesh.get_surface_count():
-			var origine := m.mesh.surface_get_material(i) as StandardMaterial3D
+			var origine := m.mesh.surface_get_material(i)
 			var plat := ShaderMaterial.new()
 			plat.shader = shader
-			plat.set_shader_parameter("motif", origine.albedo_texture)
-			plat.set_shader_parameter("teinte", origine.albedo_color)
-			plat.set_shader_parameter("decoupe", origine.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
+			if origine is ShaderMaterial:
+				plat.set_shader_parameter("motif", origine.get_shader_parameter("couleur"))
+				var t = origine.get_shader_parameter("teinte")
+				plat.set_shader_parameter("teinte", Vector3(t.r, t.g, t.b) if t is Color else t if t != null else Vector3.ONE)
+				plat.set_shader_parameter("decoupe", origine.get_shader_parameter("feuille") != false)
+			else:
+				plat.set_shader_parameter("motif", origine.albedo_texture)
+				plat.set_shader_parameter("teinte", Vector3.ONE)
 			m.set_surface_override_material(i, plat)
 		var cadre: Vector2 = Foret.cadre(m.mesh)
 		camera.size = cadre.y
@@ -62,6 +67,6 @@ func _photographier() -> void:
 		image.fix_alpha_edges()
 		image.resize(CASE.x, CASE.y, Image.INTERPOLATE_LANCZOS)
 		planche.blit_rect(image, Rect2i(Vector2i.ZERO, CASE), Vector2i(k % colonnes, k / colonnes) * CASE)
-		modele.free()
+		m.free()
 	print("planche : ", error_string(planche.save_png("res://assets/royaume/arbres_loin.png")))
 	quit()

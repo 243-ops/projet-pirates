@@ -5,15 +5,19 @@ extends Node3D
 ## - troncs solides : une réserve de cylindres qui suit le joueur.
 
 const TerrainRoyaume := preload("res://scripts/terrain_royaume.gd")
-const Matieres := preload("res://scripts/matieres.gd")
-const NATURE := "res://assets/quaternius/nature-megakit/%s.gltf"
+
+const Nature = preload("res://scripts/nature.gd")
+const Feuillu = preload("res://scripts/arbre_feuillu.gd")
 const COLONNES := 4
 ## Ordre des cases de assets/royaume/arbres_loin.png (outils/photographier_arbres.gd).
-const ESPECES := ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5", "Pine_1", "Pine_2",
-	"Pine_3", "Pine_5", "DeadTree_2", "DeadTree_1", "Rock_Medium_1"]
+## Arbres : formes de scripts/arbre_feuillu.gd, sapins et rocher scannés ; ECHELLES = taille moyenne dans la forêt.
+const ESPECES := ["chene", "tilleul", "bouleau", "chene_vieux", "jeune", "sapin_1", "sapin_2", "sapin_3", "sapin_1",
+	"mort", "mort_grand", "boulder_01"]
+const ECHELLES := [0.74, 0.76, 0.85, 0.8, 1.0, 1.05, 1.1, 1.1, 0.85, 0.85, 0.85, 1.3]
 const ROCHER := 11
-const SOUS_BOIS := ["Fern_1", "Bush_Common", "Bush_Common_Flowers", "Plant_1_Big", "Mushroom_Common", "Flower_3_Group",
-	"Flower_4_Group", "Clover_1", "Plant_7_Big"]
+## Sous-bois et prés : [plante scannée ou « buisson », variante, échelle, filtre].
+const SOUS_BOIS := [["fern_02", 2, 1.5, ""], ["buisson", 0, 0.8, ""], ["shrub_02", 1, 0.8, ""], ["nettle_plant", 5, 4.0, ""], ["fern_02", 1, 1.3, ""],
+	["celandine_01", 0, 2.6, ""], ["flower_empodium", 0, 2.6, ""], ["weed_plant_02", 1, 2.6, ""], ["dry_branches_medium_01", 0, 1.0, ""]]
 const PAS := 6.0
 const SECTEUR := 32.0
 const GRAND_SECTEUR := 128.0
@@ -46,8 +50,8 @@ var _dernier := Vector3.INF
 var _part := 1.0
 
 
-static func cadre(forme: Mesh) -> Vector2:
-	var b: AABB = forme.get_aabb()
+static func cadre(maille: Mesh) -> Vector2:
+	var b: AABB = maille.get_aabb()
 	var large := maxf(maxf(-b.position.x, b.end.x), maxf(-b.position.z, b.end.z)) * 2.0
 	return Vector2(large, b.end.y) * 1.02
 
@@ -64,9 +68,10 @@ func semer() -> void:
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(tache)
 	for nom in ESPECES:
-		_formes.append(_forme(nom))
-	for nom in SOUS_BOIS:
-		_petites.append(_forme(nom))
+		_formes.append(forme(nom))
+	for p in SOUS_BOIS:
+		var v := Nature.variantes(p[0], p[3]) if p[0] != "buisson" else ([Feuillu.maillage("buisson")] as Array[Mesh])
+		_petites.append(v[p[1] % v.size()])
 	_poser_lointains()
 	_matiere_herbe = ShaderMaterial.new()
 	_matiere_herbe.shader = preload("res://scenes/world/herbe_royaume.gdshader")
@@ -95,26 +100,8 @@ func regler_densite(part: float) -> void:
 			mm.visible_instance_count = int(mm.instance_count * part)
 
 
-func _forme(nom: String) -> Mesh:
-	var scene: Node3D = load(NATURE % nom).instantiate()
-	var m: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
-	var forme: Mesh = m.mesh.duplicate()
-	if nom.begins_with("Rock"):
-		var pierre: StandardMaterial3D = preload("res://assets/materiaux/roche.tres").duplicate()
-		pierre.albedo_color = Color(1.75, 1.72, 1.65)  # granit clair, comme la montagne
-		forme.surface_set_material(0, pierre)
-	else:
-		Matieres.vegetation(scene)
-		if nom == "Bush_Common":
-			# Ce buisson porte les feuilles rouges de l'arbre tordu : on lui en met de vertes.
-			var vert: ShaderMaterial = m.get_surface_override_material(0).duplicate()
-			vert.set_shader_parameter("motif", load("res://assets/quaternius/nature-megakit/Leaves_NormalTree_C.png"))
-			m.set_surface_override_material(0, vert)
-		for i in forme.get_surface_count():
-			if m.get_surface_override_material(i):
-				forme.surface_set_material(i, m.get_surface_override_material(i))
-	scene.free()
-	return forme
+static func forme(nom: String) -> Mesh:
+	return Feuillu.maillage(nom) if Feuillu.FORMES.has(nom) else Nature.variantes(nom)[0]
 
 
 # --- Arbres et rochers -------------------------------------------------------------
@@ -145,7 +132,7 @@ func _calculer() -> void:
 			elif y > 74.0:
 				if des < 0.03:
 					espece = ROCHER
-			elif m.b > 0.3 and des < smoothstep(0.25, 0.7, m.b) * 0.92:
+			elif m.b > 0.3 and des < smoothstep(0.25, 0.7, m.b) * 0.66:
 				if choix < 0.05:
 					espece = 10 if choix < 0.025 else 9
 				elif y > 36.0 or sin(x * 0.021 + 2.0 * sin(z * 0.017)) > 0.55:
@@ -162,6 +149,7 @@ func _calculer() -> void:
 				taille = h.randf_range(0.5, 1.5)
 			if espece < 0 or _occupe(x, z):
 				continue
+			taille *= ECHELLES[espece]
 			var base := Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3(taille, taille * h.randf_range(0.92, 1.12), taille))
 			var cle := Vector2i(floori(x / SECTEUR), floori(z / SECTEUR))
 			if not _secteurs.has(cle):
@@ -407,7 +395,7 @@ func _calculer_dalle(cle: Vector2i) -> void:
 			continue
 		if not plantes.has(e):
 			plantes[e] = []
-		var taille := h.randf_range(0.7, 1.25) * (0.5 if e in [5, 6] else 1.0)
+		var taille := h.randf_range(0.7, 1.25) * float(SOUS_BOIS[e][2])
 		plantes[e].append(Transform3D(Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3.ONE * taille), Vector3(x, y - 0.04, z) - milieu))
 	_resultat = {"milieu": milieu, "brins": brins, "plantes": plantes}
 

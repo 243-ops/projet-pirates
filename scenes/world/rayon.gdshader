@@ -8,7 +8,7 @@ uniform sampler2D bruit : repeat_enable, filter_linear_mipmap;
 
 void fragment() {
 	float bord = smoothstep(0.0, 0.35, UV.x) * smoothstep(1.0, 0.65, UV.x);
-	float long = smoothstep(0.0, 0.05, UV.y) * pow(1.0 - UV.y, 1.3);
+	float long = smoothstep(0.0, 0.05, UV.y) * pow(max(1.0 - UV.y, 0.0), 1.3);
 	float brume = texture(bruit, UV2 * 0.16 + vec2(TIME * 0.006, TIME * 0.004)).r;
 	float face = abs(dot(NORMAL, VIEW));
 	float pres = smoothstep(0.4, 2.0, -VERTEX.z);

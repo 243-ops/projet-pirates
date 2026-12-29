@@ -42,8 +42,8 @@ float verdure(vec2 p) {
 vec3 teinte_prairie(vec2 p, float y, float bosse) {
 	float grand = texture(bruit, p * 0.0061).r;
 	float moyen = texture(bruit, p * 0.021 + 0.37).r;
-	vec3 vert = mix(vec3(0.27, 0.45, 0.13), vec3(0.42, 0.54, 0.18), smoothstep(0.3, 0.7, grand));
-	vert = mix(vert, vec3(0.20, 0.38, 0.13), smoothstep(0.5, 0.75, moyen) * 0.8);
+	vec3 vert = mix(vec3(0.27, 0.36, 0.13), vec3(0.42, 0.45, 0.19), smoothstep(0.3, 0.7, grand));
+	vert = mix(vert, vec3(0.20, 0.30, 0.12), smoothstep(0.5, 0.75, moyen) * 0.8);
 	vert = mix(vert, vec3(0.58, 0.55, 0.26), smoothstep(0.56, 0.78, bosse) * 0.4);
 	vert = mix(vert, vec3(0.46, 0.45, 0.27), smoothstep(42.0, 78.0, y + (moyen - 0.5) * 24.0));
 	return vert;

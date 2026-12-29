@@ -355,3 +355,10 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
 - Consulter un skill godot-prompter seulement pour créer un nouveau système, pas pour modifier un système existant.
 - La version utilisée est Godot 4.7.2, même si `project.godot` indique 4.6. Ne pas utiliser les nouveautés de Godot 4.8.
 - GDScript uniquement, jamais de C#.
+
+- Orvelane réaliste : arbres feuillus dessinés en code `scripts/arbre_feuillu.gd` (`FORMES` : chêne, tilleul, bouleau, jeune, mort, buisson… ; feuilles scannées
+  `assets/textures/feuillus/bouquets.webp`, `outils/feuillus.py`). `foret_royaume.gd` : `ESPECES` + `ECHELLES` (arbres et rochers), `SOUS_BOIS` (plantes) ; après avoir touché
+  aux arbres, refaire leurs photos lointaines : `outils/photographier_arbres.gd` (puis `--import`). Couleur des prés : `teinte_prairie` de `royaume.gdshaderinc`.
+  `scripts/accessoires.gd` : `SORTES` (ancien nom de modèle → objet dessiné : feu, lampe, étal, charrette, tonneau, tente, colonne…), posé par `lieux.gd` `_element()`
+  sur toutes les îles. Bois des bâtisses du royaume : `_charpente()` (éclairci), jamais `_boiserie()` directement.
+- Pixel infiniment brillant (halo blanc) = `pow()` d'un nombre négatif ou `normalize()` d'un vecteur nul dans un shader : borner avec `max(…, 0.0)`.
