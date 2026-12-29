@@ -11,6 +11,7 @@ extends Node3D
 const ModeleImporte = preload("res://scripts/modele_importe.gd")
 const Epreuve = preload("res://scenes/world/epreuve.gd")
 const Effets = preload("res://scripts/effets.gd")
+const Nature = preload("res://scripts/nature.gd")
 const PNJ_SCENE = "res://scenes/pnj/pnj.tscn"
 const COFFRE_SCENE = "res://scenes/items/coffre.tscn"
 const DOSSIERS := {"q": ["res://assets/quaternius/pirate-kit/", ".gltf"], "k": ["res://assets/kenney/pirate-kit/", ".glb"],
@@ -43,14 +44,11 @@ const LIEUX := {
 		 "coffre": [0.0, 3.0, 220]},
 	],
 	"braisebec": [
-		{"angle": 48.0, "r": 36.5, "rayon": 8.5, "elements": [
-			["k:castle-gate", 0, 3.2, 4.0, 0], ["k:castle-wall", -3.4, 3.2, 4.0, 0], ["k:castle-wall", 3.4, 3.2, 4.0, 0], ["k:castle-wall", -5.7, 3.2, 4.0, 0], ["k:castle-wall", 5.7, 3.2, 4.0, 0], ["k:tower-complete-small", -7.6, 0.6, 7.0, 0],
-			["q:Environment_Sawmill", 3.2, -2.2, -4.0, 180], ["feu", -1.6, -0.6, 0.9, 0], ["k:cannon-mobile", 6.0, 0.6, 1.2, 90], ["q:Prop_CannonBall", 5.0, 1.6, 0.4, 0],
-			["k:flag-pirate-high", 6.2, 3.0, 5.5, 0], ["q:Weapon_DoubleAxe", -3.4, -2.0, 1.4, 30], ["n:log_stack", 0.2, -3.6, 0.9, 0], ["lampe", -2.2, 5.0, 2.8, 0], ["lampe", 2.2, 5.0, 2.8, 0]],
+		{"angle": 48.0, "r": 36.5, "rayon": 8.5, "elements": [],
 		 "pnj": [{"nom": "Brunehaut l'enclume", "tenue": "femmes/Worker", "x": 0.6, "z": -1.2, "rot": 160, "mission": "lingots_braise"},
 			{"nom": "Aldric", "tenue": "hommes/Punk", "x": -3.6, "z": 0.8, "rot": 200, "boutique": "forge", "accueil": ["Trempé dans la lave, refroidi dans la mer. Ça coupe tout."]}]},
 		{"angle": 200.0, "r": 36.5, "rayon": 7.0, "elements": [
-			["lave", 0, 0, 3.0, 0], ["lave", 4.2, 1.8, 1.6, 0], ["lave", -3.6, 2.2, 1.4, 0], ["q:Environment_Skulls", -2.4, -3.6, 1.2, 0], ["n:statue_columnDamaged", 4.4, -2.6, 3.0, 0], ["n:statue_column", -4.8, -1.8, 3.6, 0]],
+			["lave", 0, 0, 3.0, 0], ["lave", 4.2, 1.8, 1.6, 0], ["lave", -3.6, 2.2, 1.4, 0]],
 		 "coffre": [0.0, -3.6, 300]},
 	],
 	"givre": [
@@ -95,7 +93,7 @@ const MISSIONS := {
 		"proposition": ["Chut… Tu entends ? C'est lui. Le Veilleur.", "Tant que mes lanternes brûlent, il n'approche pas. Mais j'ai perdu %d fioles d'huile dans la vase.", "Tu irais les chercher ? Moi, je garde le feu."],
 		"en_cours": ["Encore de l'huile… il m'en faut %d. Vite, la mèche fume."], "reussite": ["De la lumière pour tout l'hiver ! Tiens, c'est mérité."],
 		"apres": ["Ses lanternes à lui te suivent. Fais-les passer derrière un arbre, elles s'y écrasent."]},
-	"lingots_braise": {"titre": "Lingots de braise", "nombre": 4, "or": 260, "modele": "q:Prop_GoldBag", "objet": "sac de minerai", "taille": 0.6,
+	"lingots_braise": {"titre": "Lingots de braise", "nombre": 4, "or": 260, "modele": "sac_minerai", "objet": "sac de minerai", "taille": 0.6,
 		"description": "Un sac de minerai encore tiède.",
 		"proposition": ["Henrik était mon maître. Le volcan lui a pris le cœur, et il en a mis un autre à la place.", "J'ai fui avec le minerai, mais j'ai lâché %d sacs dans la pente.", "Ramène-les et je te paie au prix du métal."],
 		"en_cours": ["%d sacs, tout autour du cône. Ne traîne pas près de la lave."], "reussite": ["Tout y est. Avec ça, je rallume ma propre forge."],
@@ -315,13 +313,25 @@ func _lave(lieu: Vector3, rayon: float) -> void:
 	disque.top_radius = rayon
 	disque.bottom_radius = rayon * 1.05
 	disque.height = 0.16
-	disque.radial_segments = 14
-	var m := _couleur(Color(1.0, 0.33, 0.06), 2.2)
-	m.emission_texture = preload("res://assets/textures/ecume.png")
+	disque.radial_segments = 28
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/lave.gdshader")
+	m.set_shader_parameter("bruit", load("res://assets/textures/ecume.png"))
 	_maille(disque, m, Transform3D(Basis(), lieu + Vector3.UP * 0.05))
-	for i in int(rayon * 5.0):
-		var a := TAU * i / (rayon * 5.0)
-		_modele("m:Rock_Medium_%d" % (1 + i % 3), lieu + Vector3(cos(a), 0, sin(a)) * rayon * 1.05 + Vector3.DOWN * 0.1, 0.5 + 0.25 * (i % 3), a * 5.0, false)
+	# Bourrelet de croûte refroidie : blocs scannés, noircis.
+	var croute := {}
+	for i in int(rayon * 11.0):
+		var a := TAU * i / int(rayon * 11.0)
+		var large := (0.34 + 0.2 * (i % 3)) * clampf(rayon * 0.5, 0.8, 1.2)
+		var b := Nature.poser(self, "rock_moss_set_02", lieu + Vector3(cos(a), 0, sin(a)) * rayon * (1.0 + 0.06 * sin(i * 2.7)) + Vector3.DOWN * 0.08, a * 290.0, large, i * 5)
+		b.visibility_range_end = 120.0
+		for k in b.mesh.get_surface_count():
+			var sien := b.mesh.surface_get_material(k) as BaseMaterial3D
+			if sien:
+				if not croute.has(sien):
+					croute[sien] = sien.duplicate()
+					croute[sien].albedo_color = Color(0.24, 0.21, 0.2)
+				b.set_surface_override_material(k, croute[sien])
 	_lumiere(lieu + Vector3.UP * 1.2, Color(1.0, 0.4, 0.12), 1.6, rayon * 4.0)
 	# On se brûle si l'on y marche.
 	var zone := Area3D.new()

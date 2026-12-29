@@ -198,8 +198,11 @@ func _volcan(p: Vector2, n: float) -> Vector2:
 	var angle := q.angle()
 	var pente := clampf(1.0 - (r - CRATERE) / (VOLCAN - CRATERE + n * 5.0), 0.0, 1.0)
 	var ravine := _cretes.get_noise_2d(cos(angle) * 34.0, sin(angle) * 34.0 + r * 0.25) * 0.5 + 0.5
-	var h := HAUT_VOLCAN * pow(pente, 1.45) * (0.8 + 0.25 * ravine) + _cretes.get_noise_2d(p.x * 1.6, p.y * 1.6) * 1.3 * smoothstep(0.02, 0.3, pente)
+	# Les ravines s'effacent vers la lèvre du cratère, égueulée du côté de la grande coulée.
+	var h := HAUT_VOLCAN * pow(pente, 1.45) * (0.92 + 0.25 * (ravine - 0.5) * smoothstep(CRATERE * 1.2, 17.0, r)) + _cretes.get_noise_2d(p.x * 1.6, p.y * 1.6) * 1.3 * smoothstep(0.02, 0.3, pente)
 	h -= (1.0 - smoothstep(CRATERE * 0.55, CRATERE * 1.25, r)) * 9.0
+	var breche := angle_difference(angle, _coulees[-1]) / 0.42
+	h -= (3.4 * exp(-breche * breche) + 1.1 * n) * smoothstep(3.0, 6.0, r) * (1.0 - smoothstep(9.0, 15.0, r))
 	var lave := 0.0
 	for i in _coulees.size():
 		# Seule la dernière coulée va jusqu'à la mer.

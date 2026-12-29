@@ -549,6 +549,28 @@ func _morille() -> void:
 				_quad(chapeau, p, Vector3.ZERO, [], uv, true)
 
 
+## Sac de jute entrouvert, plein de minerai de fer.
+func _sac_minerai() -> void:
+	var jute := _glane("jute", Color(0.17, 0.115, 0.065), Color(0.34, 0.25, 0.15), {"taches": 0.45, "relief": 0.8, "rugueux": 0.95, "stries": 0.35})
+	var minerai := _glane("fer_minerai", Color(0.3, 0.29, 0.29), Color(0.4, 0.37, 0.35), {"taches": 0.35, "rugueux": 0.34, "metal": 0.95, "relief": 0.5})
+	var rouille := _glane("fer_rouille", Color(0.17, 0.075, 0.035), Color(0.27, 0.125, 0.055), {"taches": 0.8, "rugueux": 0.9, "fondu": 1.0, "relief": 1.2})
+	var k := _h(0, 9)
+	var profil := [0.0, 0.17, 0.215, 0.225, 0.21, 0.18, 0.15, 0.155, 0.185, 0.17, 0.12]
+	var hauts := [0.0, 0.0, 0.05, 0.13, 0.22, 0.3, 0.35, 0.385, 0.41, 0.395, 0.34]
+	_nappe(jute, func(u: float, v: float) -> Vector3:
+		var a := TAU * (0.0 if u > 0.999 else u)
+		var i := roundi(v * 10.0)
+		var pli := 1.0 + (0.035 + 0.05 * smoothstep(0.4, 0.7, v)) * sin(a * 9.0 + k + v * 2.0) + 0.05 * sin(a * 3.0 + k)
+		return Vector3(cos(a), 0, sin(a) * 0.88) * profil[i] * pli + Vector3.UP * (hauts[i] + 0.018 * sin(a * 2.0 + k) * v), 40, 10)
+	for i in 16:
+		var a := _g.randf() * TAU
+		var r := sqrt(_g.randf()) * 0.13
+		_motte(minerai if i % 3 == 0 else rouille, Vector3(cos(a) * r, 0.36 + 0.06 * (1.0 - r / 0.13), sin(a) * r), Vector3.ONE * _h(0.028, 0.05), 0.3, 7, 5, false)
+	for i in 5:
+		var a := _g.randf() * TAU
+		_motte(minerai if i % 2 else rouille, Vector3(cos(a), 0.06, sin(a)) * _h(0.27, 0.36), Vector3.ONE * _h(0.022, 0.04), 0.3, 7, 5, false)
+
+
 ## Grand coquillage en spirale, couché sur le sable, l'ouverture rose tournée vers le haut.
 func _coquillage() -> void:
 	var dehors := _glane("conque", Color(0.6, 0.47, 0.34), Color(0.78, 0.7, 0.58), {"relief": 0.8, "taches": 0.5, "rugueux": 0.6, "fondu": 1.0})

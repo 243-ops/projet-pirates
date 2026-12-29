@@ -294,6 +294,9 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   `ile_thematique.gd` `_marais()` avec `ARBRES_MARAIS` (le premier = l'Ancien) et `PASSERELLES` ; `scripts/arbre_marais.gd` (arbres à contreforts, version proche / lointaine,
   `crochets` = où pendre une lanterne, écorce `ecorce_moussue.gdshader`), `scripts/decor_marais.gd` (nœud « Nature » : joncs, massettes, nénuphars),
   `scripts/passerelles_marais.gd` (pontons, lanternes, camp des ossements), `scripts/hameau_marais.gd` (cabane de Firmin). `plante.gdshader` `regonfle` : peu pour un feuillage serré.
+- Braisebec réaliste : plan du sol `outils/masque_braisebec.py` → `braisebec_sol.png`, matière `volcan_sol.gdshader` (cendre, scories, soufre, ravines), orgues `scripts/basalte.gd`,
+  `scripts/decor_braisebec.gd` (nœud « Nature » : blocs de lave, bosquets calcinés, obsidienne), `scripts/hameau_braisebec.gd` (nœud « Hameau » : forge, maison, étal, porche).
+  `decor_code.gd` `_pierre()` partage ses matières : ne jamais modifier une matière rendue (une surface par matière, 256 au plus par maillage).
 - Minerais : `scripts/minerais.gd` (`MINERAIS` : 16, dureté et coups ; `LINGOTS` : acier, bronze ; `PIOCHES` 1 à 4 = `drapeaux["pioche"]` ; `CHEFS_D_OEUVRE`), rocher à la
   pioche `scenes/items/filon.gd`, matière `gemme.gdshader`. Les forgerons (`marchand.gd`) fondent, forgent les pioches, rachètent le minerai. `Objets.materiaux()` = tout réuni.
 - Récolte : `scripts/recolte.gd` (`materiaux`, `filons`, `bois_flottes`, `libre`), réglée dans `iles.gd` (`materiaux`, `filons`, `nombre_filons`, `bois`) ou dans la scène de l'île ;

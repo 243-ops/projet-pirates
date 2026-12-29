@@ -32,6 +32,8 @@ TEXTURES = {
     "mossy_rock": "rocher_moussu",
     # Marais des Lanternes : écorce des vieux arbres.
     "bark_willow_02": "ecorce",
+    # Braisebec : dalles de lave.
+    "volcanic_rock_tiles": "dalles_lave",
     # Bâtiments (scripts/batisseur.gd) et rues.
     "cobblestone_floor_08": "paves",
     "old_stone_wall": "pierre",

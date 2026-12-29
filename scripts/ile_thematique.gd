@@ -739,8 +739,16 @@ func _volcan() -> void:
 	roche_teinte = Color(0.36, 0.34, 0.34)
 	roche_dessus = Color(0.13, 0.12, 0.12)
 	roche_part = 0.6
-	_relief("sable", {"teinte_sable": Color(0.32, 0.3, 0.3), "teinte_couche": Color(0.22, 0.2, 0.2),
-		"teinte_roche": Color(0.4, 0.36, 0.35), "gris_sable": 0.6, "eclat_sable": 1.5, "couche_unie": 0.4, "strates": 0.6})
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/volcan_sol.gdshader")
+	for paire: Array in [["sable", "sable"], ["mousse", "rocher_moussu"], ["brule", "lande"], ["boue", "terre"], ["roche", "falaise"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("pierre", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("plan", load("res://assets/textures/braisebec_sol.png"))
+	m.set_shader_parameter("bruit", BRUIT)
+	_relief("sable", {}, [], m)
+	m.set_shader_parameter("centre", sol.centre_volcan)
 	var c := Vector3(sol.centre_volcan.x, 0, sol.centre_volcan.y)
 	occupes.append(Vector3(c.x, c.z, 25.0))
 	var lac := MeshInstance3D.new()
@@ -767,30 +775,35 @@ func _volcan() -> void:
 	_particules(Vector3(0, 5, 0), 70, Vector3(38, 5, 38), Color(1.0, 0.5, 0.16, 1.0), 0.09, Vector3(0.5, 0.8, 0.2), 6.0, 5.0)
 	var mer := Lieux._direction(id, 282.0) * (rayon - 3.0)
 	_particules(Vector3(mer.x, 1.5, mer.y), 46, Vector3(3.5, 0.6, 3.5), Color(0.92, 0.93, 0.95, 0.2), 5.0, Vector3(0.8, 2.2, 0.3), 6.0)
-	# Orgues basaltiques et lames d'obsidienne.
-	var basalte := _roche(Color(0.72, 0.68, 0.69), Color(0.42, 0.39, 0.38), 0.8, 0.7)
+	# Orgues basaltiques : la falaise regarde vers la mer.
+	var basalte := _roche(Color(0.5, 0.47, 0.47), Color(0.26, 0.24, 0.23), 0.45, 0.82)
 	for d in [[318.0, 35.0, 7.0, 12.0], [330.0, 38.5, 4.0, 6.0], [302.0, 38.0, 4.0, 7.0], [82.0, 37.0, 4.5, 9.0], [160.0, 38.5, 4.0, 7.0], [240.0, 40.0, 4.5, 5.0]]:
 		var p := sol.point(d[0], d[1])
 		if not _libre(p, d[2] * 0.5):
 			continue
-		var o := Pierres.orgues(d[2], d[3], basalte, int(d[0]))
-		o.position = Vector3(p.x, 0.3, p.z)
+		var t := Transform3D(Basis(Vector3.UP, atan2(p.x, p.z)), Vector3(p.x, 0.3, p.z))
+		var o := preload("res://scripts/basalte.gd").orgues(d[2], d[3], basalte, int(d[0]), func(x: float, z: float) -> float:
+			var q := t * Vector3(x, 0, z)
+			return _hauteur(q.x, q.z) - 0.3)
+		o.transform = t
 		add_child(o)
-		occupes.append(Vector3(p.x, p.z, d[2] * 0.9))
-	var obsidienne := _unie(Color(0.035, 0.03, 0.045))
-	obsidienne.roughness = 0.12
-	obsidienne.metallic_specular = 0.9
-	for i in 9:
-		var p := _place(30.0, 41.0, 1.0, 0.75, 0.9, 9.0)
-		if p == Vector3.INF:
-			continue
-		var g := Pierres.gerbe(6, hasard.randf_range(1.6, 3.6), obsidienne, i)
-		g.position = p
-		add_child(g)
-		occupes.append(Vector3(p.x, p.z, 1.2))
-	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 30, 0.8, 3.4, 26.0, 42.0, 0.9)
-	_decor(["DeadTree_2", "DeadTree_4", "DeadTree_1"], 12, 3.0, 6.0, 27.0, 41.0, 0.3)
-	_decor(["Pebble_Round_3", "Pebble_Square_4", "Pebble_Square_2"], 50, 0.2, 0.7, 26.0, 42.0)
+		occupes.append(Vector3(p.x, p.z, d[2] * 1.15))
+	var nature: Node3D = load("res://scripts/decor_braisebec.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	add_child(nature)
+	var zones := Lieux.zones(id)
+	var hameau: Node3D = load("res://scripts/hameau_braisebec.gd").new()
+	hameau.name = "Hameau"
+	hameau.position = _pose(Vector3(zones[0].x, 0, zones[0].y))
+	hameau.rotation.y = atan2(-zones[0].x, -zones[0].y)
+	add_child(hameau)
+	# Cheminée de la forge, étincelles du foyer, fumerolles au pied du cône.
+	_particules(hameau.transform * Vector3(1.4, 5.2, -5.2), 16, Vector3(0.15, 0.1, 0.15), Color(0.16, 0.15, 0.15, 0.3), 1.5, Vector3(0.5, 1.3, 0.2), 5.0)
+	_particules(hameau.transform * Vector3(1.4, 1.1, -5.0), 14, Vector3(0.3, 0.05, 0.25), Color(1.0, 0.6, 0.2, 1.0), 0.02, Vector3(0.1, 1.1, 0), 1.1, 5.0)
+	for a in [30.0, 128.0, 215.0]:
+		var u := Lieux._direction(id, a) * 27.0
+		_particules(_pose(c + Vector3(u.x, 0, u.y), 0.2), 9, Vector3(0.5, 0.1, 0.5), Color(0.85, 0.84, 0.78, 0.13), 2.6, Vector3(0.5, 1.2, 0.2), 5.0)
 	_brulures(c)
 
 

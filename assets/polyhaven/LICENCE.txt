@@ -13,6 +13,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - mud_forest : https://polyhaven.com/a/mud_forest
 - mossy_rock : https://polyhaven.com/a/mossy_rock
 - bark_willow_02 : https://polyhaven.com/a/bark_willow_02
+- volcanic_rock_tiles : https://polyhaven.com/a/volcanic_rock_tiles
 - cobblestone_floor_08 : https://polyhaven.com/a/cobblestone_floor_08
 - old_stone_wall : https://polyhaven.com/a/old_stone_wall
 - red_plaster_weathered : https://polyhaven.com/a/red_plaster_weathered

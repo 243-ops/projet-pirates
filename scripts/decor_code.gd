@@ -38,8 +38,16 @@ func _dessiner(partie: Callable, portee: float, ou := Transform3D.IDENTITY) -> v
 	_ou = Transform3D.IDENTITY
 
 
+var _pierres_faites := {}
+
+
 func _pierre(texture: String, teinte: Color, echelle: float, flaques := 0.0, gris := 0.0) -> ShaderMaterial:
+	# Une même pierre n'est fabriquée qu'une fois : tout ce qui la porte est fondu en une seule surface.
+	var cle := [texture, teinte, echelle, flaques, gris]
+	if _pierres_faites.has(cle):
+		return _pierres_faites[cle]
 	var m := ShaderMaterial.new()
+	_pierres_faites[cle] = m
 	m.shader = load("res://scenes/world/quai.gdshader")
 	m.set_shader_parameter("couleur", load(TEXTURES + texture + "_couleur.jpg"))
 	m.set_shader_parameter("relief", load(TEXTURES + texture + "_normale.jpg"))
