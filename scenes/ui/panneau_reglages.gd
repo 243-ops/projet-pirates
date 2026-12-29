@@ -19,6 +19,8 @@ func _ready() -> void:
 	_case("Plein écran", "plein_ecran")
 	_case("Secousses de l'écran", "secousses")
 	_case("Vibrations de la manette", "vibrations")
+	_case("Alléger si le jeu ralentit", "fluidite_auto")
+	_case("Afficher les images par seconde", "images_par_seconde")
 	var noms := Button.new()
 	var ecrire_noms := func(): noms.text = "Boutons affichés : " + ["automatique", "Xbox", "PlayStation", "Nintendo"][Reglages.valeur("noms_boutons")]
 	ecrire_noms.call()

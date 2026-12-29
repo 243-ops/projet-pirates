@@ -36,9 +36,11 @@ const DUREE_DEFERLANTE := 9.0
 const PALIERS_MAITRISE := [15, 50, 120]
 ## Distance maximale à laquelle le viseur cherche une cible.
 const PORTEE_VISEE := 120.0
-## Longueur du bras de la caméra dehors, et sous un toit (dans une boutique).
-const BRAS_DEHORS := 5.0
-const BRAS_DEDANS := 2.4
+## Place de la caméra par rapport à la tête (à droite, au-dessus, derrière) : dehors, et sous un toit.
+const RECUL_DEHORS := Vector3(0.7, 0.5, 5.0)
+const RECUL_DEDANS := Vector3(0.42, 0.18, 2.7)
+## La caméra est une boule de ce rayon : elle ne traverse ni mur, ni plafond, ni meuble.
+const RAYON_CAMERA := 0.3
 
 @export var pouvoir: Pouvoir
 ## Où le pirate revient après une chute à l'eau ou une défaite.
@@ -117,8 +119,7 @@ var cible_interaction: Node3D = null
 var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 @onready var pivot: Node3D = $Pivot
-@onready var bras: SpringArm3D = $Pivot/SpringArm3D
-@onready var camera: Camera3D = $Pivot/SpringArm3D/Camera3D
+@onready var camera: Camera3D = $Pivot/Camera3D
 @onready var corps: Node3D = $Corps
 @onready var modele = $Corps/Modele
 
@@ -126,7 +127,11 @@ var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 func _ready() -> void:
 	add_to_group("joueur")
 	add_to_group("sauvegarde")
-	bras.add_excluded_object(get_rid())
+	# Le corps glisse entre deux calculs de physique ; la caméra et le modèle suivent les images affichées.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	pivot.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	modele.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_boule_camera.radius = RAYON_CAMERA
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	GameState.tenue_change.connect(_appliquer_tenue)
 	GameState.apparence_change.connect(_appliquer_tenue)
@@ -283,6 +288,7 @@ func _numero_de_choix(event: InputEvent) -> int:
 func _process(delta: float) -> void:
 	if not en_bateau:
 		_tourner_camera(Reglages.stick(delta))
+		_placer_camera(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -804,17 +810,72 @@ func _gerer_deferlante(delta: float) -> void:
 	m.set_shader_parameter("force", 0.9 * clampf(deferlante_active, 0.0, 1.0))
 
 
-## Sous un toit, la caméra se rapproche pour rester dans la pièce.
 func _ajuster_camera(delta: float) -> void:
 	_suivre_verrou(delta)
+	# Un toit au-dessus de la tête ? On attend un court instant pour ne pas hésiter sur le pas de la porte.
+	# Il en faut trois sur quatre tout autour : longer un mur sous l'avancée du toit ne compte pas.
+	var tete := global_position + Vector3.UP * 1.6
+	var couverts := 0
+	for cote in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var requete := PhysicsRayQueryParameters3D.create(tete, tete + cote * 1.1 + Vector3.UP * 5.0)
+		requete.exclude = [get_rid()]
+		couverts += 0 if get_world_3d().direct_space_state.intersect_ray(requete).is_empty() else 1
+	var toit := couverts >= 3
+	_temps_toit = clampf(_temps_toit + (delta if toit else -delta), 0.0, 0.3)
+	if _temps_toit >= 0.15 and toit:
+		dedans = true
+	elif _temps_toit <= 0.15 and not toit:
+		dedans = false
+
+
+var dedans := false
+var _temps_toit := 0.0
+var _recul := RECUL_DEHORS
+var _distance_camera := 5.0
+var _boule_camera := SphereShape3D.new()
+
+
+## Place la caméra à chaque image : l'épaule d'abord, puis le recul. Chaque trajet s'arrête au premier
+## obstacle, donc la vue reste toujours dans la même pièce que le pirate.
+func _placer_camera(delta: float) -> void:
 	Sensations.appliquer(camera, delta)
 	var allure := clampf((Vector2(velocity.x, velocity.z).length() - VITESSE_MARCHE) / 5.0, 0.0, 1.0)
-	camera.fov = lerpf(camera.fov, CHAMP + 9.0 * allure, 5.0 * delta)
-	var tete := global_position + Vector3.UP * 1.6
-	var requete := PhysicsRayQueryParameters3D.create(tete, tete + Vector3.UP * 5.0)
-	requete.exclude = [get_rid()]
-	var dedans := not get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
-	bras.spring_length = move_toward(bras.spring_length, BRAS_DEDANS if dedans else BRAS_DEHORS, 8.0 * delta)
+	var champ := CHAMP + (8.0 if dedans else 9.0 * allure)
+	camera.fov = lerpf(camera.fov, champ, 1.0 - exp(-5.0 * delta))
+	_recul = _recul.lerp(RECUL_DEDANS if dedans else RECUL_DEHORS, 1.0 - exp(-6.0 * delta))
+	var base := pivot.global_basis
+	var tete := pivot.global_position
+	var vers_epaule := base.x * _recul.x + base.y * _recul.y
+	var epaule := _trajet_libre(tete, vers_epaule) * Vector2(_recul.x, _recul.y)
+	var depart := tete + base.x * epaule.x + base.y * epaule.y
+	var libre := _trajet_libre(depart, base.z * _recul.z) * _recul.z
+	# Un mur : on se rapproche tout de suite. Plus rien derrière : on recule doucement.
+	_distance_camera = minf(libre, lerpf(_distance_camera, libre, 1.0 - exp(-5.0 * delta)))
+	camera.position = Vector3(epaule.x, epaule.y, _distance_camera)
+	# Collée au dos du pirate, la vue ne montrerait que sa nuque : on le cache.
+	modele.visible = not camera.current or _distance_camera > (0.75 if modele.visible else 0.95)
+
+
+## Part du trajet (0 à 1) que la caméra peut faire sans rien toucher. Les personnages ne la gênent pas.
+func _trajet_libre(depart: Vector3, trajet: Vector3) -> float:
+	var espace := get_world_3d().direct_space_state
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = _boule_camera
+	requete.transform.origin = depart
+	requete.motion = trajet
+	var ignores: Array[RID] = [get_rid()]
+	for essai in 4:
+		requete.exclude = ignores
+		var part := espace.cast_motion(requete)
+		if part.is_empty() or part[1] >= 1.0:
+			return 1.0
+		requete.transform.origin = depart + trajet * part[1]
+		var touche := espace.get_rest_info(requete)
+		requete.transform.origin = depart
+		if touche.is_empty() or not instance_from_id(touche["collider_id"]) is CharacterBody3D:
+			return part[0]
+		ignores.append(touche["rid"])
+	return 1.0
 
 
 ## Ce qui se trouve sous le viseur : { "point": Vector3, "cible": Node ou null }.
@@ -1060,6 +1121,7 @@ func embarquer(pont: Node3D) -> void:
 	position = Vector3.ZERO
 	rotation = Vector3.ZERO
 	corps.rotation = Vector3.ZERO
+	modele.visible = true
 	modele.jouer("Idle")
 
 

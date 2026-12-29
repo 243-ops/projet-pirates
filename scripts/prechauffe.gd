@@ -1,0 +1,67 @@
+extends CanvasLayer
+## Derrière un voile « On hisse les voiles… », la caméra passe devant les lieux du début et chaque effet est
+## montré une fois. La carte graphique prépare tout d'avance, sinon le jeu se fige au premier coup ou à la
+## première explosion. Créé par main.gd avant l'écran titre.
+
+signal termine
+
+const Effets = preload("res://scripts/effets.gd")
+const Sensations = preload("res://scripts/sensations.gd")
+## D'où la caméra regarde (position, point regardé).
+const VUES := [
+	[Vector3(-20, 3.2, 44), Vector3(-13, 2, 30)], [Vector3(-13, 2.6, 41.5), Vector3(-13, 2, 34)],
+	[Vector3(-22, 4, 6), Vector3(-40, 2, -2)], [Vector3(18, 4, 12), Vector3(32, 1, 26)],
+	[Vector3(-28, 6, -12), Vector3(-28, 6, -40)], [Vector3(6, 5, 50), Vector3(0, 1, 70)],
+	[Vector3(12, 9, 14), Vector3(0, 9, -10)],
+]
+const IMAGES_PAR_VUE := 5
+
+
+func _ready() -> void:
+	layer = 100
+	var fond := ColorRect.new()
+	fond.color = Color(0.03, 0.035, 0.05)
+	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fond)
+	var texte := Label.new()
+	texte.text = "On hisse les voiles…"
+	texte.add_theme_font_override("font", preload("res://assets/polices/titre.ttf"))
+	texte.add_theme_font_size_override("font_size", 40)
+	texte.add_theme_color_override("font_color", Color(0.95, 0.8, 0.45))
+	texte.set_anchors_preset(Control.PRESET_FULL_RECT)
+	texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texte.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fond.add_child(texte)
+	_passer_en_revue()
+
+
+func _passer_en_revue() -> void:
+	var camera := Camera3D.new()
+	camera.fov = 75.0
+	add_child(camera)
+	camera.make_current()
+	for vue in VUES:
+		camera.look_at_from_position(vue[0], vue[1])
+		_montrer_les_effets(camera.global_position - camera.global_basis.z * 5.0)
+		for i in IMAGES_PAR_VUE:
+			await get_tree().process_frame
+	Sensations.secousse = 0.0
+	termine.emit()
+	queue_free()
+
+
+func _montrer_les_effets(lieu: Vector3) -> void:
+	var scene := get_parent()
+	var or_clair := Color(1.0, 0.8, 0.4)
+	Effets.eclat(scene, lieu, or_clair, 3)
+	Effets.onde(scene, lieu, or_clair, 1.0)
+	Effets.poussiere(scene, lieu)
+	Effets.gerbe_eau(scene, lieu)
+	Effets.eclair(scene, lieu, or_clair, 1.0, 3.0, 0.2)
+	Sensations.chiffre(scene, lieu, "0", or_clair)
+	Sensations.zone(scene, lieu, 1.0, 0.15)
+	var porteur := Node3D.new()
+	scene.add_child(porteur)
+	porteur.global_position = lieu
+	Effets.taillade(porteur, or_clair)
+	get_tree().create_timer(1.0).timeout.connect(porteur.queue_free)

@@ -49,6 +49,7 @@ var embruns: Node3D
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	vie = vie_max
 	add_to_group("navire")
 	centre_patrouille = global_position

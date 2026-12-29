@@ -75,6 +75,8 @@ var _vue_libre := false
 
 func _ready() -> void:
 	add_to_group("ennemi")
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	modele.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if apparence:
 		modele.changer_apparence(apparence)
 	elif peuple != "":

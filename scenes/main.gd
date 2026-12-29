@@ -9,7 +9,10 @@ const EcranTitre = preload("res://scenes/ui/ecran_titre.gd")
 
 
 func _ready() -> void:
+	# Seuls le joueur, les bateaux et les ennemis glissent entre deux calculs de physique (réglé chez eux).
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_creer_archipel()
+	add_child(preload("res://scripts/fluidite.gd").new())
 	var carte := preload("res://scenes/ui/carte.gd").new()
 	carte.name = "Carte"
 	add_child(carte)
@@ -63,6 +66,8 @@ func _demarrer() -> void:
 	if not GameState.titre_vu:
 		GameState.titre_vu = true
 		creer = not reprise
+		if DisplayServer.get_name() != "headless":
+			await _ecran_titre(preload("res://scripts/prechauffe.gd").new())
 		await _ecran_titre(EcranTitre.new())
 	if creer:
 		var creation := preload("res://scenes/ui/creation_personnage.gd").new()

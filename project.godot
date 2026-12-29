@@ -26,6 +26,10 @@ window/stretch/aspect="expand"
 
 theme/custom="res://scenes/ui/theme_pirate.tres"
 
+[physics]
+
+common/physics_interpolation=true
+
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2

@@ -92,6 +92,7 @@ func _ready() -> void:
 	embruns = Embruns.new()
 	add_child(embruns)
 	port_de_base = global_transform
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	transform_au_port = global_transform
 	_appliquer_niveau()
 	GameState.equipage_change.connect(_placer_equipage)
@@ -189,6 +190,7 @@ func _placer_equipage() -> void:
 			continue
 		var marin: Node3D = PersonnageModele.new()
 		marin.name = "Marin"
+		marin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		marin.echelle = 0.75
 		marin.parties_cachees = PackedStringArray(infos["parties_cachees"])
 		marin.teinte = infos["teinte"]

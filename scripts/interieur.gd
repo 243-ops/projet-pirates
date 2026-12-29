@@ -584,6 +584,7 @@ func _forge() -> void:
 	_lambrisser(1.02, _boise)
 	_charpente([-1.17, 1.17])
 	_brasier(Vector3(-2.6, 1.1, -2.4), 1.3, 2.4, true)
+	_solide(Vector3(2.3, 1.5, 1.3), Vector3(-2.6, 2.75, -2.4))
 	var charbon := _unie(Color(0.05, 0.045, 0.045), 0.7, 0.0)
 	for i in 46:
 		var a := _g.randf() * TAU

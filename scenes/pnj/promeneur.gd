@@ -15,6 +15,8 @@ var attente := 0.0
 
 func _ready() -> void:
 	super()
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	modele.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	depart = global_position
 	# Le premier point est souvent la position de départ : on vise directement le suivant.
 	if points.size() > 1 and points[0].length() < 0.15:
