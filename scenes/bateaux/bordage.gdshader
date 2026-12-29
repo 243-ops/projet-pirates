@@ -30,13 +30,15 @@ void fragment() {
 	float bord = abs(fract(UV.y / planche) - 0.5) * planche;
 	float bout_d = abs(fract(decale / 3.2) - 0.5) * 3.2;
 	float demi = planche * 0.5;
-	float joint = max(smoothstep(demi - 0.018 - fin, demi - 0.006, bord), smoothstep(1.586 - fin, 1.597, bout_d));
+	// Plancher : joints fins ; coque : joints de calfatage, plus larges.
+	float large = pont ? 0.008 : 0.018;
+	float joint = max(smoothstep(demi - large - fin, demi - large * 0.3, bord), smoothstep(1.586 - fin, 1.597, bout_d));
 	joint *= clamp(1.0 - fin * 5.0, 0.2, 1.0);
 	float clou = 1.0 - smoothstep(0.010, 0.016, length(vec2(bout_d - 1.52, bord - demi * 0.5)));
 	float gros = texture(bruit, UV * vec2(0.06, 0.13)).r;
 	float menu = texture(bruit, uv.yx * vec2(0.3, 1.1)).r;
 	float gris = dot(grain, vec3(0.33));
-	vec3 nu = mix(grain, vec3(gris), 0.35) * teinte_bois * 3.6 * (0.78 + 0.44 * id) * (0.7 + 0.5 * gros);
+	vec3 nu = mix(grain, vec3(gris), 0.35) * teinte_bois * (pont ? 2.9 : 3.6) * (0.78 + 0.44 * id) * (0.7 + 0.5 * gros);
 	vec3 c = nu;
 	float rugueux = 0.82;
 	if (!pont) {
@@ -58,7 +60,7 @@ void fragment() {
 		c = mix(c, vec3(0.62, 0.64, 0.6), exp(-pow((y - 0.5) * 5.0, 2.0)) * 0.22 * smoothstep(0.45, 0.75, menu));
 		rugueux = mix(rugueux, 0.3, (1.0 - smoothstep(0.1, 0.45, y)) * 0.8);
 	}
-	ALBEDO = c * (1.0 - 0.72 * joint) * (1.0 - 0.6 * clou);
+	ALBEDO = c * (1.0 - (pont ? 0.6 : 0.72) * joint) * (1.0 - (pont ? 0.35 : 0.6) * clou);
 	NORMAL_MAP = texture(relief, uv).rgb;
 	NORMAL_MAP_DEPTH = 0.7;
 	ROUGHNESS = rugueux;

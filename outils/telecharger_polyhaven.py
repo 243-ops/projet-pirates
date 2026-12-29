@@ -24,6 +24,11 @@ TEXTURES = {
     "rock_face": "roche",
     "brown_mud_02": "terre",
     "forrest_ground_01": "sousbois",
+    # Bâtiments (scripts/batisseur.gd) et rues.
+    "cobblestone_floor_08": "paves",
+    "old_stone_wall": "pierre",
+    "red_plaster_weathered": "enduit",
+    "rough_wood": "poutre",
 }
 # Cartes de texture à garder : clé de l'API -> suffixe du fichier
 CARTES = {"Diffuse": "couleur", "nor_gl": "normale", "Rough": "rugosite"}

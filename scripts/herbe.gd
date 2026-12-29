@@ -18,8 +18,8 @@ var allonge := 1.0
 var bande := Vector2(1.0, 60.0)
 ## Touffes par mètre carré.
 @export var densite := 9.0
-@export var pied := Color(0.13, 0.24, 0.07)
-@export var pointe := Color(0.52, 0.68, 0.24)
+@export var pied := Color(0.10, 0.17, 0.05)
+@export var pointe := Color(0.43, 0.52, 0.20)
 ## À laisser libre, en coordonnées globales : (x, z, rayon). Vide : on reprend celles du décor.
 @export var zones_libres: Array[Vector3] = []
 

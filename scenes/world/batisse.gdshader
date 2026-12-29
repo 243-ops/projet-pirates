@@ -1,0 +1,94 @@
+shader_type spatial;
+render_mode cull_back;
+// Matières scannées (Poly Haven) sur les murs, tuiles et poutres du kit de maisons.
+// genre : 0 enduit · 1 pierre · 2 tuiles · 3 bois · 4 pierre taillée (garde les joints du modèle).
+// La texture d'origine ne sert plus que de carte : sa version très floue donne la teinte de chaque morceau.
+
+uniform int genre = 0;
+uniform vec4 teinte : source_color = vec4(1.0);
+uniform sampler2D origine : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief_origine : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D couleur : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D taches : source_color, repeat_enable, filter_linear_mipmap;
+uniform float echelle = 0.4;
+
+varying vec3 lieu;
+varying vec3 face;
+
+void vertex() {
+	lieu = VERTEX;
+	face = NORMAL;
+	if (genre < 2) {
+		// Repère à plat sur le mur : u à l'horizontale, v vers le bas.
+		vec3 a = abs(NORMAL);
+		TANGENT = a.y > max(a.x, a.z) ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL));
+		BINORMAL = cross(NORMAL, TANGENT);
+	}
+}
+
+float gris(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
+float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+
+void fragment() {
+	vec3 a = abs(face);
+	vec2 plat = a.y > max(a.x, a.z) ? lieu.xz : (a.x > a.z ? vec2(-lieu.z * sign(face.x), -lieu.y) : vec2(lieu.x * sign(face.z), -lieu.y));
+	float grand = gris(texture(taches, plat * 0.09 + 0.3).rgb) * 3.4;
+	float moyen = gris(texture(taches, plat.yx * 0.31).rgb) * 3.4;
+	vec3 c;
+	vec3 n;
+	float rugosite = 0.9;
+	float creux = 1.0;
+	if (genre == 0) {
+		vec2 uv = plat * echelle;
+		float g = gris(texture(couleur, uv).rgb) * 3.3;
+		c = vec3(0.74, 0.665, 0.55) * mix(1.0, g, 0.6) * mix(0.82, 1.08, clamp(grand, 0.0, 1.0));
+		c *= teinte.rgb;
+		// Pluie et terre : le bas des murs est plus sombre, avec des coulures.
+		float coulure = gris(texture(taches, vec2(plat.x * 0.9, plat.y * 0.07)).rgb) * 3.4;
+		c *= mix(vec3(1.0), vec3(0.72, 0.66, 0.55), smoothstep(1.7, 0.2, lieu.y + moyen * 0.7) * 0.75);
+		c *= 1.0 - 0.16 * smoothstep(0.95, 1.35, coulure);
+		n = texture(relief, uv).rgb;
+		NORMAL_MAP_DEPTH = 1.3;
+	} else if (genre == 1) {
+		vec2 uv = plat * echelle;
+		c = texture(couleur, uv).rgb * vec3(1.3, 1.22, 1.1) * mix(0.8, 1.1, clamp(grand, 0.0, 1.0));
+		float mousse = smoothstep(0.75, 0.2, lieu.y) * smoothstep(0.9, 1.25, moyen);
+		c = mix(c, vec3(0.11, 0.14, 0.05), mousse * 0.55);
+		n = texture(relief, uv).rgb;
+		NORMAL_MAP_DEPTH = 1.6;
+	} else {
+		vec3 base = textureLod(origine, UV, genre == 2 ? 7.0 : 5.5).rgb;
+		float trait = gris(texture(origine, UV).rgb) / max(gris(base), 0.02);
+		n = texture(relief_origine, UV).rgb;
+		if (genre == 2) {
+			// Chaque tuile a sa cuisson, le toit entier ses traces de pluie et de lichen.
+			vec2 tuile = floor(UV * vec2(4.0, 4.0));
+			float cuisson = h(tuile + floor(lieu.xz * 0.5));
+			float g = gris(texture(couleur, UV * 1.7 + cuisson).rgb) * 3.3;
+			c = mix(vec3(0.40, 0.145, 0.075), vec3(0.52, 0.25, 0.135), cuisson) * mix(1.0, g, 0.75);
+			c *= mix(1.0, clamp(trait, 0.45, 1.2), 0.55) * mix(0.72, 1.08, clamp(grand, 0.0, 1.0));
+			c = mix(c, vec3(0.33, 0.32, 0.21), smoothstep(1.0, 1.4, moyen) * 0.4);
+			rugosite = 0.8;
+		} else if (genre == 3) {
+			// Fil du bois le long de la poutre (u), décalé d'une pièce à l'autre.
+			vec2 uv = vec2(UV.y * 1.6 + h(floor(lieu.xz)) , UV.x * 0.5);
+			float g = gris(texture(couleur, uv).rgb) * 4.2;
+			c = mix(base, vec3(gris(base)), 0.35) * vec3(0.72, 0.62, 0.53) * mix(0.55, 1.15, clamp(g, 0.0, 1.4)) * mix(1.0, clamp(trait, 0.5, 1.15), 0.3);
+			c *= mix(0.8, 1.05, clamp(grand, 0.0, 1.0));
+			vec3 grain = texture(relief, uv).rgb;
+			n = mix(n, vec3(grain.y, grain.x, grain.z), 0.6);
+			rugosite = 0.78;
+		} else {
+			float g = gris(texture(couleur, plat * 0.45).rgb) * 3.0;
+			c = mix(base, vec3(gris(base)), 0.3) * vec3(0.8, 0.75, 0.66) * mix(0.7, 1.15, clamp(g, 0.0, 1.3)) * mix(1.0, clamp(trait, 0.5, 1.2), 0.6);
+			c *= mix(0.78, 1.05, clamp(grand, 0.0, 1.0));
+		}
+		NORMAL_MAP_DEPTH = 1.2;
+	}
+	ALBEDO = c;
+	NORMAL_MAP = n;
+	ROUGHNESS = rugosite;
+	SPECULAR = 0.35;
+	AO = creux;
+}

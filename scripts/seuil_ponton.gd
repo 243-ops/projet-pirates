@@ -6,6 +6,8 @@ const H := preload("res://scripts/habillage.gd")
 
 
 func _ready() -> void:
+	for quai in get_parent().find_children("Quai*", "Node3D", false, false):
+		preload("res://scripts/matieres.gd").planches(quai)
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 7
 	# Les planches s'enfoncent peu à peu dans le sable en s'éloignant du ponton.

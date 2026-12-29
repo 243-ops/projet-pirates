@@ -225,6 +225,19 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   ne relance pas l'import : effacer les `.md5` de ces modèles dans `.godot/imported`. Tissus : `assets/textures/tissus/` (`outils/generer_tissus.py`)
   posés par `matieres.gd`. Visage : `apparence.gd` `_regard()` (yeux, lèvres). Toile à deux faces : endroit vers l'extérieur, sinon l'ombre fait du grain.
 
+- Mini-carte `scenes/ui/mini_carte.gd` (N ou L1+L3 = zoom ; fond photographié d'en haut, royaume peint par `vue_du_ciel.gd`). `scripts/reperes.gd` : où aller
+  pour chaque mission annexe (boussole et mini-carte). `scripts/rodeurs.gd` : bandes d'ennemis qui reviennent.
+- Voyages : `scripts/voyage.gd` + `scenes/world/drapeau_voyage.gd` (drapeau hissé en débarquant ; depuis un drapeau ou la carte).
+- Canons : `scenes/ui/viseur_bateau.gd` ; un artilleur à bord vise et tire seul, G / R3 = reprendre la main (`drapeaux["canons_a_la_main"]`).
+- Fluidité : `scripts/prechauffe.gd` (voile « On hisse les voiles… » : prépare matières et effets), `scripts/fluidite.gd` (retire un effet si ça rame).
+- Marchands : `main.gd` `ouvrir_comptoir(vendeur)` → `scenes/ui/panneau_boutique.gd`. Le vendeur fournit `nom`, `phrase()`, `rayons()` → `[{nom, articles}]`,
+  `acheter/utiliser(article)` → message, `apercu(article)` → `{tenue}` ou `{objet}` ; article = `{id, nom, detail, prix, etat ("", a_toi, porte, ferme), action}`.
+  Armures : `scripts/armures.gd` (4 séries taillées dans la forme du corps), chez tous les forgerons. Bijoutières Perle Copeau et Nacre.
+- Maisons à vendre : `scripts/logements.gd` (bleue, verte, Port-Orvel), `scenes/world/logis.gd`, lit `lit.gd` (soin, 7 h, vie en plus jusqu'au K.O.) ;
+  agent Sidonie Clédor, meubles `scripts/meubles.gd` chez Balthazar Copeau. Drapeaux `logis_<id>`, `meuble_<id>`, `place_<emplacement>`.
+- Rendu : tonemap AgX (main.tscn), étalonnage selon l'heure (`cycle_jour.gd`). Maisons du kit : `scenes/world/batisse.gdshader` remplace les textures
+  dessinées par des matières scannées Poly Haven (`batisseur.gd` `VRAIES` : enduit, pierre, tuiles, bois ; usure et humidité). Bois du Pirate Kit : `matieres.gd` `planches()`.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes
@@ -242,7 +255,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd` et `test_manette.gd` (28, 11, 30, 22, 19, 21, 26, 8, 36, 17 et 72 vérifications ; le dernier avec `--fixed-fps 60` ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd` et `test_commerces.gd` (28, 14, 30, 22, 19, 21, 26, 8, 36, 17, 72 et 22 vérifications ; les deux derniers avec `--fixed-fps 60` ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

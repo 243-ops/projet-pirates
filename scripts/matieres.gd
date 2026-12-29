@@ -152,9 +152,38 @@ static func rocher(racine: Node) -> void:
 		m.material_override = preload("res://assets/materiaux/roche.tres")
 
 
+## Planches du Pirate Kit : leur couleur unie reçoit le grain d'un vrai bois (fil dans la longueur, axe Z du monde).
+static func planches(racine: Node) -> void:
+	var meshes := racine.find_children("*", "MeshInstance3D", true, false)
+	if racine is MeshInstance3D:
+		meshes.append(racine)
+	for m: MeshInstance3D in meshes:
+		for i in m.mesh.get_surface_count():
+			var vue := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if vue == null or vue.albedo_texture == null:
+				continue
+			if not _vues.has(vue):
+				var bois: StandardMaterial3D = vue.duplicate()
+				bois.albedo_color = Color(2.3, 2.2, 2.05)
+				bois.detail_enabled = true
+				bois.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+				bois.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+				bois.detail_albedo = preload("res://assets/polyhaven/textures/poutre_couleur.jpg")
+				bois.detail_normal = preload("res://assets/polyhaven/textures/poutre_normale.jpg")
+				bois.uv2_triplanar = true
+				bois.uv2_world_triplanar = true
+				bois.uv2_scale = Vector3(0.9, 0.9, 0.45)
+				bois.normal_enabled = true
+				bois.roughness = 0.9
+				_vues[vue] = bois
+			m.set_surface_override_material(i, _vues[vue])
+
+
 ## Choisit le bon traitement d'après le fichier du modèle.
 static func decor(racine: Node, chemin: String) -> void:
 	if chemin.contains("nature-megakit"):
 		vegetation(racine)
+	elif chemin.contains("Environment_Dock") or chemin.contains("Environment_House") or chemin.contains("Environment_Sawmill"):
+		planches(racine)
 	elif chemin.contains("Environment_Rock"):
 		rocher(racine)

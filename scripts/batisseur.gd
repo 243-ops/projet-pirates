@@ -79,6 +79,7 @@ static func tour(parent: Node3D, centre: Vector3, etages: int, brique: bool) -> 
 		for c in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			_morceau(groupe, "Corner_Exterior_Brick", Vector3(c.x * 2.0, y, c.y * 2.0), 0.0)
 	_morceau(groupe, "Roof_Tower_RoundTiles", Vector3(0, 3.0 * etages, 0), 0.0)
+	_fondre(groupe)
 	# Collision simple : un bloc plein.
 	var corps := StaticBody3D.new()
 	var forme := CollisionShape3D.new()
@@ -113,6 +114,34 @@ static func _peindre(groupe: Node3D, teinte: Color) -> void:
 				peints[vue] = vue.duplicate()
 				peints[vue].albedo_color = teinte
 			m.set_surface_override_material(i, peints[vue])
+
+
+## Matière du kit → [genre de batisse.gdshader, texture scannée, carreaux par mètre].
+const VRAIES := {"MI_Plaster": [0, "enduit", 0.4], "MI_UnevenBrick": [1, "pierre", 0.42], "MI_Brick": [1, "pierre", 0.42], "MI_RoundTiles": [2, "enduit", 1.0],
+	"MI_WoodTrim": [3, "poutre", 1.0], "MI_WoodTrim_Wear": [3, "poutre", 1.0], "MI_RockTrim": [4, "pierre", 0.45]}
+static var _scannees := {}
+
+
+## Remplace une matière dessinée du kit par une matière scannée (partagée entre toutes les maisons).
+static func _vraie_matiere(m: BaseMaterial3D) -> Material:
+	if not VRAIES.has(m.resource_name):
+		return m
+	var cle: String = m.resource_name + str(m.albedo_color)
+	if not _scannees.has(cle):
+		var v: Array = VRAIES[m.resource_name]
+		var s := ShaderMaterial.new()
+		s.shader = preload("res://scenes/world/batisse.gdshader")
+		s.resource_name = m.resource_name
+		s.set_shader_parameter("genre", v[0])
+		s.set_shader_parameter("teinte", m.albedo_color)
+		s.set_shader_parameter("echelle", v[2])
+		s.set_shader_parameter("origine", m.albedo_texture)
+		s.set_shader_parameter("relief_origine", m.normal_texture)
+		s.set_shader_parameter("couleur", load("res://assets/polyhaven/textures/%s_couleur.jpg" % v[1]))
+		s.set_shader_parameter("relief", load("res://assets/polyhaven/textures/%s_normale.jpg" % v[1]))
+		s.set_shader_parameter("taches", preload("res://assets/polyhaven/textures/enduit_couleur.jpg"))
+		_scannees[cle] = s
+	return _scannees[cle]
 
 
 ## Le verre de toutes les fenêtres : sombre le jour, éclairé de l'intérieur la nuit (cycle_jour.gd).
@@ -154,7 +183,8 @@ static func _fondre(groupe: Node3D) -> void:
 					elif pareilles.has(cle):
 						matiere = pareilles[cle]
 					else:
-						pareilles[cle] = matiere
+						pareilles[cle] = _vraie_matiere(matiere)
+						matiere = pareilles[cle]
 				if not outils.has(matiere):
 					outils[matiere] = SurfaceTool.new()
 				outils[matiere].append_from(m.mesh, i, place)

@@ -122,7 +122,7 @@ func _appliquer() -> void:
 	vers.y = maxf(vers.y, 0.16)
 	soleil.global_basis = Basis.looking_at(-vers.normalized(), Vector3.UP if absf(vers.normalized().y) < 0.99 else Vector3.FORWARD)
 	soleil.light_color = _melange(LUMIERE, h)
-	var jour := smoothstep(-0.05, 0.12, h) * 1.6
+	var jour := smoothstep(-0.05, 0.12, h) * 1.85
 	var lune := smoothstep(-0.04, -0.25, h) * 0.75
 	soleil.light_energy = (jour + lune) * (1.0 - force * 0.35)
 	var horizon := _melange(CIEL["horizon"], h)
@@ -132,7 +132,11 @@ func _appliquer() -> void:
 	environnement.fog_depth_begin = vue * 0.12
 	environnement.ambient_light_color = Color(0.32, 0.42, 0.68).lerp(Color(0.75, 0.82, 0.95), 1.0 - nuit)
 	environnement.ambient_light_sky_contribution = lerpf(0.75, 0.15, nuit)
-	environnement.ambient_light_energy = lerpf(1.0, 1.15, nuit) + 1.0 * exp(-pow((h - 0.0) * 5.0, 2.0))
+	environnement.ambient_light_energy = lerpf(0.82, 1.15, nuit) + 0.8 * exp(-pow((h - 0.0) * 5.0, 2.0))
+	# Étalonnage : plus de contraste au couchant, des couleurs plus sourdes la nuit et sous les climats gris.
+	var couchant := exp(-pow((h - 0.06) * 6.0, 2.0))
+	environnement.adjustment_saturation = 1.2 - 0.08 * couchant - 0.12 * nuit - 0.1 * force
+	environnement.adjustment_contrast = 1.03 + 0.03 * couchant
 	for lampe in lampes:
 		if is_instance_valid(lampe):
 			lampe.light_energy = 4.0 * smoothstep(0.18, -0.02, h)
