@@ -10,6 +10,7 @@ const MERS := [
 	{"nom": "Mer des Naufrages", "centre": Vector2(-360, 330), "couleur": Color(0.55, 0.6, 0.75)},
 	{"nom": "Mer d'Orvelane", "centre": Vector2(1080, 60), "couleur": Color(0.6, 0.85, 0.8), "rayon": 520.0},
 	{"nom": "Mer d'Ocre", "centre": Vector2(530, 410), "couleur": Color(0.95, 0.72, 0.42)},
+	{"nom": "Mer des Vents Hauts", "centre": Vector2(-660, 130), "couleur": Color(0.75, 0.88, 0.95)},
 ]
 
 ## theme vide = île déjà construite à la main dans une scène.
@@ -56,6 +57,11 @@ const ILES := {
 		"description": "Le courant y pousse tous les navires perdus. Des dizaines d'épaves s'entassent sur le sable gris, et leurs cales cachent encore des trésors.",
 		"dangers": "Pilleurs d'épaves redoutables.",
 		"materiaux": ["fer", "soie", "perle", "fil_or"], "filons": ["sel", "fer"], "nombre_filons": 3, "bois": 7, "bandits": 7},
+	"perchoir": {"nom": "Haut-Perchoir", "position": Vector2(-640, 150), "rayon": 55.0, "niveau": 6,
+		"mer": "Mer des Vents Hauts", "theme": "pitons", "couleur": Color(0.55, 0.66, 0.6),
+		"description": "Des pitons de pierre plantés dans la brume, un village tout en haut, et des ponts de corde entre les deux. Ici, on ne grimpe pas : on demande au vent.",
+		"dangers": "Dénicheurs armés dans la vallée, et celle qui met les vents en bouteille.",
+		"materiaux": ["plume", "lin", "soie", "fil_or"], "filons": ["argent", "etain", "fer", "or"], "nombre_filons": 6, "bois": 4, "bandits": 7},
 	"sablier": {"nom": "Île Sablier", "position": Vector2(470, 330), "rayon": 72.0, "niveau": 5,
 		"mer": "Mer d'Ocre", "theme": "desert", "couleur": Color(0.87, 0.62, 0.34),
 		"description": "Un désert posé sur l'eau. En son milieu, un sablier haut comme un phare, fêlé depuis mille ans… et dont le sable coule vers le haut.",

@@ -313,6 +313,8 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		# On retombe plus vite qu'on ne monte : le saut est plus net.
 		velocity.y -= gravite * delta * (1.6 if velocity.y < 0.0 else 1.15)
+	for s in get_tree().get_nodes_in_group("souffle"):
+		velocity.y = s.porter(global_position, velocity.y, delta)
 	_atterrissage()
 
 	var bloque := mort or GameState.en_dialogue
@@ -325,7 +327,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed(&"sauter") and not saut_ignore:
 			temps_saut = 0.13
 		if temps_saut > 0.0 and temps_sol > 0.0:
-			velocity.y = FORCE_SAUT * 1.12
+			velocity.y = FORCE_SAUT * (1.24 if GameState.drapeaux.get("ami_du_vent", false) else 1.12)
 			temps_saut = 0.0
 			temps_sol = 0.0
 			Effets.poussiere(get_parent(), global_position, 5)

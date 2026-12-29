@@ -26,6 +26,9 @@ const TENUES := {
 	"aubemer": {"tenue": "femmes/Suit", "couleurs": {
 		"Laine_Grise": Color(0.36, 0.385, 0.43), "Laine_Noire": Color(0.3, 0.32, 0.36), "Velours_Noir": Color(0.24, 0.255, 0.29), "Lin_Blanc": Color(0.7, 0.72, 0.75),
 		"Gold": Color(0.6, 0.63, 0.68), "Cuir_Noir": Color(0.05, 0.052, 0.058), "Hair": Color(0.78, 0.79, 0.81), "Hair_Dessous": Color(0.7, 0.71, 0.74), "Sourcils": Color(0.5, 0.5, 0.52)}},
+	"perchoir": {"tenue": "femmes/Punk,Punk,Punk,Soldier_tresse", "couleurs": {
+		"Skin": Color(0.86, 0.68, 0.56), "Lin_Ecru": Color(0.42, 0.5, 0.56), "Cuir_Noir": Color(0.07, 0.1, 0.15), "Cuir_Brun": Color(0.16, 0.17, 0.2), "Toile_Brune": Color(0.12, 0.17, 0.24),
+		"Metal": Color(0.62, 0.68, 0.74), "Hair": Color(0.82, 0.88, 0.94), "Hair_Dessous": Color(0.7, 0.78, 0.86), "Sourcils": Color(0.55, 0.62, 0.7)}},
 	"sablier": {"tenue": "hommes/Suit,Suit,Suit,Adventurer_barbe_tressee", "couleurs": {
 		"Skin": Color(0.62, 0.42, 0.28), "Laine_Noire": Color(0.2, 0.1, 0.05), "Laine_Grise": Color(0.24, 0.17, 0.11), "Velours_Noir": Color(0.2, 0.07, 0.06),
 		"Cuir_Noir": Color(0.16, 0.08, 0.04), "Metal": Color(0.8, 0.56, 0.24), "Gold": Color(0.8, 0.56, 0.24), "Lin_Blanc": Color(0.75, 0.62, 0.42),
@@ -51,6 +54,7 @@ static func habiller(perso: Node3D, id: String) -> void:
 		"marais": _veilleur(perso, sq)
 		"braisebec": _forgeron(perso, sq)
 		"givre": _mordgel(perso, sq)
+		"perchoir": _bise_noire(perso, sq)
 		"sablier": _marchand_heures(perso, sq)
 		"coques": _amiral(perso, sq)
 		"orvelane": _baron(perso, sq)
@@ -404,6 +408,52 @@ static func _amiral(perso: Node3D, sq: Skeleton3D) -> void:
 			P.tige(franges, P.courbe(d * 0.074 + Vector3(0, h, 0), d * 0.082 + Vector3(0, h - 0.062 - 0.004 * sin(i * 2.1), 0), d * 0.006, 6), 0.0030, 0.0036, 6, 0.12)
 		_epaule(sq, cote, P._fin(franges), cuivre)
 	perso.tenir(load(ARMES + "Weapon_Cutlass.gltf"), 1.2)
+
+
+## Bise-Noire : manteau de plumes de corbeau sur les épaules, écharpe, et des vents volés plein les flacons, à la ceinture et dans le dos.
+static func _bise_noire(perso: Node3D, sq: Skeleton3D) -> void:
+	var noire := P.matiere(Color(0.03, 0.045, 0.075), 0.1, 0.38)
+	var grise := P.matiere(Color(0.3, 0.38, 0.46), 0.0, 0.6)
+	var fer := P.matiere(Color(0.45, 0.5, 0.56), 0.8, 0.4)
+	H._cape(sq, 5, Color(0.045, 0.07, 0.12), Color(0.5, 0.58, 0.66))
+	H.accessoire(sq, "femmes", "Echarpe", Color(0.34, 0.5, 0.62))
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 12
+	for cote in [-1.0, 1.0]:
+		for rang in 2:
+			var plumes := []
+			for i in 13:
+				var a := lerpf(-1.5, 1.5, i / 12.0) + hasard.randf_range(-0.06, 0.06)
+				var d := Vector3(cos(a), 0, sin(a))
+				var l := (0.17 if rang == 0 else 0.11) * hasard.randf_range(0.85, 1.15)
+				plumes.append([P.courbe(d * 0.02 + Vector3(0, 0.075 + 0.012 * rang, 0), d * (0.06 + l * 0.7) + Vector3(0, 0.075 - l * 0.62, 0), d * 0.03 + Vector3(0, 0.035, 0), 8), Vector3.UP.cross(d), 0.017 - 0.004 * rang])
+			_epaule(sq, cote, P.rubans(plumes), noire if rang == 0 else grise, Vector3.ZERO, -14.0)
+	# Trois flacons dans le dos, quatre à la ceinture : un vent y tourne, pâle.
+	var verre := H._matiere(Color(0.7, 0.88, 0.98, 0.3), 0.0, 0.05)
+	verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var vent := _brillant(Color(0.55, 0.85, 1.0), 1.4)
+	var fiole := P.tour(P.lisse([[0.0, -0.09], [0.035, -0.088], [0.04, -0.06], [0.04, 0.02], [0.016, 0.055], [0.014, 0.085]]), 28)
+	var bouchon := P.tour(P.lisse([[0.0, 0.078], [0.019, 0.08], [0.019, 0.108], [0.0, 0.112]]), 18)
+	var tourne := P._debut()
+	var fil := []
+	for i in 40:
+		var u := i / 39.0
+		fil.append(Vector3(cos(u * 22.0) * 0.026 * (1.0 - u * 0.5), -0.075 + 0.11 * u, sin(u * 22.0) * 0.026 * (1.0 - u * 0.5)))
+	P.tige(tourne, fil, 0.004, 0.002, 5)
+	var spirale := P._fin(tourne)
+	for i in 3:
+		var ou := Vector3((i - 1) * 0.1, 0.02 + 0.05 * absf(i - 1.0) * -1.0, -0.2)
+		var rot := Vector3(0, i * 40.0, (1 - i) * 16.0)
+		for m: Array in [[fiole, verre], [bouchon, fer], [spirale, vent]]:
+			_coudre(sq, "Chest", m[0], m[1], ou, rot, Vector3.ONE * 1.35)
+	for i in 4:
+		var a: float = [-0.75, -0.35, 0.4, 0.8][i]
+		var dehors := Vector3(sin(a), 0, cos(a))
+		var r := H._dessus(sq, Vector3(0, 1.02, 0), dehors, 0.4)
+		var p: Vector3 = r.get("position", Vector3(0, 1.02, 0) + dehors * 0.16)
+		for m: Array in [[fiole, verre], [bouchon, fer], [spirale, vent]]:
+			_coudre(sq, "Hips", m[0], m[1], p + dehors * 0.03 - H.liaison(sq, "Hips").origin, Vector3(0, i * 70.0, 0), Vector3.ONE * 0.75)
+	perso.tenir(load(ARMES + "Weapon_Dagger.gltf"), 0.75)
 
 
 ## Marchand d'Heures : cape d'ocre, haut-de-forme, une roue dentée sur chaque épaule, un cadran sur la poitrine et, dans le dos, un sablier de

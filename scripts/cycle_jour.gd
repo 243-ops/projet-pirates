@@ -30,6 +30,7 @@ const CLIMATS := {
 	"Mer des Naufrages": {"teinte": Color(0.4, 0.44, 0.56), "force": 0.5, "vue": 380.0, "nuages": 0.34, "flocons": "pluie"},
 	"Mer d'Orvelane": {"teinte": Color(0.62, 0.84, 0.98), "force": 0.0, "vue": 1500.0, "nuages": 0.52, "flocons": ""},
 	"Mer d'Ocre": {"teinte": Color(1.0, 0.74, 0.45), "force": 0.34, "vue": 620.0, "nuages": 0.14, "flocons": "sable"},
+	"Mer des Vents Hauts": {"teinte": Color(0.7, 0.82, 0.9), "force": 0.36, "vue": 460.0, "nuages": 0.6, "flocons": "duvet"},
 }
 
 @onready var soleil: DirectionalLight3D = get_node("../Soleil")
@@ -222,6 +223,15 @@ func _changer_flocons() -> void:
 			flocons.initial_velocity_min = 0.7
 			flocons.initial_velocity_max = 1.8
 			flocons.lifetime = 6.0
+		"duvet":
+			flocons.amount = 60
+			flocons.lifetime = 5.0
+			flocons.direction = Vector3(0.8, 0.12, -0.5)
+			flocons.spread = 16.0
+			maille.size = Vector2(0.045, 0.02)
+			m.albedo_color = Color(0.95, 0.96, 0.92, 0.7)
+			flocons.initial_velocity_min = 2.5
+			flocons.initial_velocity_max = 5.0
 		"sable":
 			flocons.amount = 170
 			flocons.lifetime = 2.6

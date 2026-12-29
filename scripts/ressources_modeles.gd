@@ -517,6 +517,29 @@ func _fiole_huile() -> void:
 
 
 ## Morille bleue : chapeau creusé d'alvéoles, pied blanc bleuté, un peu de mousse.
+## Cerf-volant tombé dans l'herbe : losange de toile, baguettes, queue nouée.
+func _cerf_volant() -> void:
+	var tons := [_unie(Color(0.55, 0.07, 0.045), 0.85, 0.0), _unie(Color(0.78, 0.55, 0.15), 0.85, 0.0)]
+	var bois := _unie(Color(0.32, 0.21, 0.11), 0.8, 0.0)
+	var t := _tourne(Vector3(0, 0.42, 0), -0.95, _h(-0.6, 0.6), 0.1)
+	var o := t * Vector3(0, 0.08, 0.03)
+	var bouts := [t * Vector3(0, 0.45, 0), t * Vector3(0.42, 0.08, -0.05), t * Vector3(0, -0.58, 0), t * Vector3(-0.42, 0.08, -0.05)]
+	for i in 4:
+		var a: Vector3 = bouts[i]
+		var b: Vector3 = bouts[(i + 1) % 4]
+		_quad(tons[i % 2], [o, a, a.lerp(b, 0.5), b], t.basis.z)
+		_quad(tons[i % 2], [b, a.lerp(b, 0.5), a, o], -t.basis.z)
+		_tige(bois, [o, a], 0.012, 0.009)
+	var p: Vector3 = bouts[2]
+	for i in 7:
+		var q := Vector3(p.x + 0.09 * sin(i * 1.3 + 0.8), 0.02, p.z + 0.1)
+		_tige(tons[1], [p, q], 0.01, 0.01)
+		if i % 2:
+			_quad(tons[0], [q, q + Vector3(0.08, 0.02, 0.03), q + Vector3(0.08, 0.02, -0.03), q], Vector3.UP)
+			_quad(tons[0], [q, q + Vector3(-0.08, 0.02, -0.03), q + Vector3(-0.08, 0.02, 0.03), q], Vector3.UP)
+		p = q
+
+
 func _morille() -> void:
 	var chapeau := _glane("morille", Color(0.035, 0.055, 0.085), Color(0.3, 0.42, 0.5), {"taches": 0.25, "relief": 0.6, "rugueux": 0.7, "bascule": 0.5, "fondu": 0.7})
 	var pied := _glane("morille_pied", Color(0.3, 0.42, 0.58), Color(0.72, 0.72, 0.66), {"stries": 0.2, "taches": 0.2, "bascule": 0.4})

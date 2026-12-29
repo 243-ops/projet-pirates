@@ -70,6 +70,7 @@ func _ready() -> void:
 		"glacier": _glacier()
 		"epaves": _epaves()
 		"desert": _desert()
+		"pitons": _pitons()
 		"aubemer":
 			hauteur_rive = 1.25
 			cite = Aubemer.new()
@@ -1052,6 +1053,62 @@ func _desert() -> void:
 	add_child(hameau)
 
 
+# --- Haut-Perchoir : pitons, ponts de corde et souffles --------------------------
+
+func _pitons() -> void:
+	roche_gris = 0.5
+	roche_teinte = Color(0.9, 0.86, 0.78)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/sous_bois.gdshader")
+	for paire: Array in [["sable", "sable"], ["mousse", "lande"], ["humus", "rocher_moussu"], ["boue", "terre"], ["roche", "falaise"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("pierre", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("plan", load("res://assets/textures/perchoir_sol.png"))
+	m.set_shader_parameter("cote_plan", 125.0)
+	m.set_shader_parameter("bruit", load("res://scripts/atelier.gd")._nuages())
+	var Pitons := load("res://scripts/pitons.gd")
+	for p: Array in Pitons.PITONS:
+		occupes.append(Vector3(p[0], p[1], float(p[2]) * 1.35))
+	for s: Array in Pitons.SOUFFLES:
+		occupes.append(Vector3(s[0], s[1], 2.6))
+	_relief("sable", {}, [], m)
+	for k in Pitons.PITONS.size():
+		add_child(Pitons.dresser(k), true)
+	var ponts: Node3D = load("res://scripts/ponts_perchoir.gd").new()
+	ponts.name = "Ponts"
+	add_child(ponts)
+	for s: Array in Pitons.SOUFFLES:
+		var souffle: Node3D = load("res://scripts/souffle.gd").new()
+		souffle.position = Vector3(s[0], _hauteur(s[0], s[1]), s[1])
+		souffle.haut = global_position.y + float(s[2])
+		add_child(souffle, true)
+	_tapis(Color(0.09, 0.13, 0.045), Color(0.44, 0.48, 0.2), 8.0, 1.1, Vector2(0.6, 9.0), 1.0, load("res://assets/textures/perchoir_sol.png"), 125.0)
+	_particules(Vector3(0, 2.5, 0), 34, Vector3(46, 2.0, 46), Color(0.86, 0.9, 0.92, 0.075), 13.0, Vector3(0.35, 0.0, 0.1), 16.0, 0.0)
+	var harpe: Node3D = load("res://scripts/harpe_vents.gd").new()
+	harpe.name = "Harpe"
+	var h: Array = Pitons.PITONS[4]
+	harpe.position = Vector3(h[0] - 1.0, Pitons.sommet(4, h[0] - 1.0, h[1] - 1.0) - 0.05, h[1] - 1.0)
+	harpe.rotation.y = atan2(-h[0], -h[1])
+	add_child(harpe)
+	var seul: Array = Pitons.PITONS[6]
+	var coffre := COFFRE.instantiate()
+	coffre.recompense_or = 600
+	coffre.drapeau = "coffre_perchoir"
+	coffre.position = Vector3(seul[0], Pitons.sommet(6, seul[0], seul[1]) + 0.05, seul[1])
+	add_child(coffre)
+	var nature: Node3D = load("res://scripts/decor_perchoir.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	add_child(nature)
+	var place := Lieux.zones(id)[0]
+	var hameau: Node3D = load("res://scripts/hameau_perchoir.gd").new()
+	hameau.name = "Hameau"
+	hameau.position = Vector3(place.x, 17.0, place.y)
+	hameau.rotation.y = atan2(-place.x, -place.y)
+	add_child(hameau)
+
+
 # --- Ressources et ennemis -------------------------------------------------------
 
 func _recolte() -> void:
@@ -1066,8 +1123,8 @@ func _recolte() -> void:
 	r.libre = _libre
 	r.rayon_min = 4.0
 	r.rayon_max = rayon - 5.0
-	if id == "escale":
-		r.hauteur_max = 2.5
+	if id in ["escale", "perchoir"]:
+		r.hauteur_max = 2.5 if id == "escale" else 6.0
 	r.graine = hasard.randi()
 	add_child(r)
 

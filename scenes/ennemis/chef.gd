@@ -18,6 +18,7 @@ const CHEFS := {
 	"givre": {"nom": "Mordgel", "couleur": Color(0.5, 0.85, 1.0), "replique": "Le froid garde tout. Il te gardera aussi."},
 	"orvelane": {"nom": "Le Baron Ronce", "couleur": Color(0.75, 0.95, 0.25), "replique": "Cette terre m'a tout pris. Je la reprends, épine par épine."},
 	"aubemer": {"nom": "La Commodore Sourdine", "couleur": Color(0.72, 0.78, 0.9), "replique": "Une île, c'est un nom sur une carte. J'efface les noms."},
+	"perchoir": {"nom": "Bise-Noire", "couleur": Color(0.62, 0.86, 1.0), "replique": "Le vent est à qui sait le boucher, petit pirate."},
 	"sablier": {"nom": "Le Marchand d'Heures", "couleur": Color(1.0, 0.7, 0.28), "replique": "Ton temps, petit pirate… Je le rachète au poids."},
 	"coques": {"nom": "L'Amiral Vert-de-Gris", "couleur": Color(0.35, 0.95, 0.75), "replique": "À l'abordage… pour l'éternité !"},
 }
@@ -137,6 +138,7 @@ func _signature(joueur: Node3D, numero: int) -> void:
 		"braisebec": await _braises(joueur, numero)
 		"givre": await _crocs(joueur, numero)
 		"coques": await _bordee(joueur, numero)
+		"perchoir": await _trombes(joueur, numero)
 		"sablier": await _cadran(joueur, numero)
 		"orvelane": await _ronces(joueur, numero)
 		"aubemer": await _silence(joueur, numero)
@@ -210,6 +212,53 @@ func _appeler_les_gris() -> void:
 		vaincu.connect(func(_b: Node3D) -> void:
 			if is_instance_valid(m):
 				m.queue_free())
+
+
+## Bise-Noire : des trombes annoncées au sol jettent le joueur en l'air. En colère, elle débouche un flacon qui aspire tout vers elle, puis souffle.
+func _trombes(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Wave", 1.1)
+	_armer(0.6)
+	Sons.jouer("vent", global_position)
+	if phase == 2:
+		_impact(_sol(global_position), 4.4, 1.35, 0.9, _trombe.bind(4.4))
+		var fin := Time.get_ticks_msec() + 5000
+		var reste := 1.25
+		while reste > 0.0 and Time.get_ticks_msec() < fin:
+			await get_tree().physics_frame
+			if mort or not is_inside_tree() or not is_instance_valid(joueur):
+				return
+			var delta := get_physics_process_delta_time()
+			reste -= delta
+			var vers := global_position - joueur.global_position
+			vers.y = 0.0
+			if vers.length() > 1.6 and vers.length() < 14.0:
+				joueur.move_and_collide(vers.normalized() * 3.6 * delta)
+		if not await _attendre(0.3, numero):
+			return
+	for i in (5 if phase == 2 else 4):
+		if not is_instance_valid(joueur):
+			return
+		var devant: Vector3 = joueur.velocity * (0.45 if i % 2 else 0.0)
+		devant.y = 0.0
+		_impact(_sol(joueur.global_position + devant), 1.7, 0.85, 0.6, _trombe.bind(1.7))
+		if not await _attendre(0.36, numero):
+			return
+
+
+func _trombe(lieu: Vector3, rayon: float) -> void:
+	Sons.jouer("vent", lieu, 2.0)
+	var colonne: Node3D = load("res://scripts/souffle.gd").tourbillon(rayon, 5.0)
+	get_parent().add_child(colonne)
+	colonne.global_position = lieu
+	var t := colonne.create_tween()
+	t.tween_property(colonne, "scale", Vector3(1.25, 1.0, 1.25), 0.6).from(Vector3(0.4, 0.3, 0.4)).set_ease(Tween.EASE_OUT)
+	t.tween_property(colonne, "scale", Vector3(0.1, 1.2, 0.1), 0.35)
+	t.tween_callback(colonne.queue_free)
+	Effets.onde(get_parent(), lieu + Vector3.UP * 0.2, couleur, rayon, 0.4)
+	Effets.bouffee(get_parent(), lieu + Vector3.UP * 0.3, Color(0.75, 0.8, 0.78, 0.7), 14, 0.8, 0.9, 3.0, Vector3.UP * 3.0, false)
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur and _a_plat(joueur.global_position - lieu) < rayon and absf(joueur.global_position.y - lieu.y) < 1.6:
+		joueur.velocity.y = 9.0
 
 
 ## Marchand d'Heures : les coups tombent en rond autour du joueur, dans l'ordre d'un cadran, puis midi sonne au milieu. En colère, l'aiguille

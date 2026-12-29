@@ -75,6 +75,18 @@ const LIEUX := {
 		{"angle": 205.0, "r": 24.0, "rayon": 8.0, "elements": [],
 		 "coffre": [0.0, 2.6, 260]},
 	],
+	"perchoir": [
+		{"angle": 181.9, "r": 20.4, "rayon": 10.0, "haut": 17.0, "elements": [],
+		 "pnj": [{"nom": "Fauvine la vannière", "tenue": "femmes/Casual,Casual,Casual,Adventurer_couettes", "x": 1.6, "z": 4.6, "rot": -15, "mission": "cerfs_volants"},
+			{"nom": "Vieux Tramontan", "tenue": "hommes/Farmer,Farmer,Farmer,Adventurer_barbe_tressee", "x": -3.4, "z": 1.6, "rot": 40,
+			 "lignes": ["Avant, il y avait douze vents ici. On les connaissait par leur petit nom. Bise-Noire en a mis neuf en bouteille.",
+				"Les trois qui restent soulèvent encore : place-toi dans la colonne, au pied d'un piton, et laisse-toi faire. Ne te débats pas, ça les vexe.",
+				"Tout là-haut, il y a la Harpe. Elle joue seule quand il fait beau. Va lui dire bonjour de ma part."]},
+			{"nom": "Milo Courant-d'Air", "tenue": "hommes/Casual_Hoodie", "x": 4.4, "z": -0.6, "rot": -50,
+			 "lignes": ["Le piton du sud, celui sans pont ? Mon frère a sauté dessus une fois.", "Il est monté dans la grande colonne, tout au bout du souffle, et il a couru dans le vide. Il dit qu'il y a un coffre. Il dit aussi qu'il n'a pas crié."]}]},
+		{"angle": 36.2, "r": 35.8, "rayon": 6.5, "elements": [["n:tent_smallOpen", 0.0, -2.8, 1.0, 0.0], ["feu", 0.0, 1.6, 1.0, 0.0], ["v:Prop_Crate", -3.0, -0.6, 1.0, 30.0]],
+		 "coffre": [2.6, -1.6, 340]},
+	],
 	"sablier": [
 		{"angle": 206.9, "r": 47.0, "rayon": 11.0, "elements": [],
 		 "pnj": [{"nom": "Isarine la veilleuse", "tenue": "femmes/Medieval", "x": 1.7, "z": 0.2, "rot": -20, "mission": "fioles_sable"},
@@ -116,6 +128,14 @@ const MISSIONS := {
 		"proposition": ["Notre navire est pris dans la glace depuis deux lunes.", "La tempête a dispersé %d caisses de vivres. Sans elles, on ne passera pas la semaine.", "Tu nous aides ?"],
 		"en_cours": ["Il manque des caisses : %d en tout, éparpillées dans la neige."], "reussite": ["Du lard ! Des biscuits ! Tu nous sauves la vie."],
 		"apres": ["Au printemps, on repart. S'il y a un printemps."]},
+	"cerfs_volants": {"titre": "Les cerfs-volants perdus", "nombre": 5, "or": 380, "modele": "cerf_volant", "objet": "cerf-volant", "taille": 0.75,
+		"places": [[-4.8, 20.0, -28.6], [-8.6, 21.0, 26.4], [-43.6, 23.0, -20.8], [-41.4, 15.0, 25.6], [2.4, 14.0, 3.2]],
+		"description": "Un cerf-volant d'enfant, la queue prise dans l'herbe.",
+		"proposition": ["Chaque enfant du Perchoir tresse son cerf-volant. On y écrit son nom, et le vent apprend à le dire.", "Mais Bise-Noire est venue avec ses flacons. Elle a pris le vent d'un coup, et les fils ont cassé.",
+			"Il en manque %d. Ils sont retombés sur les pitons, là où nos ponts mènent. Tu nous les rapportes ?"],
+		"en_cours": ["%d cerfs-volants. Regarde en haut, jamais en bas. C'est un conseil valable pour tout, ici."],
+		"reussite": ["Celui-là, c'est à la petite Aure. Elle va pleurer, puis elle va courir. Merci, pied léger."],
+		"apres": ["Bise-Noire annonce ses trombes au sol. Et si elle débouche un flacon près d'elle, cours à l'opposé, tout de suite."]},
 	"fioles_sable": {"titre": "Une heure de sable", "nombre": 5, "or": 340, "modele": "fiole_sable", "objet": "fiole de sable", "taille": 0.75,
 		"description": "Une fiole où le sable s'entasse contre le bouchon.",
 		"proposition": ["Avant, le sable tombait. Puis une cloche a sonné, loin au large, et il s'est mis à remonter.", "Depuis, le Marchand d'Heures passe chez nous. Il achète une heure de ta vie, il la met en fiole, et toi, tu ne sais plus laquelle.",
@@ -174,7 +194,7 @@ func _ready() -> void:
 	var a_poser := []
 	for lieu in LIEUX.get(id, []):
 		var c := _direction(id, lieu["angle"]) * float(lieu["r"])
-		var repere := Transform3D(Basis(Vector3.UP, atan2(-c.x, -c.y)), Vector3(c.x, 0, c.y))
+		var repere := Transform3D(Basis(Vector3.UP, atan2(-c.x, -c.y)), Vector3(c.x, lieu.get("haut", 0.0), c.y))
 		for e in lieu["elements"]:
 			a_poser.append([e, _au_sol(repere * Vector3(e[1], 0, e[2])), repere])
 		for p in lieu.get("pnj", []):
@@ -379,6 +399,11 @@ func _objets(mission: String, m: Dictionary) -> void:
 	if sol and not sol.has_method("accessible"):
 		sol = null
 	var pas := 0
+	for lieu: Array in m.get("places", []):
+		_objet(mission, m, pas, _au_sol(Vector3(lieu[0], lieu[1], lieu[2])))
+		pas += 1
+	if pas > 0:
+		return
 	for i in m["nombre"]:
 		var p := Vector2.ZERO
 		while true:
@@ -405,4 +430,5 @@ func _objet(mission: String, m: Dictionary, i: int, lieu: Vector3) -> void:
 	o.nom_objet = m["objet"]
 	o.description = m["description"]
 	o.position = lieu
+	o.coller_au_sol = not m.has("places")
 	add_child(o)
