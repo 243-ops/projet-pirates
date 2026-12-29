@@ -17,7 +17,7 @@ const OS_DU_CORPS := {"h": "Body", "eg": "UpperArm.L", "ed": "UpperArm.R", "ag":
 	"tg": "Foot.L", "td": "Foot.R"}
 ## Mouvements en boucle.
 const BOUCLES := ["Saut_Chute", "Nage_Crawl", "Nage_Surplace", "Garde_Haute", "Charge", "Assis", "Assis_Sol", "Bras_Croises",
-	"Mains_Hanches", "Parle_1", "Parle_2", "Marteau", "Coiffe", "Boit", "Hache_Arme", "Sabre_Arme"]
+	"Mains_Hanches", "Parle_1", "Parle_2", "Marteau", "Pioche", "Coiffe", "Boit", "Hache_Arme", "Sabre_Arme"]
 
 
 ## Ajoute tous les mouvements au lecteur (partagés par tous les personnages du même pack).
@@ -169,6 +169,14 @@ static func _clips() -> Dictionary:
 		[0.47, {"v": [18, 4, 0], "c": [12, 0, 0], "ed": [-52, 8, -6], "ad": [-34, 0, 0], "eg": [-46, 0, 6], "ag": [-36, 0, 0], "b": [0, -0.09, 0]}],
 		[0.6, {"v": [16, 2, 0], "c": [12, 0, 0], "ed": [-64, 6, -8], "ad": [-44, 0, 0], "eg": [-46, 0, 6], "ag": [-36, 0, 0], "b": [0, -0.08, 0]}],
 		[1.1, {"v": [6, -12, 0], "c": [16, 0, 0], "ed": [-128, 0, -16], "ad": [-62, 0, 0], "eg": [-48, 0, 6], "ag": [-34, 0, 0], "b": [0, -0.04, 0]}]]}
+	# Un coup de pioche : elle monte derrière la tête, puis s'abat devant soi.
+	var pied := {"pd": [-0.06, 0, 0.26], "pg": [0.08, 0, -0.18]}
+	c["Pioche"] = {"arme": true, "cles": [
+		[0.0, _avec(pied, {"b": [0, -0.08, 0], "v": [14, 0, 0], "ed": [-80, 4, -4], "ad": [-24, 0, 0], "eg": [-74, -10, 4], "ag": [-36, 0, 0]})],
+		[0.26, _avec(pied, {"b": [0, -0.03, -0.03], "v": [-16, -12, 0], "c": [-4, 6, 0], "ed": [-164, 0, -8], "ad": [-66, 0, 0], "eg": [-150, -4, 8], "ag": [-74, 0, 0]})],
+		[0.40, _avec(pied, {"b": [0, -0.16, 0.08], "v": [26, 4, 0], "c": [-14, 0, 0], "ed": [-86, 8, 0], "ad": [-8, 0, 0], "eg": [-80, -12, 0], "ag": [-18, 0, 0]})],
+		[0.50, _avec(pied, {"b": [0, -0.15, 0.07], "v": [22, 3, 0], "c": [-12, 0, 0], "ed": [-92, 8, 0], "ad": [-14, 0, 0], "eg": [-86, -12, 0], "ag": [-24, 0, 0]})],
+		[0.70, _avec(pied, {"b": [0, -0.08, 0], "v": [14, 0, 0], "ed": [-80, 4, -4], "ad": [-24, 0, 0], "eg": [-74, -10, 4], "ag": [-36, 0, 0]})]]}
 	c["Coiffe"] = _boucle(3.2, 12, false, func(t: float) -> Dictionary:
 		var s := sin(t * TAU)
 		var k := sin(t * TAU * 4.0)

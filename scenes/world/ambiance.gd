@@ -42,6 +42,12 @@ func basculer_musique() -> void:
 
 
 func _process(delta: float) -> void:
+	# Sous terre, on n'entend plus ni la mer ni le vent.
+	var dessous := get_tree().get_first_node_in_group("sous_terre") != null
+	for l: AudioStreamPlayer in [get_node("Vagues"), get_node("Vent")]:
+		l.volume_db = move_toward(l.volume_db, -70.0 if dessous else (volume_vagues_db if l.name == &"Vagues" else volume_vent_db), delta * 45.0)
+	if dessous:
+		return
 	prochaine_mouette -= delta
 	if prochaine_mouette > 0.0:
 		return

@@ -70,6 +70,31 @@ func _process(delta: float) -> void:
 	vent += Vector2(0.0011, 0.0006) * delta
 	_climat(delta * 0.35)
 	_appliquer()
+	_sous_terre()
+
+
+## Dans une grotte (scripts/grotte.gd) : ni soleil, ni ciel, ni pluie ; sa propre brume et sa propre pénombre.
+func _sous_terre() -> void:
+	var grotte := get_tree().get_first_node_in_group("sous_terre")
+	var dessous := grotte != null
+	soleil.visible = not dessous
+	if flocons:
+		flocons.visible = not dessous
+	environnement.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if dessous else Environment.REFLECTION_SOURCE_SKY
+	environnement.background_mode = Environment.BG_COLOR if dessous else Environment.BG_SKY
+	if not dessous:
+		return
+	environnement.fog_light_color = grotte.brume
+	environnement.fog_depth_begin = 4.0
+	environnement.fog_depth_end = grotte.vue
+	environnement.ambient_light_color = grotte.ambiance
+	environnement.ambient_light_sky_contribution = 0.0
+	environnement.ambient_light_energy = 0.55 * float(grotte.fiche.get("clarte", 1.0))
+	environnement.adjustment_saturation = 1.0
+	environnement.adjustment_contrast = 1.02
+	environnement.background_color = grotte.brume
+	if grotte.fiche.get("lampes", "") == "champignon":
+		Champignon.regler_nuit(1.0)
 
 
 ## L'ambiance glisse doucement vers celle de la mer la plus proche.

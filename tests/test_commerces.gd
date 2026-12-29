@@ -2,7 +2,8 @@ extends SceneTree
 ## Vérifie les forges (armures), le comptoir, la bijoutière, les maisons à vendre, les meubles et le lit.
 ## godot --headless --path . --fixed-fps 60 -s res://tests/test_commerces.gd
 
-const Objets := preload("res://scripts/objets.gd")
+# Chargé au lancement et non à la lecture : objets.gd a besoin de GameState.
+var Objets: GDScript
 var reussis := 0
 var total := 0
 
@@ -35,6 +36,7 @@ func article(v: Node, id: String) -> Dictionary:
 
 func _initialize() -> void:
 	await process_frame
+	Objets = load("res://scripts/objets.gd")
 	var gs := root.get_node("GameState")
 	gs.effacer_sauvegarde() if gs.has_method("effacer_sauvegarde") else DirAccess.remove_absolute(ProjectSettings.globalize_path("user://sauvegarde.json"))
 	gs.titre_vu = true

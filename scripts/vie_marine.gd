@@ -12,7 +12,7 @@ const BUTINS := [
 	["res://assets/kenney/pirate-kit/crate-bottles.glb", 1.6, "materiau"],
 	["res://assets/kenney/pirate-kit/chest.glb", 1.8, "coffre"],
 ]
-const MATERIAUX := ["lin", "coton", "cuir", "plume", "nacre", "fer", "soie"]
+const MATERIAUX := ["lin", "coton", "cuir", "plume", "nacre", "fer", "soie", "bois_flotte", "bois_flotte", "charbon"]
 const NOMBRE_BUTIN := 12
 const NOMBRE_REQUINS := 4
 
@@ -117,7 +117,7 @@ func _ramasser(b: Node3D) -> void:
 		_:
 			var id: String = MATERIAUX[hasard.randi() % MATERIAUX.size()]
 			GameState.ajouter_materiau(id, 2)
-			texte = "+2 %s" % id
+			texte = "+2 %s" % preload("res://scripts/objets.gd").nom_materiau(id)
 			Sons.jouer("coffre", lieu)
 	GameState.gagner_competence("navigation", 1)
 	Sensations.chiffre(get_parent(), lieu, texte, Color(1.0, 0.85, 0.4), true)

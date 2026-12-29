@@ -6,17 +6,20 @@ extends RefCounted
 
 const Armures := preload("res://scripts/armures.gd")
 
+const Minerais := preload("res://scripts/minerais.gd")
+
+## Les minerais et les lingots viennent de scripts/minerais.gd : passer par `materiaux()`.
 const MATERIAUX := {
 	"lin": {"nom": "Fibre de lin", "couleur": Color(0.85, 0.8, 0.6), "ou": "Île du Départ"},
 	"coton": {"nom": "Coton sauvage", "couleur": Color(0.97, 0.97, 0.95), "ou": "Île du Départ"},
 	"plume": {"nom": "Plume de mouette", "couleur": Color(0.95, 0.95, 1.0), "ou": "Récif des Mouettes"},
 	"ecaille": {"nom": "Écaille de poisson", "couleur": Color(0.55, 0.8, 0.85), "ou": "Récif des Mouettes"},
-	"fer": {"nom": "Minerai de fer", "couleur": Color(0.5, 0.42, 0.38), "ou": "Récif des Mouettes"},
 	"cuir": {"nom": "Cuir", "couleur": Color(0.55, 0.35, 0.2), "ou": "sur les bandits"},
 	"soie": {"nom": "Soie marine", "couleur": Color(0.85, 0.95, 1.0), "ou": "Îlot du Naufragé"},
 	"nacre": {"nom": "Nacre", "couleur": Color(0.95, 0.9, 1.0), "ou": "Îlot du Naufragé"},
 	"corail": {"nom": "Corail rouge", "couleur": Color(1.0, 0.45, 0.45), "ou": "Îlot du Naufragé"},
 	"perle": {"nom": "Perle", "couleur": Color(1.0, 1.0, 0.95), "ou": "Îlot du Naufragé (rare)"},
+	"bois_flotte": {"nom": "Bois flotté", "couleur": Color(0.6, 0.55, 0.47), "ou": "toutes les plages"},
 	"teinture": {"nom": "Teinture", "couleur": Color(0.3, 0.35, 0.8), "ou": "chez la couturière"},
 	"fil_or": {"nom": "Fil d'or", "couleur": Color(1.0, 0.8, 0.3), "ou": "chez la couturière"},
 }
@@ -48,7 +51,7 @@ const RECETTES := [
 	{"soie": 2, "fil_or": 2, "perle": 1},
 ]
 const RECETTES_BIJOUX := [{}, {"ecaille": 2}, {"corail": 2}, {"nacre": 2}, {"perle": 1, "nacre": 2}, {"perle": 2, "fil_or": 1}]
-const RECETTES_ARMES := [{}, {"lin": 1}, {"fer": 2}, {"fer": 4, "cuir": 1}, {"fer": 5, "nacre": 1}, {"fer": 6, "fil_or": 2}]
+const RECETTES_ARMES := [{}, {"bois_flotte": 2, "lin": 1}, {"fer": 2}, {"acier": 2, "cuir": 1}, {"acier": 3, "nacre": 1}, {"acier": 4, "fil_or": 2}]
 ## Niveau de couture demandé selon le niveau de la tenue.
 const COUTURE_REQUISE := [0, 1, 2, 4, 6, 8]
 const PRIX := [0, 40, 90, 180, 380, 750]
@@ -109,9 +112,12 @@ static func tous() -> Dictionary:
 		for emplacement in Armures.EMPLACEMENTS:
 			_tous["%s_%d_%s" % [emplacement, n, serie]] = {
 				"nom": a["noms"][emplacement], "emplacement": emplacement, "niveau": n, "stats": Armures.stats(emplacement, n),
-				"recette": {}, "couture": 0, "prix": int(a["prix"] * (1.5 if emplacement == "torse" else 1.0)), "vente": "forge",
+				"recette": {}, "couture": 0, "prix": int(a["prix"] * (1.5 if emplacement == "torse" else 1.0)), "vente": "" if a.get("sur_commande", false) else "forge",
 				"couleur": a["habit"], "serie": serie,
 			}
+	for a in [["mythril", 6, "Sabre de mythril", 500], ["orichalque", 7, "Lame d'orichalque", 900]]:
+		_tous["arme_%d_%s" % [a[1], a[0]]] = {"nom": a[2], "emplacement": "arme", "niveau": a[1], "stats": _stats("arme", a[1]),
+			"recette": {}, "couture": 0, "prix": a[3], "vente": "", "couleur": Color.WHITE, "serie": a[0]}
 	return _tous
 
 
@@ -128,12 +134,26 @@ static func _stats(emplacement: String, n: int) -> Dictionary:
 	return {}
 
 
+static var _materiaux := {}
+
+
+## Tous les matériaux : ce qui se ramasse, les minerais, les lingots → { nom, couleur, ou }.
+static func materiaux() -> Dictionary:
+	if _materiaux.is_empty():
+		_materiaux = MATERIAUX.duplicate()
+		for table in [Minerais.MINERAIS, Minerais.LINGOTS]:
+			for id in table:
+				var m: Dictionary = table[id]
+				_materiaux[id] = {"nom": m["nom"], "couleur": (m["teinte"] as Color).lightened(0.15), "ou": m["ou"]}
+	return _materiaux
+
+
 static func infos(id: String) -> Dictionary:
 	return tous().get(id, {})
 
 
 static func nom_materiau(id: String) -> String:
-	return MATERIAUX.get(id, {"nom": id})["nom"]
+	return materiaux().get(id, {"nom": id})["nom"]
 
 
 ## « 3 Fibre de lin, 1 Cuir »

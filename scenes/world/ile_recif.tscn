@@ -150,8 +150,11 @@ collision = true
 
 [node name="Recolte" type="Node3D" parent="."]
 script = ExtResource("rec")
-materiaux = PackedStringArray("plume", "plume", "ecaille", "fer")
-nombre = 12
+materiaux = PackedStringArray("plume", "plume", "ecaille", "fer", "sel")
+nombre = 14
+filons = PackedStringArray("cuivre", "sel", "charbon")
+nombre_filons = 4
+bois_flottes = 5
 rayon_min = 6.0
 rayon_max = 32.0
 graine = 3

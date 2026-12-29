@@ -356,6 +356,27 @@ def pas(coupure, claquement, grain, duree=0.16):
     return sourd * (1 - grain) + frotte * grain
 
 
+def goutte():
+    """Une goutte dans une mare, au fond d'une grotte : « ploc » qui monte, puis deux échos."""
+    n = secondes(1.1)
+    t = np.arange(n) / TAUX
+    ploc = np.sin(2 * np.pi * (900 * t + 2600 * t ** 2)) * enveloppe(n, 0.002, 0.035)
+    son = ploc.copy()
+    for retard, force in ((0.13, 0.35), (0.31, 0.2), (0.52, 0.1)):
+        k = secondes(retard)
+        son[k:] += passe_bas(ploc, 1800)[:n - k] * force
+    return son
+
+
+def grotte():
+    """Le souffle grave et lent d'une grotte (bouclable)."""
+    duree = 24.0
+    grave = bruit_colore(duree, lambda f: np.exp(-((np.log(f) - np.log(95)) ** 2) / 0.35))
+    air = bruit_colore(duree, lambda f: np.exp(-((np.log(f) - np.log(420)) ** 2) / 0.12))
+    t = np.arange(len(grave)) / TAUX
+    return grave * (0.7 + 0.3 * np.sin(2 * np.pi * t / duree * 2)) + air * 0.18 * (0.5 + 0.5 * np.sin(2 * np.pi * t / duree * 3 + 1))
+
+
 def main():
     os.makedirs(DOSSIER, exist_ok=True)
     print("Génération des sons dans", os.path.abspath(DOSSIER))
@@ -377,6 +398,8 @@ def main():
     enregistrer("pas_sable", pas(2600, 0, 0.85), 0.6)
     enregistrer("pas_herbe", pas(4200, -10, 0.8, 0.14), 0.45)
     enregistrer("pas_bois", pas(900, 110, 0.3), 0.7)
+    enregistrer("goutte", goutte(), 0.6)
+    enregistrer("grotte", grotte(), 0.6)
     enregistrer("pas_pierre", pas(3200, 60, 0.45, 0.11), 0.6)
     enregistrer("pas_eau", balayage(0.35, 2400, 500)[:secondes(0.35)] * enveloppe(secondes(0.35), 0.02, 0.09), 0.5)
 

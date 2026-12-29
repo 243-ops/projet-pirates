@@ -294,6 +294,14 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   `ile_thematique.gd` `_marais()` avec `ARBRES_MARAIS` (le premier = l'Ancien) et `PASSERELLES` ; `scripts/arbre_marais.gd` (arbres à contreforts, version proche / lointaine,
   `crochets` = où pendre une lanterne, écorce `ecorce_moussue.gdshader`), `scripts/decor_marais.gd` (nœud « Nature » : joncs, massettes, nénuphars),
   `scripts/passerelles_marais.gd` (pontons, lanternes, camp des ossements), `scripts/hameau_marais.gd` (cabane de Firmin). `plante.gdshader` `regonfle` : peu pour un feuillage serré.
+- Minerais : `scripts/minerais.gd` (`MINERAIS` : 16, dureté et coups ; `LINGOTS` : acier, bronze ; `PIOCHES` 1 à 4 = `drapeaux["pioche"]` ; `CHEFS_D_OEUVRE`), rocher à la
+  pioche `scenes/items/filon.gd`, matière `gemme.gdshader`. Les forgerons (`marchand.gd`) fondent, forgent les pioches, rachètent le minerai. `Objets.materiaux()` = tout réuni.
+- Récolte : `scripts/recolte.gd` (`materiaux`, `filons`, `bois_flottes`, `libre`), réglée dans `iles.gd` (`materiaux`, `filons`, `nombre_filons`, `bois`) ou dans la scène de l'île ;
+  dans un royaume, `scripts/recolte_royaume.gd` sème carré par carré quand on approche, selon le terrain (`PAYS`, `ROCHES`).
+- Grottes (8, une par île) : `scripts/grottes.gd` (`GROTTES` : nom, entrée (x, z, cap), minerais du seuil vers le fond, couleurs, lampes, ennemis). Creusées par `outils/grottes.py`
+  → `assets/fabrique/grottes/<id>.glb/.json/_plan.png` (le couloir du mineur reste toujours libre). `scripts/grotte.gd` bâtit l'intérieur à 500 m au-dessus de l'île
+  (groupe « sous_terre » : lumière dans `cycle_jour.gd`, chemins, mini-carte, sons, réveil et sauvegarde au seuil) ; `scripts/bouche_grotte.gd` = l'entrée sur l'île ;
+  `lieux.gd` `zones()` garde la place libre. Rien après `quitter()` ne s'exécute dans la grotte : finir par une fonction statique (`_lever_bientot`).
 - Coffres au trésor : `scripts/coffre_modele.gd` dessine tous les coffres (`habiller()`), le couvercle tourne sur le nœud « Couvercle ».
 
 ## Enchaînement des quêtes
@@ -313,7 +321,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd` et `test_commerces.gd` (28, 14, 30, 22, 19, 21, 26, 8, 36, 17, 72 et 22 vérifications ; les deux derniers avec `--fixed-fps 60` ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd`, `test_commerces.gd` et `test_grottes.gd` (28, 14, 30, 22, 19, 21, 26, 8, 36, 17, 72, 22 et 43 vérifications ; manette et commerces avec `--fixed-fps 60` ; grottes : `-- depart givre` pour n'en essayer que certaines ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash

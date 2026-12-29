@@ -21,6 +21,7 @@ var terrain: TerrainRoyaume
 var foret: Foret
 var lieux := {}
 var fanal: Node3D
+var recolte: Node3D
 ## Lieux où les ennemis cherchent leur chemin (lu par chemins.gd) : centre et rayon.
 var zones_chemins: Array[Dictionary] = []
 var pret := false
@@ -57,6 +58,8 @@ func _ready() -> void:
 		for b in f.get("batisses", []):
 			var p: Vector3 = l.transform * Vector3(b[1], 0, b[2])
 			_place_prise.append(Vector3(p.x, p.z, b[4].get("r", 5.5)))
+	var grotte: Vector3 = preload("res://scripts/grottes.gd").GROTTES[id]["entree"]
+	_place_prise.append(Vector3(grotte.x, grotte.y, 8.0))
 	_placer_maisons()
 	for cle in lieux:
 		add_child(lieux[cle])
@@ -217,6 +220,11 @@ func _afficher(vite := false) -> void:
 	fanal.name = "Feu"
 	fanal.position = Vector3(104, terrain.altitude(104, -121), -121)
 	add_child(fanal)
+	recolte = preload("res://scripts/recolte_royaume.gd").new()
+	recolte.name = "Recolte"
+	recolte.terrain = terrain
+	recolte.zones_libres = foret.zones_libres
+	add_child(recolte)
 	await foret.semer()
 	pret = true
 	_verifier_missions()
@@ -238,6 +246,8 @@ func zones_libres() -> Array[Vector3]:
 
 func _suivre(p: Vector3, vite: bool) -> void:
 	var q := to_local(p)
+	if recolte and q.y < 300.0:
+		recolte.suivre(q)
 	for cle in lieux:
 		var l: Lieu = lieux[cle]
 		var d := Vector2(l.position.x - q.x, l.position.z - q.z).length()

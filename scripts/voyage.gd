@@ -31,6 +31,8 @@ func empechement(id: String) -> String:
 		return "Pose d'abord le pied sur l'île pour hisser son drapeau"
 	if not GameState.bateau_debloque:
 		return "Il te faut d'abord un bateau"
+	if get_tree().get_first_node_in_group("sous_terre"):
+		return "Remonte d'abord à l'air libre"
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
 	if joueur == null or joueur.mort:
 		return "Impossible maintenant"

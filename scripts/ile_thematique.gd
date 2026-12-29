@@ -154,7 +154,7 @@ func _relief(couche: String, reglages: Dictionary, plats: Array[Vector3] = [], a
 	sol.couche_taches = reglages.get("couche_taches", 1.0)
 	# Restent plats : les lieux, l'arène du chef et la grève où l'on accoste.
 	var greve := Lieux._direction(id, 0.0) * (rayon - 7.0)
-	sol.plats = Lieux.zones(id) + occupes + plats
+	sol.plats = Lieux.zones(id, false) + occupes + plats
 	sol.plats.append(Vector3(greve.x, greve.y, 6.0))
 	add_child(sol)
 
@@ -954,7 +954,11 @@ func _recolte() -> void:
 	r.name = "Recolte"
 	r.set_script(Recolte)
 	r.materiaux = PackedStringArray(fiche["materiaux"])
-	r.nombre = 9
+	r.nombre = 14
+	r.filons = PackedStringArray(fiche.get("filons", []))
+	r.nombre_filons = fiche.get("nombre_filons", 0)
+	r.bois_flottes = fiche.get("bois", 0)
+	r.libre = _libre
 	r.rayon_min = 4.0
 	r.rayon_max = rayon - 5.0
 	if id == "escale":
@@ -965,7 +969,8 @@ func _recolte() -> void:
 
 ## Faux si ce point est dans un lieu habité ou près d'une stèle.
 func _libre(p: Vector3, marge := 0.0) -> bool:
-	return (Lieux.zones(id) + occupes).all(func(z): return Vector2(p.x - z.x, p.z - z.y).length() > z.z + marge)
+	# À Mycélia, les géants gardent leurs places : le plan du sol peint sous leurs pieds les connaît (outils/masque_mycelia.py).
+	return (Lieux.zones(id, id != "mycelia") + occupes).all(func(z): return Vector2(p.x - z.x, p.z - z.y).length() > z.z + marge)
 
 
 func _bandits() -> void:

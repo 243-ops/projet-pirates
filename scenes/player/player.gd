@@ -473,7 +473,7 @@ func _sol_sous_les_pieds() -> String:
 		var c := get_slide_collision(i)
 		if c.get_normal().y > 0.6 and c.get_collider() is Node:
 			nom = String(c.get_collider().name)
-	if nom.begins_with("Quai"):
+	if nom.begins_with("Quai") or nom.begins_with("Roche"):
 		return "pierre"
 	if not nom.begins_with("Colline") and not nom.begins_with("Plage"):
 		return "bois"
@@ -1021,6 +1021,11 @@ func _mourir() -> void:
 	_se_reveiller()
 
 
+## La grotte où se trouve le joueur (scripts/grotte.gd), ou null.
+func _grotte() -> Node3D:
+	return get_tree().get_first_node_in_group("sous_terre") as Node3D
+
+
 ## Le royaume où se trouve le joueur, s'il y en a un.
 func _royaume() -> Node3D:
 	for ile in get_tree().get_nodes_in_group("ile"):
@@ -1030,6 +1035,8 @@ func _royaume() -> Node3D:
 
 
 func _ou_se_reveiller() -> String:
+	if _grotte():
+		return "devant la grotte : quelqu'un t'a tiré dehors"
 	var r := _royaume()
 	return "là où l'on t'a porté : %s" % r.nom_du_refuge(global_position) if r else "sur la plage"
 
@@ -1037,6 +1044,9 @@ func _ou_se_reveiller() -> String:
 ## Dans un royaume, au lieu habité le plus proche ; ailleurs, sur la plage de l'Île du Départ.
 func _se_reveiller() -> void:
 	velocity = Vector3.ZERO
+	if _grotte():
+		_grotte().quitter()
+		return
 	var r := _royaume()
 	if r:
 		global_position = r.refuge(global_position)
@@ -1081,6 +1091,8 @@ func _tomber_a_l_eau() -> void:
 func donnees_sauvegarde() -> Dictionary:
 	# En mer, on reprendra sur la plage (la barque revient au port).
 	var lieu := point_de_reapparition if en_bateau or mort else global_position
+	if _grotte():
+		lieu = _grotte().seuil
 	var donnees := {
 		"position": [lieu.x, lieu.y + 0.3, lieu.z],
 		"vie": vie,

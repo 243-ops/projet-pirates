@@ -14,6 +14,11 @@ const SERIES := {
 		"noms": {"tete": "Cabasset d'acier", "torse": "Cuirasse d'acier", "jambes": "Cuissards d'acier", "pieds": "Solerets d'acier", "mains": "Canons d'avant-bras"}},
 	"amiral": {"niveau": 5, "prix": 950, "habit": Color(0.2, 0.22, 0.36),
 		"noms": {"tete": "Heaume d'amiral", "torse": "Cuirasse d'amiral", "jambes": "Cuissards d'amiral", "pieds": "Solerets d'amiral", "mains": "Gantelets d'amiral"}},
+	# Forgées sur commande avec les métaux rares (minerais.gd, CHEFS_D_OEUVRE).
+	"mythril": {"niveau": 6, "prix": 400, "habit": Color(0.24, 0.3, 0.36), "sur_commande": true,
+		"noms": {"tete": "Casque de mythril", "torse": "Cuirasse de mythril", "jambes": "Cuissards de mythril", "pieds": "Solerets de mythril", "mains": "Gantelets de mythril"}},
+	"orichalque": {"niveau": 7, "prix": 700, "habit": Color(0.16, 0.1, 0.1), "sur_commande": true,
+		"noms": {"tete": "Heaume d'orichalque", "torse": "Cuirasse d'orichalque", "jambes": "Cuissards d'orichalque", "pieds": "Solerets d'orichalque", "mains": "Gantelets d'orichalque"}},
 }
 ## Habit porté sous l'armure (parties Quaternius), assez près du corps.
 const DESSOUS := {
@@ -59,8 +64,8 @@ static func habiller(perso: Node3D, pieces: Dictionary) -> void:
 ## « de » et « a » = début et fin le long de l'axe (hauteur, ou distance au milieu pour les bras) ;
 ## « sol » = écart avec le corps ; « devant » = de combien le bas (ou le haut) descend au milieu.
 static func _plaques(emplacement: String, serie: String) -> Array:
-	var m := {"cloute": "cloute", "maille": "maille", "plate": "acier", "amiral": "amiral"}[serie] as String
-	var dur := serie in ["plate", "amiral"]
+	var m := {"cloute": "cloute", "maille": "maille", "plate": "acier", "amiral": "amiral", "mythril": "mythril", "orichalque": "orichalque"}[serie] as String
+	var dur := serie in ["plate", "amiral", "mythril", "orichalque"]
 	match emplacement:
 		"torse":
 			var p := []
@@ -337,7 +342,7 @@ static func matiere(nom: String) -> ShaderMaterial:
 		m.shader = preload("res://scripts/armure.gdshader")
 		var r: Array = {
 			"cloute": [0, CUIR, Color(0.6, 0.55, 0.45)], "maille": [1, ACIER * 0.9, ACIER * 0.9],
-			"acier": [2, ACIER, ACIER * 0.8], "amiral": [2, ACIER_BLEU, LAITON], "cuir": [3, CUIR * 0.7, CUIR * 0.7], "matelas": [4, Color(0.2, 0.17, 0.15), Color.BLACK],
+			"acier": [2, ACIER, ACIER * 0.8], "amiral": [2, ACIER_BLEU, LAITON], "mythril": [2, Color(0.5, 0.7, 0.8), Color(0.75, 0.88, 0.95)], "orichalque": [2, Color(0.72, 0.2, 0.09), Color(0.95, 0.66, 0.25)], "cuir": [3, CUIR * 0.7, CUIR * 0.7], "matelas": [4, Color(0.2, 0.17, 0.15), Color.BLACK],
 			"laiton": [2, LAITON, LAITON]}[nom]
 		m.set_shader_parameter("genre", r[0])
 		m.set_shader_parameter("couleur", r[1])
@@ -442,28 +447,28 @@ static func _casque(sq: Skeleton3D, serie: String) -> void:
 					p.x *= 1.0 + 0.12 * (1.0 - v)
 					return p, 0.95), matiere("maille"))
 			_sur_tete(sq, _tourner([[0.142, 0.0], [0.146, 0.008], [0.146, 0.024], [0.142, 0.032]], Callable(), 0.0, 0.0), matiere("cuir"))
-		"plate":
+		"plate", "mythril":
 			var bord := func(a: float, v: float, p: Vector3) -> Vector3:
 				# Bord relevé devant et derrière, comme une coque de barque.
 				p.y += (1.0 - v) * (0.035 * pow(absf(cos(a)), 3.0) - 0.022)
 				p.z *= 1.0 + 0.16 * (1.0 - v)
 				return p
-			_sur_tete(sq, _tourner(_calotte(0.143, 0.175), crete.call(0.03)), matiere("acier"))
-			_sur_tete(sq, _tourner([[0.215, 0.0], [0.19, 0.012], [0.16, 0.016], [0.143, 0.02]], bord), matiere("acier"))
-			_sur_tete(sq, _tourner([[0.21, -0.004], [0.143, 0.012]], bord, 0.0, 0.0), _double(matiere("acier")))
+			_sur_tete(sq, _tourner(_calotte(0.143, 0.175), crete.call(0.03)), matiere("mythril" if serie == "mythril" else "acier"))
+			_sur_tete(sq, _tourner([[0.215, 0.0], [0.19, 0.012], [0.16, 0.016], [0.143, 0.02]], bord), matiere("mythril" if serie == "mythril" else "acier"))
+			_sur_tete(sq, _tourner([[0.21, -0.004], [0.143, 0.012]], bord, 0.0, 0.0), _double(matiere("mythril" if serie == "mythril" else "acier")))
 			_sur_tete(sq, _tourner([[0.146, 0.018], [0.149, 0.026], [0.146, 0.034]], Callable(), 0.0, 0.0), matiere("laiton"))
-		"amiral":
-			_sur_tete(sq, _tourner(_calotte(0.145, 0.17), crete.call(0.035)), matiere("amiral"))
+		"amiral", "orichalque":
+			_sur_tete(sq, _tourner(_calotte(0.145, 0.17), crete.call(0.035)), matiere(serie))
 			# Couvre-nuque et joues, d'une seule pièce.
 			_sur_tete(sq, _tourner([[0.165, -0.15], [0.142, -0.11], [0.136, -0.05], [0.145, 0.004]],
 				func(a: float, v: float, p: Vector3) -> Vector3:
 					p.y += 0.05 * (1.0 - v) * maxf(0.0, cos(a) + 0.4)
-					return p, 1.0), _double(matiere("amiral")))
+					return p, 1.0), _double(matiere(serie)))
 			_sur_tete(sq, _tourner([[0.147, 0.0], [0.153, 0.008], [0.153, 0.024], [0.147, 0.032]], Callable(), 0.0, 0.0), matiere("laiton"))
 			# Visière courte.
 			_sur_tete(sq, _tourner([[0.2, -0.012], [0.175, 0.004], [0.148, 0.012]], func(a: float, v: float, p: Vector3) -> Vector3:
 				var k := smoothstep(0.1, 0.8, cos(a))
-				return Vector3(p.x, p.y, p.z) if k > 0.99 else p.lerp(Vector3(sin(a) * 0.139, 0.012, cos(a) * 0.16), 1.0 - k)), _double(matiere("amiral")))
+				return Vector3(p.x, p.y, p.z) if k > 0.99 else p.lerp(Vector3(sin(a) * 0.139, 0.012, cos(a) * 0.16), 1.0 - k)), _double(matiere(serie)))
 			_cimier(sq)
 
 

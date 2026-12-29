@@ -123,7 +123,8 @@ static func _direction(ile: String, angle: float) -> Vector2:
 
 
 ## Zones à laisser libres : Vector3(x, z, rayon) dans le repère de l'île.
-static func zones(ile: String) -> Array[Vector3]:
+## `grotte` : compter aussi l'entrée de la grotte (scripts/grottes.gd), laissée dans sa pente par le relief.
+static func zones(ile: String, grotte := true) -> Array[Vector3]:
 	var resultat: Array[Vector3] = []
 	for lieu in LIEUX.get(ile, []):
 		var p: Vector2 = _direction(ile, lieu["angle"]) * lieu["r"]
@@ -132,6 +133,9 @@ static func zones(ile: String) -> Array[Vector3]:
 		var s: Array = STELES[ile]
 		var p := _direction(ile, s[1]) * float(s[2])
 		resultat.append(Vector3(p.x, p.y, 9.0))
+	var fiche: Dictionary = preload("res://scripts/grottes.gd").GROTTES.get(ile, {})
+	if grotte and fiche and ile != "orvelane":
+		resultat.append(Vector3(fiche["entree"].x, fiche["entree"].y, 7.0))
 	return resultat
 
 

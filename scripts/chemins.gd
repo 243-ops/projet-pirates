@@ -20,6 +20,7 @@ var _occupe := false
 
 
 func _ready() -> void:
+	add_to_group("chemins")
 	var horloge := Timer.new()
 	horloge.wait_time = 1.0
 	horloge.autostart = true
@@ -113,16 +114,36 @@ func _preparer(ile: Node3D) -> void:
 	_cuire(ile, maillage, source)
 
 
+## Une grotte (scripts/grotte.gd), le temps que le joueur y est.
+func preparer_grotte(grotte: Node3D, boite: AABB) -> void:
+	var maillage := _gabarit()
+	var groupe := "chemins_%d" % grotte.get_instance_id()
+	maillage.geometry_source_group_name = groupe
+	maillage.filter_baking_aabb = boite
+	grotte.add_to_group(groupe)
+	var source := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(maillage, source, get_parent())
+	grotte.remove_from_group(groupe)
+	_cuire(grotte, maillage, source)
+
+
+func oublier(grotte: Node3D) -> void:
+	if regions.has(grotte):
+		regions[grotte].queue_free()
+		regions.erase(grotte)
+
+
 func _cuire(ile: Node3D, maillage: NavigationMesh, source: NavigationMeshSourceGeometryData3D) -> void:
 	var region := NavigationRegion3D.new()
 	region.name = "Chemins_" + String(ile.name)
 	add_child(region)
 	regions[ile] = region
-	NavigationServer3D.bake_from_source_geometry_data_async(maillage, source, _finir.bind(ile, region, maillage))
+	NavigationServer3D.bake_from_source_geometry_data_async(maillage, source, _finir.bind(ile.get_instance_id(), region, maillage))
 
 
-func _finir(ile: Node3D, region: NavigationRegion3D, maillage: NavigationMesh) -> void:
+func _finir(ile_id: int, region: Variant, maillage: NavigationMesh) -> void:
 	_occupe = false
-	if is_instance_valid(region):
+	var ile := instance_from_id(ile_id) as Node3D
+	if is_instance_valid(region) and ile:
 		region.navigation_mesh = maillage
 		ile_prete.emit(ile)

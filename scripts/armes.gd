@@ -25,6 +25,12 @@ static func forger(nom: String) -> Node3D:
 		"Weapon_Axe": _hache(o, false)
 		"Weapon_DoubleAxe": _hache(o, true)
 		"Weapon_Pistol": _pistolet(o)
+		"mythril": _lame_rare(o, "mythril", "argent", "saphir")
+		"orichalque": _lame_rare(o, "orichalque", "or", "rubis")
+		"Pioche_1": _pioche(o, "fer")
+		"Pioche_2": _pioche(o, "bronze")
+		"Pioche_3": _pioche(o, "acier")
+		"Pioche_4": _pioche(o, "diamant")
 	return o
 
 
@@ -36,11 +42,18 @@ static func _m(sorte: String) -> StandardMaterial3D:
 			"laiton": func(): return P.matiere(Color(0.80, 0.55, 0.22), 0.95, 0.3, 0.0, 0.3, 8.0),
 			"cuir": func(): return P.matiere(Color(0.16, 0.085, 0.05), 0.0, 0.62, 0.0, 1.3, 22.0),
 			"bois": func(): return P.matiere(Color(0.30, 0.17, 0.09), 0.0, 0.55, 0.0, 0.9, 7.0),
+			"bronze": func(): return P.matiere(Color(0.55, 0.32, 0.13), 0.9, 0.42, 0.0, 0.6, 9.0),
+			"argent": func(): return P.matiere(Color(0.86, 0.87, 0.9), 1.0, 0.22, 0.0, 0.2, 8.0),
+			"or": func(): return P.matiere(Color(1.0, 0.72, 0.28), 1.0, 0.24, 0.0, 0.2, 8.0),
+			"mythril": func(): return P.matiere(Color(0.62, 0.84, 0.95), 0.95, 0.16, 0.12, 0.1, 5.0),
+			"orichalque": func(): return P.matiere(Color(0.95, 0.32, 0.13), 0.95, 0.2, 0.12, 0.1, 5.0),
+			"diamant": func(): return P.matiere(Color(0.75, 0.9, 1.0), 0.2, 0.05, 0.2, 0.0),
+			"saphir": func(): return P.matiere(Color(0.02, 0.1, 0.6), 0.1, 0.06, 0.2, 0.0),
 			"rubis": func(): return P.matiere(Color(0.5, 0.01, 0.03), 0.1, 0.06, 0.15, 0.0),
 			"fil": func(): return P.matiere(Color(0.66, 0.58, 0.44), 0.8, 0.4, 0.0, 0.2),
 		}[sorte].call()
 		var m: StandardMaterial3D = _matieres[sorte]
-		if sorte == "acier" or sorte == "laiton":
+		if sorte in ["acier", "laiton", "argent", "or", "mythril", "orichalque", "diamant", "saphir"]:
 			m.albedo_texture = null  # métal poli : la couleur est unie, seul le relief vit
 		elif sorte == "bois":
 			m.albedo_texture = preload("res://assets/materiaux/bois.tres").albedo_texture
@@ -217,6 +230,44 @@ static func _epee_de_capitaine(o: Node3D) -> void:
 	_quillons(o, 0.066, 0.058, "laiton", Vector2(0.0, 0.028))
 	_pommeau(o, -0.086, 0.020, "laiton")
 	_mettre(o, P.tour(P.lisse([[0.0, -0.008], [0.007, -0.004], [0.0085, 0.0], [0.0, 0.007]]), 7), "rubis", Vector3(0, -0.113, 0))
+
+
+## Lame de métal rare : large, un peu courbe, garde en ailes et gemme au pommeau.
+static func _lame_rare(o: Node3D, metal: String, garde: String, gemme: String) -> void:
+	_mettre(o, _lame(0.070, 0.92, 0.044, 0.0044, 0.075, false, 0.14), metal)
+	_poignee(o, -0.075, 0.056, 0.0145)
+	_coquille(o, 0.064, 0.060, garde, true)
+	_quillons(o, 0.066, 0.115, garde, Vector2(0.03, 0.045))
+	_branche(o, Vector3(0.066, 0.016, 0), Vector3(0.006, -0.088, 0), 0.030, garde)
+	_pommeau(o, -0.092, 0.021, garde)
+	_mettre(o, P.tour(P.lisse([[0.0, -0.012], [0.010, -0.006], [0.012, 0.0], [0.0, 0.010]]), 7), gemme, Vector3(0, -0.120, 0))
+	for c in [-1.0, 1.0]:
+		_mettre(o, P.tour([[0.0, -0.006], [0.0075, 0.0], [0.0, 0.004]], 6), gemme, Vector3(0, 0.072, c * 0.020), Vector3(90, 0, 0))
+
+
+## Pioche de mineur : manche de frêne, fer forgé à deux pointes courbes.
+static func _pioche(o: Node3D, metal: String) -> void:
+	var fer := "acier" if metal == "diamant" else metal
+	var st := P._debut()
+	var points := []
+	for i in 24:
+		var u := i / 23.0
+		points.append(Vector3(0.012 * sin(u * 3.0 - 0.6), lerpf(-0.26, 0.60, u), 0))
+	P.tige(st, points, 0.0175, 0.0155, 12, 0.014)
+	_mettre(o, P._fin(st), "bois", Vector3.ZERO, Vector3.ZERO, Vector3(1.15, 1, 0.9))
+	var tete := Vector3(0.012 * sin(2.2), 0.555, 0)
+	for c in [-1.0, 1.0]:
+		var pointe := P._debut()
+		var arc := []
+		for i in 14:
+			var u := i / 13.0
+			arc.append(tete + Vector3(c * (0.012 + 0.25 * u), 0.012 - 0.075 * u * u, 0))
+		P.tige(pointe, arc, 0.0185, 0.0035, 8)
+		_mettre(o, P._fin(pointe), fer)
+		if metal == "diamant":
+			_mettre(o, P.tour([[0.0, -0.030], [0.0095, 0.0], [0.006, 0.010], [0.0, 0.012]], 6), "diamant", tete + Vector3(c * 0.255, -0.066, 0), Vector3(0, 0, c * 58.0))
+	_mettre(o, P.tour(P.lisse([[0.020, -0.045], [0.026, -0.030], [0.028, 0.0], [0.026, 0.030], [0.020, 0.040]]), 16), fer, tete)
+	_mettre(o, P.tour([[0.0195, -0.012], [0.0215, -0.010], [0.0215, 0.010], [0.0195, 0.012]], 20), "fer", Vector3(-0.006, -0.235, 0))
 
 
 ## Fer de hache : mince au tranchant, épais à l'œil, avec barbe.

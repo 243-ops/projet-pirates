@@ -4,6 +4,8 @@ extends "res://scripts/atelier.gd"
 ## Ajouter un matériau = une fonction `_<id>()` ici.
 
 const Nature := preload("res://scripts/nature.gd")
+const Minerais := preload("res://scripts/minerais.gd")
+const Pierres := preload("res://scripts/pierres.gd")
 const VARIANTES := 3
 ## Ce qui pousse reste droit ; le reste se couche selon la pente.
 const PLANTES := ["lin", "coton"]
@@ -19,7 +21,11 @@ static func modele(materiau: String, k: int) -> Mesh:
 	if not _modeles.has(cle):
 		var a = load("res://scripts/ressources_modeles.gd").new()
 		a._g.seed = hash(cle)
-		if a.has_method("_" + materiau):
+		if materiau.begins_with("filon_"):
+			a._gisement(materiau.trim_prefix("filon_"), true)
+		elif Minerais.connait(materiau) and materiau != "fer":
+			a._gisement(materiau, false)
+		elif a.has_method("_" + materiau):
 			a.call("_" + materiau)
 		else:
 			a._cuir()
@@ -558,3 +564,127 @@ func _coquillage() -> void:
 		return t * (c + Vector3.UP * (0.2 - 0.26 * e + sin(b) * r * 1.35 - maxf(0.0, -sin(b)) * r * 0.9 * v * v))
 	_nappe(dehors, func(u: float, v: float) -> Vector3: return spire.call(u, v, 1.0), 18, 110)
 	_nappe(dedans, func(u: float, v: float) -> Vector3: return spire.call(u, 0.955 + 0.045 * v, 0.6 + 0.5 * v), 18, 8)
+
+
+# --- Minerais (scripts/minerais.gd) -------------------------------------------------------
+
+static func gemme(nom: String, teinte: Color, bout: Color, feu: float, lueur := 0.0, rugueux := 0.07) -> ShaderMaterial:
+	if not _matieres.has("gemme_" + nom):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scenes/items/gemme.gdshader")
+		m.set_shader_parameter("teinte", teinte)
+		m.set_shader_parameter("bout", bout)
+		m.set_shader_parameter("feu", feu)
+		m.set_shader_parameter("lueur", lueur)
+		m.set_shader_parameter("rugueux", rugueux)
+		m.set_shader_parameter("bruit", _nuages())
+		_matieres["gemme_" + nom] = m
+	return _matieres["gemme_" + nom]
+
+
+## Pierre scannée teintée comme la gangue du minerai.
+func _roche_teintee(maille: Mesh, id: String, teinte: Color) -> Material:
+	var origine: Material = maille.surface_get_material(0)
+	if not _matieres.has([id, origine]):
+		var m: Material = origine.duplicate()
+		if m is StandardMaterial3D:
+			m.albedo_color = teinte * 1.25
+		_matieres[[id, origine]] = m
+	return _matieres[[id, origine]]
+
+
+## Un gisement : pierres de gangue d'où sort le minerai. « filon » = gros, planté dans la paroi (+Y = vers le joueur).
+func _gisement(id: String, filon: bool) -> void:
+	var r: Dictionary = Minerais.MINERAIS[id]
+	var m: Material
+	if r.has("gemme"):
+		m = gemme(id, r["teinte"], r["bout"], r["gemme"], 0.0, 0.5 if id == "soufre" else 0.22 if id == "sel" else 0.07)
+	else:
+		m = _glane("minerai_" + id, r["teinte"], r["bout"], {"taches": 0.35, "rugueux": r["rugueux"], "metal": r["metal"], "relief": 0.6, "bascule": 0.8, "lueur": r.get("lueur", 0.0)})
+	var noms := ["namaqualand_boulder_02", "namaqualand_boulder_04", "namaqualand_boulder_05"]
+	var forme: String = r["forme"]
+	for i in (5 if filon else 3):
+		var a := i * 2.4 + _h(-0.3, 0.3)
+		var d := 0.0 if i == 0 else (_h(0.32, 0.5) if filon else 0.17)
+		var large := (_h(0.85, 1.0) if filon else 0.34) if i == 0 else (_h(0.35, 0.6) if filon else _h(0.1, 0.17))
+		var maille: Mesh = Nature.variantes(noms[_g.randi() % 3])[0]
+		var boite: AABB = maille.get_aabb()
+		var e := large / maxf(maxf(boite.size.x, boite.size.z), boite.size.y * 1.3)
+		var pied := Vector3(cos(a) * d, -0.14 if filon else -0.02, sin(a) * d)
+		_rocs.append([maille, Transform3D(Basis(Vector3.UP, _h(0, TAU)).scaled(Vector3.ONE * e), pied), _roche_teintee(maille, id, r["gangue"])])
+		var t: Transform3D = _rocs[-1][1]
+		var coeur := pied + Vector3.UP * boite.size.y * e * 0.35
+		for veine in (3 if i == 0 else 1):
+			var b := _h(0, TAU)
+			var h := _h(0.5, 1.6)
+			for k in ({"cristal": 5, "octaedre": 3, "goutte": 4}.get(forme, 11) as int):
+				var n := Vector3(cos(b), h, sin(b)).normalized()
+				b += _h(-0.1, 0.24)
+				h += _h(-0.16, 0.16)
+				_grain_de(m, forme, _surface(maille, t, coeur, n), n, large * _h(0.55, 1.1))
+
+
+## Un morceau de minerai qui sort de la pierre au point p, vers n.
+func _grain_de(m: Material, forme: String, p: Vector3, n: Vector3, taille: float) -> void:
+	match forme:
+		"cristal":
+			var axe := (n + Vector3(_h(-0.5, 0.5), _h(-0.1, 0.5), _h(-0.5, 0.5))).normalized()
+			var long := taille * _h(0.12, 0.34)
+			Pierres._prisme(_st(m), p - axe * long * 0.25, axe, long * _h(0.16, 0.24), long * 1.25, 0.28, _h(0, TAU))
+		"octaedre":
+			var axe := (n + Vector3(_h(-0.4, 0.4), 0.2, _h(-0.4, 0.4))).normalized()
+			var c := taille * _h(0.07, 0.115)
+			var tour := _h(0, TAU)
+			for s in [-1.0, 1.0]:
+				Pierres._prisme(_st(m), p + axe * c * 0.4, axe * s, c, c * 1.15, 1.0, tour * s, 4)
+		"goutte":
+			_motte(m, p, Vector3.ONE * taille * _h(0.05, 0.1), 0.18, 12, 8)
+		"cube":
+			var t := taille * _h(0.045, 0.11)
+			_boite(m, Vector3(t, t * _h(0.7, 1.2), t * _h(0.7, 1.1)), Transform3D(Basis.from_euler(Vector3(_h(0, 3), _h(0, 3), _h(0, 3))), p))
+		_:
+			var t := taille * _h(0.025, 0.065)
+			_motte(m, p, Vector3(t * _h(0.8, 1.6), t * _h(0.6, 1.0), t * _h(0.8, 1.5)), 0.32, 9, 6)
+
+
+func _acier() -> void:
+	_lingots("acier")
+
+
+func _bronze() -> void:
+	_lingots("bronze")
+
+
+## Trois lingots coulés, empilés de travers.
+func _lingots(id: String) -> void:
+	var c: Color = Minerais.LINGOTS[id]["teinte"]
+	var m := _glane("lingot_" + id, c, c * 0.45, {"taches": 0.5, "rugueux": 0.36, "metal": 0.95, "relief": 0.25, "bascule": 0.7})
+	for i in 3:
+		var t := Transform3D(Basis(Vector3.UP, [0.1, 0.16, 1.25][i] + _h(-0.08, 0.08)), Vector3([-0.065, 0.065, 0.0][i], [0.0, 0.0, 0.056][i], 0))
+		var bas := []
+		var haut := []
+		for k in 4:
+			var sx: float = [-1.0, 1.0, 1.0, -1.0][k]
+			var sz: float = [-1.0, -1.0, 1.0, 1.0][k]
+			bas.append(t * Vector3(sx * 0.052, 0.0, sz * 0.135))
+			haut.append(t * Vector3(sx * 0.038, 0.055, sz * 0.118))
+		_quad(m, haut, t.basis * Vector3.UP)
+		for k in 4:
+			var j := (k + 1) % 4
+			_quad(m, [bas[k], bas[j], haut[j], haut[k]], (bas[k] + bas[j]) * 0.5 - t.origin)
+
+
+## Bois flotté : deux branches blanchies par le sel, lisses, et un bout de corde.
+func _bois_flotte() -> void:
+	var gris := _glane("bois_flotte", Color(0.4, 0.35, 0.29), Color(0.56, 0.52, 0.45), {"taches": 0.45, "rugueux": 0.95, "stries": 0.5, "relief": 1.2})
+	for i in 3:
+		var a := i * 0.7 + _h(-0.2, 0.2)
+		var d := Vector3(cos(a), 0, sin(a))
+		var l := _h(0.28, 0.4)
+		var r := _h(0.022, 0.036)
+		var points := []
+		for k in 7:
+			var u := k / 6.0 * 2.0 - 1.0
+			points.append(d * l * u + Vector3(-d.z, 0, d.x) * 0.05 * sin(u * 3.0 + i) + Vector3.UP * (0.03 + i * 0.035 + 0.02 * u * u))
+		_tige(gris, points, r, r * 0.55, 9)
+		_tige(gris, [points[3], points[3] + d.rotated(Vector3.UP, 0.8) * 0.09 + Vector3.UP * 0.03, points[3] + d.rotated(Vector3.UP, 0.6) * 0.17 + Vector3.UP * 0.05], r * 0.5, r * 0.2, 6)

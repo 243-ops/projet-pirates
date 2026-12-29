@@ -12,6 +12,7 @@ func _ready() -> void:
 	# Seuls le joueur, les bateaux et les ennemis glissent entre deux calculs de physique (réglé chez eux).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_creer_archipel()
+	_creer_grottes()
 	add_child(preload("res://scripts/fluidite.gd").new())
 	var carte := preload("res://scenes/ui/carte.gd").new()
 	carte.name = "Carte"
@@ -64,6 +65,19 @@ func _creer_archipel() -> void:
 			faune.rayon = fiches[id]["rayon"]
 			faune.position = place
 			add_child(faune)
+
+
+## Les entrées des grottes (scripts/grottes.gd).
+func _creer_grottes() -> void:
+	var fiches: Dictionary = preload("res://scripts/iles.gd").ILES
+	var grottes: Dictionary = preload("res://scripts/grottes.gd").GROTTES
+	for id: String in grottes:
+		var bouche := preload("res://scripts/bouche_grotte.gd").new()
+		bouche.name = "Bouche_" + id
+		bouche.id = id
+		var e: Vector3 = grottes[id]["entree"]
+		bouche.position = Vector3(fiches[id]["position"].x + e.x, 0.0, fiches[id]["position"].y + e.y)
+		add_child(bouche)
 
 
 func _demarrer() -> void:

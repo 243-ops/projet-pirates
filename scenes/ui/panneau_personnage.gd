@@ -195,9 +195,18 @@ func _onglet_sac() -> void:
 
 func _remplir_sac() -> void:
 	var lignes := ["Or : %d pièces\n" % GameState.pieces_or]
-	for m in Objets.MATERIAUX:
+	var pioche: int = Objets.Minerais.pioche()
+	lignes.append("Pioche : %s\n" % (Objets.Minerais.PIOCHES[pioche]["nom"] if pioche > 0 else "aucune (les forgerons en vendent)"))
+	var tous := Objets.materiaux()
+	var manquants := []
+	for m in tous:
 		var n := int(GameState.inventaire.get(m, 0))
-		lignes.append("%s : %d   (%s)" % [Objets.MATERIAUX[m]["nom"], n, Objets.MATERIAUX[m]["ou"]])
+		if n > 0:
+			lignes.append("%s : %d" % [tous[m]["nom"], n])
+		else:
+			manquants.append("%s   (%s)" % [tous[m]["nom"], tous[m]["ou"]])
+	lignes.append("\nÀ trouver :")
+	lignes.append_array(manquants)
 	texte_sac.text = "\n".join(lignes)
 
 

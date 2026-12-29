@@ -80,6 +80,15 @@ func _process(delta: float) -> void:
 # --- Le fond ------------------------------------------------------------------
 
 func _choisir_vue() -> void:
+	var grotte := get_tree().get_first_node_in_group("sous_terre")
+	if grotte:
+		var p: Array = grotte.plan["plan"]
+		_matiere.set_shader_parameter("a_une_vue", true)
+		_matiere.set_shader_parameter("vue", grotte.texture_plan)
+		_matiere.set_shader_parameter("eclat", 1.0)
+		_matiere.set_shader_parameter("demi_vue", p[2])
+		_matiere.set_shader_parameter("centre_vue", Vector2(grotte.global_position.x + p[0], grotte.global_position.z + p[1]))
+		return
 	var ici := ""
 	var plus_pres := 90.0
 	for id: String in Iles.ILES:
@@ -166,7 +175,11 @@ func _releve() -> void:
 	for n in get_tree().get_nodes_in_group("interactif"):
 		if not n is Node3D or not n.is_visible_in_tree() or n.global_position.distance_to(centre) > loin:
 			continue
-		if n.get("id_mission") != null:
+		if n.is_in_group("filon"):
+			_points.append({"noeud": n, "genre": "filon"})
+		elif n.is_in_group("grotte"):
+			_points.append({"noeud": n, "genre": "grotte"})
+		elif n.get("id_mission") != null:
 			if GameState.etat_mission(n.id_mission) == 0 and n._condition_remplie():
 				_points.append({"noeud": n, "genre": "a_prendre"})
 		elif n.get("boutique") != null or n.is_in_group("commerce"):
@@ -199,7 +212,7 @@ func _dessiner() -> void:
 	var rond := PackedVector2Array()
 	for i in 40:
 		rond.append(m + Vector2.from_angle(TAU * i / 40.0) * (r - 2.0))
-	for id: String in Iles.ILES:
+	for id: String in Iles.ILES if get_tree().get_first_node_in_group("sous_terre") == null else {}:
 		var f: Dictionary = Iles.ILES[id]
 		var d: Vector2 = f["position"] - Vector2(centre.x, centre.z)
 		if vues.has(id) or d.length() > f["rayon"] + portee:
@@ -266,6 +279,14 @@ func _marque(genre: String, o: Vector2, noeud: Node3D) -> void:
 		"bateau":
 			_marques.draw_colored_polygon(PackedVector2Array([o + Vector2(-9, 2), o + Vector2(9, 2), o + Vector2(5, 7), o + Vector2(-5, 7)]), Color(0.5, 0.3, 0.16))
 			_marques.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -9), o + Vector2(7, 0), o + Vector2(0, 0)]), Color(0.97, 0.94, 0.86))
+		"filon":
+			if noeud.visible:
+				_marques.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -5), o + Vector2(4.5, 0), o + Vector2(0, 5), o + Vector2(-4.5, 0)]), noir)
+				_marques.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -3.6), o + Vector2(3.2, 0), o + Vector2(0, 3.6), o + Vector2(-3.2, 0)]), Color(0.55, 0.85, 1.0))
+		"grotte":
+			_marques.draw_circle(o, 8.0, Color(0.75, 0.72, 0.66))
+			_marques.draw_circle(o + Vector2(0, 1), 5.6, noir)
+			_marques.draw_rect(Rect2(o + Vector2(-5.6, 1), Vector2(11.2, 5)), noir)
 		"drapeau":
 			_marques.draw_line(o + Vector2(-3, 8), o + Vector2(-3, -9), noir, 3.0)
 			_marques.draw_colored_polygon(PackedVector2Array([o + Vector2(-2, -9), o + Vector2(9, -5), o + Vector2(-2, -1)]),

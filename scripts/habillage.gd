@@ -76,7 +76,7 @@ static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "homme
 			"bijou": _bijou(sq, n)
 	Armures.habiller(perso, armures)
 	var arme: Dictionary = objets.infos(e.get("arme", ""))
-	_arme(perso, -1 if arme.is_empty() else clampi(arme.get("niveau", 0), 0, 5))
+	_arme(perso, -1 if arme.is_empty() else clampi(arme.get("niveau", 0), 0, 5), arme.get("serie", ""))
 
 
 ## Multiplie la couleur des vêtements d'une partie (pas la peau).
@@ -456,8 +456,16 @@ const LONGUEURS := [0.95, 0.72, 0.46, 0.86, 0.95, 1.02]
 
 
 ## Arme en main droite : bâton noueux, gourdin clouté, puis armes du pack pirate.
-static func _arme(perso: Node3D, n: int) -> void:
-	if n < 0:
+## Remet en main l'arme portée (après un coup de pioche…).
+static func rendre_arme(perso: Node3D, objets) -> void:
+	var arme: Dictionary = objets.infos(GameState.equipes.get("arme", ""))
+	_arme(perso, -1 if arme.is_empty() else clampi(arme.get("niveau", 0), 0, 5), arme.get("serie", ""))
+
+
+static func _arme(perso: Node3D, n: int, metal := "") -> void:
+	if metal != "":
+		perso.tenir_objet(preload("res://scripts/armes.gd").forger(metal), 1.06)
+	elif n < 0:
 		perso.tenir(null)
 	elif n >= 2:
 		perso.tenir(load(DOSSIER_ARMES + ARMES[n] + ".gltf"), LONGUEURS[n])
