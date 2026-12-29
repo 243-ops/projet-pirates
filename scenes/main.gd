@@ -19,6 +19,9 @@ func _ready() -> void:
 	var vie_marine := preload("res://scripts/vie_marine.gd").new()
 	vie_marine.name = "VieMarine"
 	add_child(vie_marine)
+	var voyage := preload("res://scripts/voyage.gd").new()
+	voyage.name = "Voyage"
+	add_child(voyage)
 	var chemins := preload("res://scripts/chemins.gd").new()
 	chemins.name = "Chemins"
 	add_child(chemins)
@@ -50,6 +53,11 @@ func _creer_archipel() -> void:
 		lieux.id = id
 		lieux.position = place
 		add_child(lieux)
+		var rodeurs := preload("res://scripts/rodeurs.gd").new()
+		rodeurs.name = "Rodeurs_" + id
+		rodeurs.id = id
+		rodeurs.position = place
+		add_child(rodeurs)
 		if id != "ilot":
 			var faune := preload("res://scripts/faune.gd").new()
 			faune.name = "Faune_" + id

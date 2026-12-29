@@ -592,6 +592,8 @@ func _creer_touches() -> void:
 	_touche(&"roulade", [KEY_CTRL, KEY_V])
 	_touche(&"carte", [KEY_M])
 	_touche(&"verrouiller", [KEY_T])
+	_touche(&"zoom_carte", [KEY_N])
+	_touche(&"artilleur", [KEY_G])
 	_touche(&"aide", [KEY_F1, KEY_H])
 	if not InputMap.has_action(&"defendre"):
 		InputMap.add_action(&"defendre")

@@ -7,6 +7,7 @@ const Manette = preload("res://scripts/manette.gd")
 const Iles := preload("res://scripts/iles.gd")
 ## Tout le monde connu, en mètres (x, z).
 const MONDE := Rect2(-620, -620, 2260, 1240)
+const VueDuCiel = preload("res://scripts/vue_du_ciel.gd")
 const Orvelane := preload("res://scripts/orvelane.gd")
 
 var fond: ColorRect
@@ -18,7 +19,7 @@ var dangers: Label
 var etat: Label
 var survolee := ""
 var _attente := 0.0
-var _vignette: ImageTexture
+var _vignette: Texture2D
 var _lieu := ""
 ## Viseur déplacé au stick quand on joue à la manette.
 var viseur := Vector2.ZERO
@@ -91,11 +92,15 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if event.pressed and event.button_index == JOY_BUTTON_A:
 			_fixer_le_cap()
+		elif event.is_action_pressed(&"interagir"):
+			_voyager()
+	elif fond.visible and event.is_action_pressed(&"interagir"):
+		get_viewport().set_input_as_handled()
+		_voyager()
 
 
 func ouvrir() -> void:
 	fond.show()
-	_preparer_vignette()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -125,6 +130,10 @@ func fermer() -> void:
 
 ## Note les îles où le joueur met le pied (vérifié deux fois par seconde).
 func _process(delta: float) -> void:
+	if fond.visible and _vignette == null:
+		_vignette = VueDuCiel.royaume(get_parent().get_node_or_null("Ile_orvelane"))
+		if _vignette:
+			zone.queue_redraw()
 	if fond.visible and Manette.active:
 		_promener_viseur(delta)
 	_attente -= delta
@@ -161,36 +170,6 @@ func _vers_carte(p: Vector2) -> Vector2:
 	return (p - MONDE.position) * _echelle()
 
 
-## Le royaume vu du ciel, peint à partir de son relief (une seule fois).
-func _preparer_vignette() -> void:
-	var roy := get_parent().get_node_or_null("Ile_orvelane")
-	if _vignette or roy == null:
-		return
-	const COTE := 240
-	var image := Image.create(COTE, COTE, false, Image.FORMAT_RGBA8)
-	var r: float = Iles.ILES["orvelane"]["rayon"] + 20.0
-	var lac: Dictionary = Orvelane.LAC
-	for j in COTE:
-		for i in COTE:
-			var x := (float(i) / COTE * 2.0 - 1.0) * r
-			var z := (float(j) / COTE * 2.0 - 1.0) * r
-			var y: float = roy.terrain.altitude(x, z)
-			if y < 0.0:
-				if y > -5.0:
-					image.set_pixel(i, j, Color(0.55, 0.8, 0.8, 0.25 * (1.0 + y / 5.0)))
-				continue
-			var m: Color = roy.terrain.masque(x, z)
-			var c := Color(0.47, 0.6, 0.31).lerp(Color(0.86, 0.72, 0.36), m.g).lerp(Color(0.2, 0.36, 0.2), m.b * 0.85)
-			c = c.lerp(Color(0.55, 0.52, 0.48), smoothstep(48.0, 80.0, y)).lerp(Color(0.93, 0.95, 0.97), smoothstep(92.0, 112.0, y))
-			c = c.lerp(Color(0.9, 0.82, 0.6), 1.0 - smoothstep(0.8, 2.6, y))
-			c = c.lerp(Color(0.93, 0.86, 0.7), smoothstep(0.2, 0.5, m.r) * 0.9)
-			if y < lac["eau"] and Vector2(x, z).distance_to(lac["centre"]) < lac["rayon"] + 6.0:
-				c = Color(0.25, 0.48, 0.58)
-			var ombre: float = (y - roy.terrain.altitude(x - 4.0, z - 4.0)) * 0.09
-			image.set_pixel(i, j, c.lightened(clampf(ombre, 0.0, 0.35)) if ombre > 0.0 else c.darkened(clampf(-ombre, 0.0, 0.4)))
-	_vignette = ImageTexture.create_from_image(image)
-
-
 ## Le lieu du royaume sous la souris.
 func _lieu_sous(p: Vector2) -> String:
 	for cle in Orvelane.LIEUX:
@@ -225,7 +204,7 @@ func _dessiner() -> void:
 		var r := maxf(ile["rayon"] * echelle, 6.0)
 		var visitee: bool = GameState.drapeaux.get("visite_" + id, false)
 		if ile["theme"] == "royaume" and _vignette:
-			var cote: float = (ile["rayon"] + 20.0) * echelle
+			var cote: float = VueDuCiel.DEMI * echelle
 			zone.draw_texture_rect(_vignette, Rect2(p - Vector2(cote, cote), Vector2(cote, cote) * 2.0), false, Color.WHITE if visitee else Color(0.75, 0.72, 0.66, 0.8))
 			_texte(police, ile["nom"] if visitee else ile["nom"] + " ?", p - Vector2(0, cote + 4.0), 17, Color(1.0, 0.92, 0.7))
 			for cle in Orvelane.LIEUX if visitee else {}:
@@ -310,6 +289,16 @@ func _fixer_le_cap() -> void:
 		zone.queue_redraw()
 
 
+## Voyage automatique vers l'île survolée, si son drapeau est hissé.
+func _voyager() -> void:
+	var voyage := get_tree().get_first_node_in_group("voyage")
+	if survolee == "" or voyage == null:
+		return
+	if voyage.empechement(survolee) == "":
+		fermer()
+		voyage.partir(survolee)
+
+
 func _remplir_fiche(id: String) -> void:
 	if id == "":
 		titre.text = "Carte du monde"
@@ -327,7 +316,9 @@ func _remplir_fiche(id: String) -> void:
 		titre.text = Orvelane.LIEUX[_lieu]["nom"]
 		infos.text = ile["nom"]
 	dangers.text = "Dangers : " + ile["dangers"]
-	etat.text = "✔ Déjà visitée" if visitee else "Pas encore visitée"
+	var voyage := get_tree().get_first_node_in_group("voyage")
+	var raison: String = voyage.empechement(id) if voyage else ""
+	Manette.ecrire(etat, "Pas encore visitée" if not visitee else "✔ Drapeau hissé\nE : voyager jusqu'ici" if raison == "" else "✔ Drapeau hissé\n%s" % raison)
 	etat.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if visitee else Color(0.8, 0.8, 0.8))
 
 

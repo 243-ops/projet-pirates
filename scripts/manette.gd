@@ -25,7 +25,7 @@ const TRADUCTIONS := [
 	["\\bE : ", "{RB} : "], ["\\(E\\)", "({RB})"], ["avec E\\b", "avec {RB}"], ["\\bE près", "{RB} près"],
 	["\\(M\\)", "({BACK})"], ["\\(C\\)", "({HAUT})"], ["\\(R\\)", "({BAS})"], ["\\(X\\)", "({GAUCHE})"], ["\\(Tab\\b", "({DROITE}"],
 	["\\(touche F\\)", "({X})"], ["\\bR pour enregistrer", "{BAS} pour enregistrer"], ["1 à 9 pour ses règles", "{LB} maintenu + un bouton pour ses règles"],
-	["ZQSD", "Stick gauche"], ["[Cc]lic gauche", "{Y}"], ["[Cc]lic droit", "{LT}"], ["\\bclic : ", "{Y} : "], ["le clic enfoncé", "{Y} enfoncé"],
+	["ZQSD", "Stick gauche"], ["[Cc]lic gauche", "{Y}"], ["[Cc]lic droit", "{LT}"], ["\\bclic : ", "{Y} : "], ["\\bG : ", "{R3} : "], ["le clic enfoncé", "{Y} enfoncé"],
 	["Touche 1, 2… : choisir", "Croix : choisir"], ["\\bH : commandes", "{START} : pause et commandes"], ["Clique encore", "Appuie encore"],
 	["Survole une île pour la décrire · Clic : fixer le cap · M ou Échap : fermer", "Stick gauche : viser une île · {A} : fixer le cap · {B} : fermer"],
 	["Glisser : tourner   ·   Molette : approcher", "Stick droit : tourner et approcher   ·   {LB} / {RB} : onglets"],

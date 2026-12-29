@@ -56,6 +56,10 @@ const FORCE_CANON := 32.0
 const DEGATS_CANON := 25
 ## Portée quand aucun ennemi n'est visé.
 const PORTEE_PAR_DEFAUT := 40.0
+const PORTEE_MAX := 90.0
+## Membres d'équipage capables de tenir les canons, et leur portée d'attention.
+const ARTILLEURS := ["canonniere", "tireuse"]
+const PORTEE_ARTILLEUR := 75.0
 
 @export var distance_interaction := 9.0
 ## Taille de la cible pour les boulets.
@@ -255,6 +259,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_debarquer()
 	elif event.is_action_pressed(&"pouvoir"):
 		tirer_au_canon()
+	elif (event.is_action_pressed(&"artilleur") or (event is InputEventJoypadButton and event.is_action_pressed(&"verrouiller"))) and _artilleur_a_bord() != "":
+		var main_levee: bool = not GameState.drapeaux.get("canons_a_la_main", false)
+		GameState.drapeaux["canons_a_la_main"] = main_levee
+		GameState.afficher_message("Tu prends les canons : vise avec la caméra !" if main_levee else "%s reprend les canons et tire toute seule." % _artilleur_a_bord())
+		_mettre_a_jour_invite()
 
 
 func _physics_process(delta: float) -> void:
@@ -277,6 +286,7 @@ func _physics_process(delta: float) -> void:
 	_reparer(delta)
 	_soigner_pilote(delta)
 	_attaques_des_fruits(delta)
+	_tir_de_l_artilleur()
 
 	var saisie := Input.get_vector(&"gauche", &"droite", &"avancer", &"reculer")
 	var vitesse_voulue := -saisie.y * (_vitesse_max() if saisie.y < 0.0 else VITESSE_RECUL)
@@ -367,32 +377,70 @@ func velocite() -> Vector3:
 
 # --- Canon -------------------------------------------------------------------
 
-func tirer_au_canon() -> void:
-	if recharge_canon > 0.0:
-		return
-	recharge_canon = float(_infos()["delai"])
-	recharge_canon *= maxf(0.3, 1.0 - Equipage.total("recharge"))
-	# On tire dans la direction de la caméra. Si un navire ennemi est à peu près
-	# dans cette direction, on règle la hausse pour l'atteindre (aide à la visée).
+## Qui tire : le nom de l'artilleur (Lina ou Sacha) quand il s'occupe des canons, sinon "" (c'est le joueur qui vise).
+func artilleur() -> String:
+	if GameState.drapeaux.get("canons_a_la_main", false):
+		return ""
+	return _artilleur_a_bord()
+
+
+func _artilleur_a_bord() -> String:
+	for id in ARTILLEURS:
+		if id in GameState.equipage:
+			return String(Equipage.infos(id)["nom"]).get_slice(" ", 0)
+	return ""
+
+
+## Où partiront les boulets : { direction, portee, cible, point }. Le viseur (scenes/ui/viseur_bateau.gd) montre la même chose.
+## À la main : on vise avec la caméra (lever les yeux = tirer plus loin), et un navire presque au centre est verrouillé.
+## Avec un artilleur : le navire ennemi le plus proche, tout autour du bateau.
+func visee() -> Dictionary:
+	var seul := artilleur() == ""
 	var direction := -camera.global_basis.z
 	direction.y = 0.0
 	direction = direction.normalized()
-	var portee := PORTEE_PAR_DEFAUT
-	var meilleur_angle := deg_to_rad(15.0)
+	var portee := remap(tangage, 0.0, 0.3, PORTEE_PAR_DEFAUT, PORTEE_MAX) if tangage > 0.0 else remap(tangage, -0.5, 0.0, 14.0, PORTEE_PAR_DEFAUT)
+	var cible: Node3D = null
+	var meilleur := deg_to_rad(15.0) if seul else PORTEE_ARTILLEUR
+	var vers_cible := Vector3.ZERO
 	for navire in get_tree().get_nodes_in_group("navire"):
-		if navire == self or not navire.has_method("est_ennemi"):
+		if navire == self or not navire.has_method("est_ennemi") or not navire.est_ennemi():
 			continue
 		var vers: Vector3 = navire.global_position - global_position
 		vers.y = 0.0
-		var angle := direction.angle_to(vers)
-		if angle < meilleur_angle and vers.length() < 90.0:
-			meilleur_angle = angle
-			# On vise là où le navire sera quand le boulet arrivera.
-			var visee: Vector3 = vers + navire.velocite() * (vers.length() / (FORCE_CANON * 0.95))
-			visee.y = 0.0
-			portee = visee.length()
-			direction = visee.normalized()
-	var hausse := Navigation.angle_de_tir(portee, FORCE_CANON)
+		var note := direction.angle_to(vers) if seul else vers.length()
+		if note < meilleur and vers.length() < PORTEE_MAX:
+			meilleur = note
+			cible = navire
+			vers_cible = vers
+	if cible:
+		# On vise là où le navire sera quand le boulet arrivera.
+		var devant: Vector3 = vers_cible + cible.velocite() * (vers_cible.length() / (FORCE_CANON * 0.95))
+		devant.y = 0.0
+		portee = devant.length()
+		direction = devant.normalized()
+	return {"direction": direction, "portee": portee, "cible": cible, "point": global_position + direction * (portee + 2.0)}
+
+
+## L'artilleur tire tout seul dès qu'un navire ennemi est à portée.
+func _tir_de_l_artilleur() -> void:
+	if recharge_canon > 0.0 or artilleur() == "":
+		return
+	if visee()["cible"] != null:
+		tirer_au_canon()
+
+
+func delai_canon() -> float:
+	return float(_infos()["delai"]) * maxf(0.3, 1.0 - Equipage.total("recharge"))
+
+
+func tirer_au_canon() -> void:
+	if recharge_canon > 0.0:
+		return
+	recharge_canon = delai_canon()
+	var v := visee()
+	var direction: Vector3 = v["direction"]
+	var hausse := Navigation.angle_de_tir(v["portee"], FORCE_CANON)
 	var axe := direction.cross(Vector3.UP).normalized()
 	var tir := direction.rotated(axe, hausse)
 	var canons: int = _infos()["canons"]
@@ -445,6 +493,28 @@ func _debarquer() -> void:
 	add_to_group("interactif")
 
 
+## Voyage automatique (scripts/voyage.gd) : le pilote descend à terre…
+func quitter_la_barre(point: Vector3) -> void:
+	var joueur := pilote
+	pilote = null
+	vitesse = 0.0
+	invite_actuelle = ""
+	GameState.coque_change.emit(coque, coque_max, false)
+	GameState.invite_change.emit("")
+	joueur.debarquer(point)
+	add_to_group("interactif")
+
+
+## … et le bateau l'attend là, au bord de l'eau (ou à sa place au port).
+func amarrer(place: Vector3, au_port: bool) -> void:
+	if au_port:
+		_revenir_au_port()
+		return
+	vitesse = 0.0
+	global_position = Vector3(place.x, global_position.y, place.z)
+	add_to_group("interactif")
+
+
 func _revenir_au_port_si_abandonnee() -> void:
 	if pilote == null and global_position.distance_to(transform_au_port.origin) > 12.0:
 		_revenir_au_port()
@@ -459,10 +529,15 @@ func _revenir_au_port() -> void:
 
 
 func _mettre_a_jour_invite() -> void:
-	var texte := "ZQSD : naviguer · clic : canon · approche-toi d'une côte pour débarquer"
+	var texte := "ZQSD : naviguer"
+	if _artilleur_a_bord() == "":
+		texte += " · clic : canon"
+	else:
+		texte += " · G : viser moi-même" if artilleur() != "" else " · clic : canon · G : laisser tirer %s" % _artilleur_a_bord()
 	if Navigation.point_de_debarquement(get_tree(), global_position) != null:
-		texte = "ZQSD : naviguer · clic : canon · E : débarquer"
+		texte += " · E : débarquer"
+	else:
+		texte += " · approche-toi d'une côte pour débarquer"
 	if texte != invite_actuelle:
 		invite_actuelle = texte
 		GameState.invite_change.emit(texte)
-

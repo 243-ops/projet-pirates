@@ -1,12 +1,13 @@
 extends Control
 ## Boussole en haut de l'écran : elle tourne avec la caméra.
 ## Elle montre les points cardinaux, les îles, l'objectif de la quête (losange doré
-## et distance) et, si la vigie fait partie de l'équipage, les navires ennemis (points rouges).
+## et distance), les missions annexes (pastilles de couleur, scripts/reperes.gd) et, si la vigie fait partie de l'équipage, les navires ennemis (points rouges).
 ## Le nord est vers -Z.
 
 ## Angle visible de chaque côté du centre.
 const DEMI_CHAMP := PI / 2.0
 const CARDINAUX := {"N": 0.0, "E": PI / 2.0, "S": PI, "O": -PI / 2.0}
+const Reperes = preload("res://scripts/reperes.gd")
 const COULEUR_FOND := Color(0.1, 0.07, 0.04, 0.6)
 const COULEUR_TRAIT := Color(0.95, 0.85, 0.6, 0.8)
 const COULEUR_OBJECTIF := Color(1, 0.8, 0.25)
@@ -83,6 +84,25 @@ func _draw() -> void:
 			var x := _abscisse(cap_vers(oeil, navire.global_position), cap_camera)
 			if not is_nan(x):
 				draw_circle(Vector2(x, 9), 5.0, COULEUR_ENNEMI)
+
+	# Les missions annexes : une pastille de couleur (la même que dans la liste), avec la distance.
+	var distances: Array[float] = []
+	for mission in Reperes.missions(get_tree(), oeil):
+		var ou: Vector3 = mission["position"]
+		var x := _abscisse(cap_vers(oeil, ou), cap_camera)
+		var hors_champ := is_nan(x)
+		if hors_champ:
+			x = size.x - 5.0 if wrapf(cap_vers(oeil, ou) - cap_camera, -PI, PI) > 0.0 else 5.0
+		draw_circle(Vector2(x, milieu), 5.0 if hors_champ else 7.5, Color(0.05, 0.04, 0.03, 0.9))
+		draw_circle(Vector2(x, milieu), 3.6 if hors_champ else 5.8, mission["couleur"])
+		if mission["finie"] and not hors_champ:
+			draw_string(police, Vector2(x - 8, milieu + 5), "?", HORIZONTAL_ALIGNMENT_CENTER, 16, 13, Color(0.05, 0.04, 0.03))
+		if not hors_champ and distances.all(func(autre: float) -> bool: return absf(autre - x) > 46.0):
+			distances.append(x)
+			draw_string_outline(police, Vector2(x - 40, size.y + 32), "%d m" % roundi(Vector2(ou.x - oeil.x, ou.z - oeil.z).length()),
+				HORIZONTAL_ALIGNMENT_CENTER, 80, 13, 4, Color(0, 0, 0, 0.7))
+			draw_string(police, Vector2(x - 40, size.y + 32), "%d m" % roundi(Vector2(ou.x - oeil.x, ou.z - oeil.z).length()),
+				HORIZONTAL_ALIGNMENT_CENTER, 80, 13, mission["couleur"])
 
 	# L'objectif de la quête.
 	if GameState.a_un_objectif:

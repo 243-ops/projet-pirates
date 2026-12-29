@@ -8,6 +8,7 @@ const Decor := preload("res://scripts/decor.gd")
 const Recolte := preload("res://scripts/recolte.gd")
 const Navire = preload("res://scripts/navire.gd")
 const ModeleImporte := preload("res://scripts/modele_importe.gd")
+const Rodeurs := preload("res://scripts/rodeurs.gd")
 const BANDIT := preload("res://scenes/ennemis/bandit.tscn")
 const PNJ := preload("res://scenes/pnj/pnj.tscn")
 const MAISON := preload("res://scenes/world/maison.tscn")
@@ -1044,27 +1045,33 @@ func _libre(p: Vector3, marge := 0.0) -> bool:
 func _bandits() -> void:
 	var n: int = fiche["niveau"]
 	for i in fiche.get("bandits", 0):
-		var b := BANDIT.instantiate()
-		b.vie_max = 40 + 30 * n
-		b.degats = 4 + 3 * n
-		b.armure = clampf(0.1 * (n - 2), 0.0, 0.4)
-		b.butin = 8 * n
-		b.vitesse = 4.3 + 0.2 * n
-		# Un groupe varié : bretteurs, une brute, un tireur… (squelettes au Cimetière des Coques).
-		b.role = ["bretteur", "tireur", "brute", "bretteur", "tireur"][(i + n) % 5]
-		if i % 3 != 2:
-			b.peuple = preload("res://scripts/peuples.gd").BANDITS.get(fiche["theme"], "")
-		if fiche["theme"] == "epaves":
-			b.apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % ["Characters_Skeleton", "Characters_Skeleton_Headless"][i % 2])
 		var a: float = TAU * i / maxf(1.0, fiche["bandits"]) + 0.5
 		for essai in 24:
 			var q := Vector3(cos(a), 0, sin(a)) * rayon * 0.7
 			if _libre(q) and (sol == null or sol.accessible(q.x, q.z)):
 				break
 			a += 0.25
+		var b := _un_bandit(i, n)
 		b.position = _pose(Vector3(cos(a), 0, sin(a)) * rayon * 0.7, 0.6)
 		add_child(b)
+		Rodeurs.surveiller(self, b, _un_bandit.bind(i, n))
 	_chef(n)
+
+
+func _un_bandit(i: int, n: int) -> Node3D:
+	var b := BANDIT.instantiate()
+	b.vie_max = 40 + 30 * n
+	b.degats = 4 + 3 * n
+	b.armure = clampf(0.1 * (n - 2), 0.0, 0.4)
+	b.butin = 8 * n
+	b.vitesse = 4.3 + 0.2 * n
+	# Un groupe varié : bretteurs, une brute, un tireur… (squelettes au Cimetière des Coques).
+	b.role = ["bretteur", "tireur", "brute", "bretteur", "tireur"][(i + n) % 5]
+	if i % 3 != 2:
+		b.peuple = preload("res://scripts/peuples.gd").BANDITS.get(fiche["theme"], "")
+	if fiche["theme"] == "epaves":
+		b.apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % ["Characters_Skeleton", "Characters_Skeleton_Headless"][i % 2])
+	return b
 
 
 ## Le chef de l'île (scenes/ennemis/chef.gd), sauf s'il est déjà vaincu.

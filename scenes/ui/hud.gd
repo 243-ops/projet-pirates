@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Elle écoute seulement les signaux de GameState : aucun autre script n'y touche.
 
 const Manette = preload("res://scripts/manette.gd")
+const Reperes = preload("res://scripts/reperes.gd")
 const DUREE_MESSAGE := 5.0
 
 @onready var barre_vie: ProgressBar = $Vie
@@ -28,6 +29,7 @@ var coups: Label
 var total_coups := 0
 var temps_coups := 0.0
 ## Éclat rouge au bord de l'écran quand on est touché.
+var liste_missions := RichTextLabel.new()
 var choc := 0.0
 var derniere_vie := 0
 
@@ -90,6 +92,36 @@ func _habiller() -> void:
 	actions.offset_bottom = -20
 	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(actions)
+	# La mini-carte en haut à droite ; l'or, le niveau et les missions passent dessous.
+	var mini := preload("res://scenes/ui/mini_carte.gd").new()
+	mini.name = "MiniCarte"
+	mini.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	mini.offset_left = -206
+	mini.offset_right = -18
+	mini.offset_top = 16
+	mini.offset_bottom = 204
+	add_child(mini)
+	for l: Label in [texte_or, $Niveau]:
+		l.offset_top += 196
+		l.offset_bottom += 196
+	annexes.hide()
+	liste_missions.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	liste_missions.offset_left = -316
+	liste_missions.offset_right = -18
+	liste_missions.offset_top = 276
+	liste_missions.offset_bottom = 470
+	liste_missions.bbcode_enabled = true
+	liste_missions.scroll_active = false
+	liste_missions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	liste_missions.add_theme_font_size_override("normal_font_size", 15)
+	liste_missions.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	liste_missions.add_theme_constant_override("outline_size", 5)
+	add_child(liste_missions)
+	var viseur_bateau := preload("res://scenes/ui/viseur_bateau.gd").new()
+	viseur_bateau.name = "ViseurBateau"
+	viseur_bateau.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(viseur_bateau)
+	move_child(viseur_bateau, 1)
 	var rappel := Label.new()
 	rappel.name = "Rappel"
 	Manette.ecrire(rappel, "H : commandes")
@@ -127,8 +159,8 @@ func _habiller() -> void:
 	coups.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	coups.offset_left = -240
 	coups.offset_right = -30
-	coups.offset_top = -60
-	coups.offset_bottom = 0
+	coups.offset_top = 110
+	coups.offset_bottom = 170
 	coups.pivot_offset = Vector2(105, 30)
 	coups.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(coups)
@@ -253,14 +285,22 @@ func _on_dialogue_affiche(nom: String, texte: String) -> void:
 ## Liste des missions annexes en cours, en haut à droite.
 func _on_missions_change() -> void:
 	var lignes := PackedStringArray()
+	var couleurs: Array[Color] = []
 	for id in GameState.missions:
 		var mission: Dictionary = GameState.missions[id]
 		if int(mission["etat"]) != GameState.MISSION_EN_COURS:
 			continue
 		if GameState.mission_reussie(id):
 			lignes.append("%s : va voir %s" % [mission["titre"], mission["donneur"]])
+			couleurs.append(Reperes.couleur(id))
 		else:
 			lignes.append("%s : %d / %d" % [mission["titre"], GameState.progression_mission(id), mission["nombre"]])
+			couleurs.append(Reperes.couleur(id))
+	liste_missions.text = ""
+	if not lignes.is_empty():
+		liste_missions.text = "[right][color=#ffe3a0]Missions annexes[/color]"
+		for i in lignes.size():
+			liste_missions.text += "\n%s [color=#%s]●[/color]" % [lignes[i], couleurs[i].to_html(false)]
 	annexes.text = ("Missions annexes\n" + "\n".join(lignes)) if not lignes.is_empty() else ""
 
 
