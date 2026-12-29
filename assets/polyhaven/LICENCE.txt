@@ -22,3 +22,6 @@ island_tree_01, island_tree_02, island_tree_03, tree_small_02, searsia_lucida, s
 grass_medium_01, grass_medium_02, celandine_01, flower_empodium, flower_gazania, weed_plant_02, periwinkle_plant,
 boulder_01, namaqualand_boulder_02, namaqualand_boulder_04, namaqualand_boulder_05, rock_moss_set_01, rock_moss_set_02,
 namaqualand_cliff_02, coastal_cliff_01, tree_stump_01
+
+Dossier objets/ (modèles allégés par outils/nature.py, CC0, https://polyhaven.com) :
+wooden_barrels_01, wine_barrel_01, wooden_crate_01, wooden_crate_02, wicker_basket_01, wooden_bucket_01, wooden_lantern_01

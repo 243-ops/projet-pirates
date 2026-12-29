@@ -3,6 +3,7 @@ extends RefCounted
 ## `variantes(nom)` donne les maillages prêts à poser (matières partagées) ; `semer()` en pose beaucoup d'un coup.
 
 const DOSSIER := "res://assets/polyhaven/nature/"
+const OBJETS := "res://assets/polyhaven/objets/"
 ## Chargé au premier besoin, pas en preload : le moteur se bloque s'il compile cet effet pendant qu'il
 ## active les effets de lumière avancés (première image du jeu).
 const PLANTE := "res://scenes/world/plante.gdshader"
@@ -25,8 +26,9 @@ static func matiere(nom: String) -> Material:
 	nom = ALIAS.get(nom, nom)
 	if _matieres.has(nom):
 		return _matieres[nom]
-	var couleur: Texture2D = load(DOSSIER + nom + "_couleur.webp")
-	var relief: Texture2D = load(DOSSIER + nom + "_normale.webp")
+	var dossier := OBJETS if ResourceLoader.exists(OBJETS + nom + "_couleur.webp") else DOSSIER
+	var couleur: Texture2D = load(dossier + nom + "_couleur.webp")
+	var relief: Texture2D = load(dossier + nom + "_normale.webp")
 	var m: Material
 	if FEUILLES.has(nom) or nom.contains("tree_") and not nom.contains("stump"):
 		m = ShaderMaterial.new()
@@ -43,6 +45,11 @@ static func matiere(nom: String) -> Material:
 		m.roughness = 0.88
 		m.metallic_specular = 0.3
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if nom.ends_with("_glass"):  # verre d'une lanterne : la flamme l'éclaire
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.58, 0.2)
+			m.emission_energy_multiplier = 1.1
+			m.roughness = 0.2
 	_matieres[nom] = m
 	return m
 
@@ -53,7 +60,7 @@ static func variantes(nom: String, filtre := "") -> Array[Mesh]:
 	if _maillages.has(cle):
 		return _maillages[cle]
 	var liste: Array[Mesh] = []
-	var scene: Node = load(DOSSIER + nom + ".glb").instantiate()
+	var scene: Node = load((OBJETS if ResourceLoader.exists(OBJETS + nom + ".glb") else DOSSIER) + nom + ".glb").instantiate()
 	for n: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		if filtre != "" and not String(n.name).contains(filtre):
 			continue

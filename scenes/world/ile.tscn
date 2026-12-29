@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://scripts/herbe.gd" id="herbe_script"]
 [ext_resource type="Material" path="res://assets/materiaux/sable_vert.tres" id="mat_vert"]
 
-[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_Dock.gltf" id="quai"]
 
 [ext_resource type="Script" path="res://scripts/decor.gd" id="dec_script"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Environment_PalmTree_1.gltf" id="dec0"]
@@ -26,7 +25,7 @@
 [ext_resource type="Material" path="res://assets/materiaux/bois.tres" id="mat_bois"]
 [ext_resource type="PackedScene" path="res://scenes/world/palmier.tscn" id="1_palmier"]
 [ext_resource type="Script" path="res://scripts/ile.gd" id="2_ile"]
-[ext_resource type="Script" path="res://scripts/seuil_ponton.gd" id="seuil_ponton"]
+[ext_resource type="Script" path="res://scripts/port_depart.gd" id="port_depart"]
 
 [node name="Ile" type="Node3D"]
 script = ExtResource("2_ile")
@@ -57,10 +56,6 @@ visible = false
 size = Vector3(3, 0.4, 17.1)
 material = ExtResource("mat_bois")
 
-[node name="SeuilDuPonton" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 54)
-script = ExtResource("seuil_ponton")
-
 [node name="Palmier1" parent="." instance=ExtResource("1_palmier")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 1, 12)
 
@@ -81,7 +76,7 @@ longueur = 5.6
 collision = true
 
 [node name="Rochers2" type="Node3D" parent="."]
-transform = Transform3D(-0.99769, 0, 0.06795, 0, 1, 0, -0.06795, 0, -0.99769, -13.86, -0.2, 57.35)
+transform = Transform3D(-0.99769, 0, 0.06795, 0, 1, 0, -0.06795, 0, -0.99769, -19.5, -0.3, 57.2)
 script = ExtResource("mi_script")
 scene = ExtResource("mi_rochers")
 longueur = 8.0
@@ -147,26 +142,8 @@ zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector
 
 
 
-[node name="Quai0" parent="." instance=ExtResource("quai")]
-transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, 0.34, 56.10)
-
-[node name="Quai1" parent="." instance=ExtResource("quai")]
-transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, 0.34, 58.40)
-
-[node name="Quai2" parent="." instance=ExtResource("quai")]
-transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, 0.34, 60.70)
-
-[node name="Quai3" parent="." instance=ExtResource("quai")]
-transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, 0.34, 63.00)
-
-[node name="Quai4" parent="." instance=ExtResource("quai")]
-transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, 0.34, 65.30)
-
-[node name="Quai5" parent="." instance=ExtResource("quai")]
-transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, 0.34, 67.60)
-
-[node name="Quai6" parent="." instance=ExtResource("quai")]
-transform = Transform3D(1.376, 0, 0, 0, 1.376, 0, 0, 0, 1.376, 0.13, 0.34, 69.90)
+[node name="Port" type="Node3D" parent="."]
+script = ExtResource("port_depart")
 
 [node name="Herbe" type="Node3D" parent="."]
 script = ExtResource("herbe_script")

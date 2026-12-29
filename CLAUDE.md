@@ -202,7 +202,9 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   Pantalon trop court : `_completer_jambes()` ajoute la peau des mollets (`Nu_Legs`). Bâton et gourdin : `habillage.gd` `_baton`, `_gourdin`.
 - Sexe : boutons Homme / Femme en haut de la création (`Apparence.SEXES`), coupes propres à chacun (`TETES`, `ajout` = coiffure en code
   dans `_coiffure`). Ajouter une coupe : toujours à la fin de la liste (les sauvegardes gardent le numéro).
-- Ponton du Départ : planches et collision à y = 1, au ras de la plage (z = 54), `scripts/seuil_ponton.gd`.
+- Port du Départ : `scripts/port_depart.gd` (nœud « Port » d'ile.tscn) dessine quai de pierre (x ±13, z 50 à 61, dessus à y = 1,02), ponton
+  (collision « Ponton » d'ile.tscn, z 61 à 71), grue, filets, chantier de Calfat ; `MARCHANDISES` et `LANTERNES` = tables à compléter. Pierre mouillée :
+  `scenes/world/quai.gdshader`. Objets scannés : `assets/polyhaven/objets/`, par `Nature.variantes(nom)`. Garder libre le couloir x ±2 vers le ponton.
 - Barbier « Au Fil du Rasoir » (quartier, à la place de MaisonJaune) : `scenes/pnj/barbier.gd` → `main.gd` `ouvrir_barbier()` → écran de
   création en mode fauteuil (tête, signe, cheveux et `Apparence.TEINTURES`, 40 or). Décor `scenes/world/decor_barbier.gd`.
 

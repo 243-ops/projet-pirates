@@ -473,6 +473,8 @@ func _sol_sous_les_pieds() -> String:
 		var c := get_slide_collision(i)
 		if c.get_normal().y > 0.6 and c.get_collider() is Node:
 			nom = String(c.get_collider().name)
+	if nom.begins_with("Quai"):
+		return "pierre"
 	if not nom.begins_with("Colline") and not nom.begins_with("Plage"):
 		return "bois"
 	# Rue et place pavées de l'île du Départ (origines et tailles dans quartier.tscn et village.tscn).

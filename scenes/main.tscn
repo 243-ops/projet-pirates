@@ -1,11 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/kenney/pirate-kit/barrel.glb" id="acc0"]
-[ext_resource type="PackedScene" path="res://assets/kenney/pirate-kit/crate-bottles.glb" id="acc1"]
 [ext_resource type="PackedScene" path="res://assets/kenney/pirate-kit/crate.glb" id="acc2"]
-[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Prop_Anchor.gltf" id="acc3"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Prop_Barrel.gltf" id="acc4"]
-[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Prop_Bucket_Fishes.gltf" id="acc5"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/village-megakit/Prop_Crate.gltf" id="acc6"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/village-megakit/Prop_Wagon.gltf" id="acc7"]
 
@@ -32,7 +29,6 @@
 [ext_resource type="PackedScene" path="res://scenes/world/palais.tscn" id="21_palais"]
 [ext_resource type="Script" path="res://scenes/pnj/chantier.gd" id="22_chantier"]
 [ext_resource type="Script" path="res://scripts/modele_importe.gd" id="mi_script"]
-[ext_resource type="PackedScene" path="res://assets/fabrique/fut.scn" id="mi_tonneau"]
 [ext_resource type="PackedScene" path="res://assets/polyhaven/modeles/canon.glb" id="mi_canon"]
 [ext_resource type="Shader" path="res://scenes/world/ciel.gdshader" id="23_ciel"]
 [ext_resource type="Script" path="res://scripts/cycle_jour.gd" id="24_cycle"]
@@ -213,84 +209,14 @@ tenue = "hommes/Farmer"
 teinte = Color(0.9, 0.8, 0.65, 1)
 parties_cachees = PackedStringArray("Knight_Helmet", "Knight_Cape")
 
-[node name="Tonneau1" type="Node3D" parent="."]
-transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, -6, 1, 49)
-script = ExtResource("mi_script")
-scene = ExtResource("mi_tonneau")
-longueur = 0.75
-collision = true
-
-[node name="Tonneau2" type="Node3D" parent="."]
-transform = Transform3D(0.36236, 0, 0.93204, 0, 1, 0, -0.93204, 0, 0.36236, -6.9, 1, 49.6)
-script = ExtResource("mi_script")
-scene = ExtResource("mi_tonneau")
-longueur = 0.75
-collision = true
-
-[node name="Tonneau3" type="Node3D" parent="."]
-transform = Transform3D(-0.41615, 0, 0.9093, 0, 1, 0, -0.9093, 0, -0.41615, -6.4, 1, 48.3)
-script = ExtResource("mi_script")
-scene = ExtResource("mi_tonneau")
-longueur = 0.75
-collision = true
-
 [node name="CanonDuPort" type="Node3D" parent="."]
-transform = Transform3D(-0.80114, 0, 0.59847, 0, 1, 0, -0.59847, 0, -0.80114, 11, 1, 57)
+transform = Transform3D(-0.80114, 0, 0.59847, 0, 1, 0, -0.59847, 0, -0.80114, 9.8, 1.02, 59)
 script = ExtResource("mi_script")
 scene = ExtResource("mi_canon")
 longueur = 2.2
 collision = true
 
 [node name="Decor" type="Node3D" parent="."]
-
-[node name="CaissePort1" type="Node3D" parent="Decor"]
-transform = Transform3D(0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, 0.9848, -3.2, 1, 47.4)
-script = ExtResource("mi_script")
-scene = ExtResource("acc2")
-longueur = 1.0
-collision = true
-
-[node name="CaissePort2" type="Node3D" parent="Decor"]
-transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, -2.0, 1, 47.9)
-script = ExtResource("mi_script")
-scene = ExtResource("acc1")
-longueur = 1.0
-collision = true
-
-[node name="CaissePort3" type="Node3D" parent="Decor"]
-transform = Transform3D(0.7660, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.7660, -2.7, 1, 46.4)
-script = ExtResource("mi_script")
-scene = ExtResource("acc2")
-longueur = 0.9
-collision = true
-
-[node name="AncrePort" type="Node3D" parent="Decor"]
-transform = Transform3D(0.8660, 0, 0.5000, 0, 1, 0, -0.5000, 0, 0.8660, 6.2, 1, 48.6)
-script = ExtResource("mi_script")
-scene = ExtResource("acc3")
-longueur = 1.6
-collision = true
-
-[node name="SeauPoissons" type="Node3D" parent="Decor"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -4.3, 1, 54.6)
-script = ExtResource("mi_script")
-scene = ExtResource("acc5")
-longueur = 0.7
-collision = true
-
-[node name="TonneauPort4" type="Node3D" parent="Decor"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 12.8, 1, 49.6)
-script = ExtResource("mi_script")
-scene = ExtResource("acc4")
-longueur = 0.9
-collision = true
-
-[node name="TonneauPort5" type="Node3D" parent="Decor"]
-transform = Transform3D(0.6428, 0, 0.7660, 0, 1, 0, -0.7660, 0, 0.6428, 13.6, 1, 50.4)
-script = ExtResource("mi_script")
-scene = ExtResource("acc4")
-longueur = 0.9
-collision = true
 
 [node name="Charrette" type="Node3D" parent="Decor"]
 transform = Transform3D(0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, 0.8192, -45.5, 1, 7.5)

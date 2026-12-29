@@ -17,6 +17,8 @@ import numpy as np
 from PIL import Image
 
 ENTETES = {"User-Agent": "godot-telechargeur-ressources/1.0"}
+# Objets faits de main d'homme : leurs cartes « mask » ne sont pas des découpes.
+OBJETS = ("barrel", "crate", "basket", "bucket", "lantern")
 GRANDS = ("tree", "boulder", "cliff", "rock", "searsia")
 
 
@@ -57,7 +59,7 @@ def preparer(nom, sources, sortie):
             c *= (0.45 + 0.55 * np.asarray(arm)[..., :1] / 255.0)
         image = Image.fromarray(c.clip(0, 255).astype(np.uint8))
         feuille = "leaves" in base or not any("leaves" in d.name for d in diff.parent.iterdir())
-        if alphas and feuille:
+        if alphas and feuille and not any(g in nom for g in OBJETS):
             choix = next((p for k, p in sorted(alphas.items()) if "alpha" in k), next(iter(alphas.values())))
             image.putalpha(Image.open(choix).convert("L").resize((cote, cote), Image.LANCZOS))
         image.save(sortie / (base + "_couleur.webp"), quality=88, method=6)

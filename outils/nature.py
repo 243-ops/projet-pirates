@@ -24,6 +24,8 @@ RECETTES = {
     "weed_plant_02": ("touffe", 800, 0), "periwinkle_plant": ("touffe", 1200, 0),
     "boulder_01": ("roche", 3500, 0), "namaqualand_boulder_02": ("roche", 3500, 0), "namaqualand_boulder_04": ("roche", 4000, 0),
     "namaqualand_boulder_05": ("roche", 3000, 0), "rock_moss_set_01": ("roche", 2500, 0), "rock_moss_set_02": ("roche", 2000, 0),
+    "wooden_barrels_01": ("roche", 1800, 0), "wine_barrel_01": ("objet", 2400, 0), "wooden_crate_01": ("objet", 1200, 0), "wooden_crate_02": ("objet", 1200, 0),
+    "wicker_basket_01": ("objet", 3000, 0), "wooden_bucket_01": ("objet", 1200, 0), "wooden_lantern_01": ("objet", 2500, 0),
     "namaqualand_cliff_02": ("roche", 14000, 0), "coastal_cliff_01": ("roche", 26000, 0), "tree_stump_01": ("roche", 4000, 0),
 }
 
@@ -185,8 +187,17 @@ def main():
             if not vise:
                 continue
             print("##", nom + suffixe)
-            for o in ouvrir(os.path.join(sources, nom, nom + ".gltf")):
-                if sorte == "roche":
+            objets = ouvrir(os.path.join(sources, nom, nom + ".gltf"))
+            if sorte == "objet":  # couvercle, anse, porte… : un seul objet, chaque pièce à sa place
+                bpy.ops.object.select_all(action="SELECT")
+                bpy.context.view_layer.objects.active = objets[0]
+                bpy.ops.object.make_single_user(object=True, obdata=True)
+                bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+                bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+                bpy.ops.object.join()
+                objets = [objets[0]]
+            for o in objets:
+                if sorte in ("roche", "objet"):
                     souder(o)
                     t = triangles(o)
                     decimer(o, vise)
