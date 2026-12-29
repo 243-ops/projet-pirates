@@ -14,6 +14,9 @@ const STYLES := {
 	"forge": {"lambris": Color(0.62, 0.52, 0.44), "poutre": Color(0.42, 0.32, 0.26), "lumiere": Color(1.0, 0.74, 0.48), "force": 2.6},
 	"herboristerie": {"lambris": Color(0.4, 0.5, 0.33), "poutre": Color(0.75, 0.58, 0.4), "lumiere": Color(1.0, 0.76, 0.46), "force": 2.0, "sol": Color(0.92, 0.78, 0.6)},
 	"barbier": {"lambris": Color(0.24, 0.4, 0.47), "poutre": Color(0.7, 0.5, 0.35), "lumiere": Color(1.0, 0.75, 0.46), "force": 2.2, "sol": Color(0.88, 0.72, 0.55)},
+	"maison": {"lambris": Color(0.56, 0.52, 0.42), "poutre": Color(0.66, 0.46, 0.3), "lumiere": Color(1.0, 0.76, 0.5), "force": 3.2, "sol": Color(0.9, 0.72, 0.54)},
+	"agence": {"lambris": Color(0.34, 0.42, 0.36), "poutre": Color(0.62, 0.42, 0.28), "lumiere": Color(1.0, 0.78, 0.52), "force": 3.2, "sol": Color(0.86, 0.68, 0.5)},
+	"meubles": {"lambris": Color(0.66, 0.42, 0.3), "poutre": Color(0.7, 0.48, 0.32), "lumiere": Color(1.0, 0.76, 0.48), "force": 2.6, "sol": Color(0.92, 0.76, 0.58)},
 	"palais": {"lambris": Color(0.7, 0.66, 0.58), "poutre": Color(0.62, 0.42, 0.28), "lumiere": Color(1.0, 0.76, 0.46), "force": 3.0},
 }
 
@@ -44,11 +47,7 @@ static func amenager(ambiance: String, largeur: float, profondeur: float, hauteu
 
 
 func _amenager(ambiance: String, largeur: float, profondeur: float, hauteur: float, boutique: Node3D) -> Node3D:
-	style = STYLES[ambiance]
-	racine = Node3D.new()
-	racine.name = "Interieur"
-	corps = StaticBody3D.new()
-	racine.add_child(corps)
+	_preparer(ambiance)
 	larg = largeur
 	prof = profondeur
 	X = largeur * 0.4477
@@ -56,6 +55,26 @@ func _amenager(ambiance: String, largeur: float, profondeur: float, hauteur: flo
 	Z = profondeur * (0.5 - 0.314 / kit)
 	H = hauteur - 0.1
 	porte = largeur / 6.0 * 0.74 + 0.12
+	match ambiance:
+		"taverne": _taverne()
+		"forge": _forge()
+		"herboristerie": _herboristerie()
+		"barbier": _barbier()
+		"palais": _palais(boutique)
+		"maison": _maison()
+		"agence": _agence()
+		"meubles": _magasin_meubles()
+	_achever(70.0)
+	return racine
+
+
+## Matières et racine communes aux pièces et aux meubles.
+func _preparer(ambiance: String) -> void:
+	style = STYLES[ambiance]
+	racine = Node3D.new()
+	racine.name = "Interieur"
+	corps = StaticBody3D.new()
+	racine.add_child(corps)
 	_g.seed = hash(ambiance)
 	_boise = _boiserie(style["poutre"] * 1.6)
 	_clair = _boiserie(Color(1.25, 0.95, 0.68))
@@ -65,18 +84,14 @@ func _amenager(ambiance: String, largeur: float, profondeur: float, hauteur: flo
 	_feu = _unie(Color(1.0, 0.62, 0.22), 0.5, 0.0, 6.0)
 	_noir = _unie(Color(0.03, 0.026, 0.024), 0.95, 0.0)
 	_lambris = _bordes(style["lambris"])
-	match ambiance:
-		"taverne": _taverne()
-		"forge": _forge()
-		"herboristerie": _herboristerie()
-		"barbier": _barbier()
-		"palais": _palais(boutique)
+
+
+func _achever(portee: float) -> void:
 	var vue := MeshInstance3D.new()
 	vue.name = "Decor"
 	vue.mesh = _fondre()
-	vue.visibility_range_end = 70.0
+	vue.visibility_range_end = portee
 	racine.add_child(vue)
-	return racine
 
 
 func _lampe(p: Vector3, force: float, portee: float, ombre := false, couleur := Color(0, 0, 0)) -> void:
@@ -1072,3 +1087,71 @@ func _grand_lustre(p: Vector3, dore: Material) -> void:
 			_bougie(q + Vector3(0, 0.035, 0), 0.13)
 			for i in 3:
 				_tour(cristal, [Vector2(0, -0.05), Vector2(0.018, 0), Vector2(0, 0.025)], _ici(p + pts[1].lerp(pts[3], i / 2.0) - Vector3(0, 0.09 + 0.02 * i, 0)), 5)
+
+
+# --- Maison du joueur, agence et magasin de meubles -----------------------------------------------
+
+## Planches de rive en haut des longs murs : elles cachent le bas des tuiles.
+func _corniche() -> void:
+	for c in [-1.0, 1.0]:
+		_boite(_boise, Vector3(0.18, 0.62, Z * 2.0), _ici(Vector3(c * (X - 0.07), H - 0.36, 0)))
+
+
+## Pièce vide mais chaleureuse : les meubles achetés s'y ajoutent (scenes/world/logis.gd).
+func _maison() -> void:
+	_plancher(_bordes(style["sol"], 0.2))
+	_lambrisser(1.02, _boise)
+	_charpente([-Z * 0.4, Z * 0.4], false)
+	_corniche()
+	_cheminee(Vector3(X, 0, 0.0), Vector3.LEFT, 1.5, 0.55)
+	for c in [-1.0, 1.0]:
+		_applique(Vector3(c * (porte + 0.45), 1.95, Z), Vector3.FORWARD, 0.6)
+	_lampe(Vector3(0, H - 0.55, 0), style["force"], 6.5, true)
+
+
+## Table de plans, cartes au mur, clés sur leur tableau.
+func _agence() -> void:
+	_plancher(_bordes(style["sol"], 0.2))
+	_lambrisser(1.02, _boise)
+	_charpente([-Z * 0.4, Z * 0.4], false)
+	_corniche()
+	_tapis(Vector3(0, SOL + 0.005, 0.3), Vector2(2.4, 1.7), Color(0.12, 0.2, 0.15), Color(0.66, 0.5, 0.24), Color(0.34, 0.1, 0.07))
+	_tableau(Vector3(-1.5, 2.05, -Z + 0.02), Vector3.BACK, 1.1, 0.75, true)
+	_tableau(Vector3(0.0, 2.1, -Z + 0.02), Vector3.BACK, 0.8, 0.6)
+	_boite(_boise, Vector3(1.1, 0.8, 0.05), _ici(Vector3(1.5, 2.0, -Z + 0.05)))
+	for i in 8:
+		var p := Vector3(1.1 + 0.27 * (i % 4), 2.22 - 0.36 * (i / 4), -Z + 0.1)
+		_tube(_fer, p, p + Vector3(0, 0, 0.05), 0.008, 0.008, 5)
+		_tour(_laiton, [Vector2(0.035, -0.008), Vector2(0.045, 0), Vector2(0.035, 0.008), Vector2(0.022, 0), Vector2(0.035, -0.008)], Transform3D(Basis(Vector3.RIGHT, PI / 2.0), p + Vector3(0, -0.05, 0.04)), 10)
+		_boite(_laiton, Vector3(0.012, 0.13, 0.012), _ici(p + Vector3(0, -0.15, 0.04)))
+		_boite(_laiton, Vector3(0.04, 0.014, 0.01), _ici(p + Vector3(0.02, -0.2, 0.04)))
+	# Le bureau, avec un plan déroulé, un encrier et une maquette de maison.
+	var b := Vector3(0, 0, -Z + 1.75)
+	_boite(_boise, Vector3(2.1, 0.07, 0.85), _ici(b + Vector3(0, 0.84, 0)))
+	_boite(_lambris, Vector3(1.9, 0.72, 0.05), _ici(b + Vector3(0, 0.44, 0.33)))
+	for c in [-1.0, 1.0]:
+		_boite(_boise, Vector3(0.08, 0.8, 0.7), _ici(b + Vector3(c * 0.96, 0.42, 0)))
+	_solide(Vector3(2.1, 0.9, 0.85), b + Vector3(0, 0.45, 0))
+	var papier := _unie(Color(0.8, 0.7, 0.5), 0.9, 0.0)
+	_boite(papier, Vector3(0.75, 0.006, 0.5), _ici(b + Vector3(-0.35, 0.88, 0.05), Vector3(0, 0.12, 0)))
+	_tube(papier, b + Vector3(-0.74, 0.905, -0.2), b + Vector3(-0.67, 0.905, 0.32), 0.025, 0.025)
+	_boite(_unie(Color(0.85, 0.8, 0.7), 0.9, 0.0), Vector3(0.26, 0.18, 0.2), _ici(b + Vector3(0.6, 0.97, 0.05)))
+	for c in [-1.0, 1.0]:
+		_boite(_unie(Color(0.5, 0.2, 0.13), 0.9, 0.0), Vector3(0.19, 0.02, 0.26), _ici(b + Vector3(0.6 + c * 0.07, 1.12, 0.05), Vector3(0, 0, -c * 0.75)))
+	_bougie(b + Vector3(0.25, 0.875, -0.25))
+	for c in [-1.0, 1.0]:
+		_applique(Vector3(c * (X - 0.02), 1.9, 0.6), Vector3(-c, 0, 0), 0.7)
+	_lustre(Vector3(0, H - 0.75, 0.2), 0.42, 6, _laiton, _laiton)
+	_lampe(Vector3(0, H - 0.8, 0.2), style["force"], 6.5, true)
+
+
+## Le magasin : la moitié du fond est une exposition (posée par quartier.gd avec scripts/meubles.gd).
+func _magasin_meubles() -> void:
+	_plancher(_bordes(style["sol"], 0.2))
+	_lambrisser(1.02, _boise)
+	_charpente([-Z * 0.4, Z * 0.4], false)
+	_corniche()
+	for c in [-1.0, 1.0]:
+		_applique(Vector3(c * (X - 0.02), 1.95, 0.0), Vector3(-c, 0, 0), 0.8)
+	_lustre(Vector3(0, H - 0.8, 0.3), 0.5, 8, _boise, _fer)
+	_lampe(Vector3(0, H - 0.85, 0.3), style["force"], 7.5, true)

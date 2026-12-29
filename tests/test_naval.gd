@@ -31,6 +31,14 @@ func _initialize():
 	var n = m.get_node("NavireBandit")
 	var coque: MeshInstance3D = n.find_child("Habillage", true, false)
 	v("murene dessinee en code, seule dans la scene", coque != null and coque.mesh.get_surface_count() > 8 and n.get_node_or_null("ModeleNavire") == null)
+	# L'artilleuse tire toute seule, et rend les canons si on les lui demande.
+	v("sans artilleur, le joueur vise", b.artilleur() == "")
+	gs.equipage.append("canonniere"); gs.equipage_change.emit()
+	n.global_position = b.global_position + Vector3(45, 0, 0); b.recharge_canon = 0.0; gs.drapeaux.erase("canons_a_la_main")
+	await t(0.4)
+	v("l'artilleuse tire seule", b.artilleur() != "" and b.recharge_canon > 0.0, [b.artilleur(), b.recharge_canon])
+	gs.drapeaux["canons_a_la_main"] = true; b.recharge_canon = 0.0; await t(0.4)
+	v("le joueur reprend les canons", b.artilleur() == "" and b.recharge_canon <= 0.0)
 	# pieuvre
 	var p = m.get_node("Pieuvre")
 	b.vitesse = 0.0; b.global_position = p.global_position + Vector3(10, 0, 0); await t(0.3)

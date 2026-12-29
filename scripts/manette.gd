@@ -40,7 +40,7 @@ const AIDE_COURTE := """Stick gauche : marcher · {L3} : courir · {A} : sauter
 {LB} maintenu + un bouton : règles du pouvoir
 {BAS} : enregistrer la technique · {DROITE} : changer
 {RB} : parler, ouvrir · {HAUT} : personnage
-{BACK} : carte · {START} : pause"""
+{BACK} : carte · {LB} + {L3} : zoom mini-carte · {START} : pause"""
 const AIDE_LONGUE := """Stick gauche : se déplacer (ou naviguer) · Stick droit : caméra
 {L3} : courir · {A} : sauter (ou se hisser hors de l'eau)
 {RB} : parler, monter à bord, débarquer, ouvrir
@@ -55,6 +55,7 @@ const AIDE_LONGUE := """Stick gauche : se déplacer (ou naviguer) · Stick droit
 {BAS} : enregistrer la technique · {DROITE} : suivante
 {A} : suite d'un dialogue · Croix : choisir une réponse
 {HAUT} : personnage · {BACK} : carte · {START} : pause
+{LB} + {L3} : zoom mini-carte · en bateau, {R3} : canons à toi ou à l'artilleur
 Menus : {A} valider · {B} retour · {LB} / {RB} onglets"""
 
 ## Boutons réglés par le joueur avec l'assistant (essai_manette.gd), une ligne par modèle de manette.

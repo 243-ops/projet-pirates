@@ -79,6 +79,16 @@ func _batisse(b: Array) -> void:
 			n.set("largeur", r["l"])
 			n.set("profondeur", r["p"])
 			n.set("ambiance", r["ambiance"])
+		"logis":
+			n = Node3D.new()
+			n.set_script(load("res://scenes/world/logis.gd"))
+			n.set("id_logement", r["id"])
+			n.set("enseigne", r["nom"])
+			n.set("largeur", r["l"])
+			n.set("profondeur", r["p"])
+			n.set("hauteur_murs", 3.8)
+			n.set("couleur_murs", Color(0.9, 0.84, 0.72))
+			n.set("ambiance", "maison")
 		"fontaine":
 			n = Node3D.new()
 			n.set_script(load("res://scenes/world/fontaine.gd"))

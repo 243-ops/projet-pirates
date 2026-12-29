@@ -4,6 +4,8 @@ extends RefCounted
 ## Une tenue se coud (compétence couture + matériaux) ou s'achète (tailleur, forge).
 ## Stats possibles : vie, defense, vitesse, degats_pouvoir, garde, degats_arme.
 
+const Armures := preload("res://scripts/armures.gd")
+
 const MATERIAUX := {
 	"lin": {"nom": "Fibre de lin", "couleur": Color(0.85, 0.8, 0.6), "ou": "Île du Départ"},
 	"coton": {"nom": "Coton sauvage", "couleur": Color(0.97, 0.97, 0.95), "ou": "Île du Départ"},
@@ -70,7 +72,7 @@ static var _tous: Dictionary = {}
 
 
 ## Tous les objets : id -> { nom, emplacement, niveau, stats, recette, couture, prix, vente, couleur }.
-## vente : "tailleur", "forge" ou "" (à coudre seulement).
+## vente : "tailleur", "forge", "bijouterie" ou "" (à coudre seulement).
 static func tous() -> Dictionary:
 	if not _tous.is_empty():
 		return _tous
@@ -97,9 +99,19 @@ static func tous() -> Dictionary:
 					"recette": recette,
 					"couture": COUTURE_REQUISE[n],
 					"prix": int(PRIX[n] * (1.3 if teinte != "" else 1.0) * (1.4 if emplacement == "arme" else 1.0)),
-					"vente": "forge" if emplacement == "arme" else ("tailleur" if n <= 3 and teinte == "" else ""),
+					"vente": "forge" if emplacement == "arme" else "bijouterie" if emplacement == "bijou" else ("tailleur" if n <= 3 and teinte == "" else ""),
 					"couleur": couleur,
 				}
+	# Les armures des forgerons (scripts/armures.gd) : « torse_4_plate ».
+	for serie in Armures.SERIES:
+		var a: Dictionary = Armures.SERIES[serie]
+		var n: int = a["niveau"]
+		for emplacement in Armures.EMPLACEMENTS:
+			_tous["%s_%d_%s" % [emplacement, n, serie]] = {
+				"nom": a["noms"][emplacement], "emplacement": emplacement, "niveau": n, "stats": Armures.stats(emplacement, n),
+				"recette": {}, "couture": 0, "prix": int(a["prix"] * (1.5 if emplacement == "torse" else 1.0)), "vente": "forge",
+				"couleur": a["habit"], "serie": serie,
+			}
 	return _tous
 
 
@@ -139,8 +151,8 @@ static func texte_stats(stats: Dictionary) -> String:
 		match s:
 			"vie": morceaux.append("+%d vie" % v)
 			"defense": morceaux.append("+%d défense" % v)
-			"vitesse": morceaux.append("+%d %% vitesse" % roundi(v * 100))
+			"vitesse": morceaux.append("%+d %% vitesse" % roundi(v * 100))
 			"degats_pouvoir": morceaux.append("+%d %% pouvoir" % roundi(v * 100))
 			"garde": morceaux.append("+%d garde" % v)
-			"degats_arme": morceaux.append("%d dégâts" % v)
+			"degats_arme": morceaux.append("%s%d dégâts" % ["+" if stats.size() > 1 else "", v])
 	return ", ".join(morceaux)

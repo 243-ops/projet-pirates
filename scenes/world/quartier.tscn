@@ -12,6 +12,10 @@
 [ext_resource type="Script" path="res://scenes/pnj/donneur_mission.gd" id="4_mission"]
 [ext_resource type="Script" path="res://scenes/pnj/marchand.gd" id="5_forgeron"]
 [ext_resource type="Script" path="res://scenes/pnj/promeneur.gd" id="6_promeneur"]
+[ext_resource type="Script" path="res://scenes/world/logis.gd" id="logis"]
+[ext_resource type="Script" path="res://scenes/world/decor_magasin.gd" id="decor_magasin"]
+[ext_resource type="Script" path="res://scenes/pnj/agent_immobilier.gd" id="pnj_agent"]
+[ext_resource type="Script" path="res://scenes/pnj/marchand_meubles.gd" id="pnj_meubles"]
 [ext_resource type="PackedScene" path="res://assets/personnages/Mage.glb" id="7_mage"]
 [ext_resource type="PackedScene" path="res://assets/personnages/Barbarian.glb" id="8_barbare"]
 [ext_resource type="PackedScene" path="res://assets/personnages/Rogue.glb" id="9_rogue"]
@@ -275,7 +279,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.2, 0.06, -0.8)
 script = ExtResource("5_forgeron")
 boutique = "forge"
 materiaux_vendus = {"fer": 15}
-accueil = PackedStringArray("La forge de Brutus ! Des lames solides pour les pirates qui se respectent.", "Touche F pour frapper avec ton arme. Plus elle est belle, plus elle fait mal !")
+accueil = PackedStringArray("La forge de Brutus ! Des lames solides pour les pirates qui se respectent.", "Lames, casques, cuirasses : essaie avant d'acheter !")
 nom = "Brutus le forgeron"
 tenue = "hommes/Beach,Adventurer,Adventurer"
 modele_3d = ExtResource("8_barbare")
@@ -381,10 +385,21 @@ modele_3d = ExtResource("7_mage")
 parties_cachees = PackedStringArray("Mage_Hat")
 teinte = Color(0.8, 1, 0.75, 1)
 
-[node name="MaisonRose" parent="." instance=ExtResource("2_maison")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -9)
+[node name="Agence" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, -9)
+script = ExtResource("1_boutique")
+ambiance = "agence"
+enseigne = "Clédor, toits et murs"
+largeur = 7.0
+profondeur = 7.0
 couleur_murs = Color(0.95, 0.75, 0.75, 1)
-couleur_toit = Color(0.6, 0.25, 0.3, 1)
+
+[node name="Sidonie" parent="Agence" instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.06, -2.2)
+script = ExtResource("pnj_agent")
+accueil = PackedStringArray("Un pirate sans toit, c'est un perroquet sans perchoir. Voyons ce que j'ai pour toi.")
+nom = "Sidonie Clédor, agent immobilier"
+tenue = "femmes/Suit"
 
 [node name="Barbier" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -9)
@@ -405,10 +420,42 @@ script = ExtResource("pnj_barbier")
 nom = "Zacharie Rase-Mottes"
 tenue = "hommes/Farmer,Adventurer,Adventurer,Suit"
 
-[node name="MaisonBleue" parent="." instance=ExtResource("2_maison")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -9)
-couleur_murs = Color(0.7, 0.8, 0.95, 1)
-couleur_toit = Color(0.25, 0.35, 0.6, 1)
+[node name="LogisBleu" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0, -9)
+script = ExtResource("logis")
+id_logement = "bleue"
+ambiance = "maison"
+enseigne = "La Maison bleue"
+largeur = 8.0
+profondeur = 7.0
+couleur_murs = Color(0.7, 0.75, 0.9, 1)
+
+[node name="Magasin" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 17, 0, 7)
+script = ExtResource("1_boutique")
+ambiance = "meubles"
+enseigne = "Copeau & Perle"
+largeur = 9.0
+profondeur = 7.0
+
+[node name="Decor" type="Node3D" parent="Magasin"]
+script = ExtResource("decor_magasin")
+
+[node name="Balthazar" parent="Magasin" instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.6, 0.06, -0.9)
+script = ExtResource("pnj_meubles")
+accueil = PackedStringArray("Du chêne, du vrai ! Touche-moi ce bois. Livraison comprise, même en mer.")
+nom = "Balthazar Copeau, marchand de meubles"
+tenue = "hommes/Farmer,Worker,Worker"
+
+[node name="Perle" parent="Magasin" instance=ExtResource("3_pnj")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.9, 0.06, 0.4)
+script = ExtResource("5_forgeron")
+boutique = "bijouterie"
+materiaux_vendus = {"fil_or": 40}
+accueil = PackedStringArray("Bagues, colliers, porte-bonheur… Un pirate sans bijou, ce n'est qu'un marin.")
+nom = "Perle Copeau, bijoutière"
+tenue = "femmes/Formal"
 
 [node name="Lampadaire00" type="CSGCylinder3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 1.5, -3.4)

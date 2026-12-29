@@ -101,6 +101,7 @@ static func appliquer(perso: Node3D, a: Dictionary, e: Dictionary, objets) -> vo
 		perso.changer_tenue("%s/%s" % [a["corps"], "Beach" if a["corps"] == "hommes" else "Casual"])
 	Habillage.appliquer(perso, e, objets, a["corps"])
 	perso.porter("Head", load(dossier + tete["modele"] + ".gltf"))
+	Habillage.Armures.ecreter(perso, objets.infos(e.get("tete", "")).has("serie"))
 	# La tenue de départ prend les couleurs choisies ; les vraies tenues gardent les leurs.
 	if objets.infos(e.get("torse", "")).get("niveau", 0) == 0:
 		_teindre_uni(perso, "Body", TISSUS[a["haut"]])

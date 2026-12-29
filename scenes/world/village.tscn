@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scenes/world/logis.gd" id="logis"]
 [ext_resource type="Script" path="res://scripts/mobilier.gd" id="mobilier"]
 [ext_resource type="Material" path="res://assets/materiaux/paves.tres" id="mat_paves"]
 
@@ -65,10 +66,15 @@ transform = Transform3D(-0.83205, 0, 0.5547, 0, 1, 0, -0.5547, 0, -0.83205, -8, 
 couleur_murs = Color(0.95, 0.78, 0.78, 1)
 couleur_toit = Color(0.45, 0.3, 0.25, 1)
 
-[node name="MaisonVerte" parent="." instance=ExtResource("1_maison")]
+[node name="LogisVert" type="Node3D" parent="."]
 transform = Transform3D(0.955779, 0, -0.294086, 0, 1, 0, 0.294086, 0, 0.955779, 4, 0, -13)
+script = ExtResource("logis")
+id_logement = "verte"
+ambiance = "maison"
+enseigne = "Le Cottage vert"
+largeur = 8.0
+profondeur = 7.0
 couleur_murs = Color(0.8, 0.92, 0.75, 1)
-couleur_toit = Color(0.3, 0.5, 0.3, 1)
 
 [node name="Etal" type="Node3D" parent="."]
 transform = Transform3D(0.759257, 0, 0.650791, 0, 1, 0, -0.650791, 0, 0.759257, 6, 0, 7)

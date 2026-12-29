@@ -49,7 +49,7 @@ const BOIS := Color(0.42, 0.28, 0.16)
 		tours = valeur
 		_reconstruire()
 
-## Décor intérieur (scripts/interieur.gd) : taverne, forge, herboristerie, barbier, palais, ou vide.
+## Décor intérieur (scripts/interieur.gd) : taverne, forge, herboristerie, barbier, palais, maison, agence, meubles, ou vide.
 @export var ambiance := "":
 	set(valeur):
 		ambiance = valeur

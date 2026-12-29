@@ -101,6 +101,16 @@ func ouvrir_barbier(fauteuil: Node3D, prix: int) -> void:
 	await _ecran_titre(creation)
 
 
+## Le comptoir d'un marchand, d'un agent immobilier… (scenes/ui/panneau_boutique.gd).
+func ouvrir_comptoir(vendeur: Node) -> void:
+	if get_node_or_null("Comptoir"):
+		return
+	var comptoir := preload("res://scenes/ui/panneau_boutique.gd").new()
+	comptoir.name = "Comptoir"
+	comptoir.vendeur = vendeur
+	await _ecran_titre(comptoir)
+
+
 ## Le jeu attend derrière l'écran titre ou la création du personnage : pirate immobile, interface et menu pause cachés.
 func _ecran_titre(titre: CanvasLayer) -> void:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D

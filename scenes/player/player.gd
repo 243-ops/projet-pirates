@@ -1008,6 +1008,7 @@ func oublier_technique(index: int) -> void:
 
 func _mourir() -> void:
 	mort = true
+	GameState.reposer(0)
 	modele.jouer_action("Death_A")
 	GameState.afficher_message("Tu es K.O.… Tu te réveilles %s." % _ou_se_reveiller())
 	await get_tree().create_timer(2.5).timeout

@@ -36,6 +36,7 @@ const LIEUX := {
 			["etal", -3.6, 0, 2.7, 20], ["etal", 3.6, 0, 2.7, -20], ["lampe", 0, -3.0, 3.2, 0], ["k:crate-bottles", -5.8, 1.5, 0.9, 10], ["q:Prop_Barrel", 5.8, 1.6, 1.1, 0], ["q:Prop_Bucket_Fishes", 1.4, 1.4, 0.6, 0]],
 		 "pnj": [{"nom": "Isaure la drapière", "tenue": "femmes/Formal", "x": -3.6, "z": -1.3, "rot": 200, "boutique": "tailleur", "accueil": ["Des étoffes de trois mers, et pas un accroc !"]},
 			{"nom": "Gontran l'affûteur", "tenue": "hommes/Worker", "x": 3.6, "z": -1.3, "rot": 160, "boutique": "forge", "accueil": ["Lame émoussée, pirate enterré. Regarde-moi ça."]},
+			{"nom": "Nacre la bijoutière", "tenue": "femmes/Suit", "x": 0.0, "z": -4.2, "rot": 180, "boutique": "bijouterie", "accueil": ["Perles du large, or des trois mers. Approche, ça ne mord pas."]},
 			{"nom": "Une voyageuse", "tenue": "femmes/Adventurer", "x": 0, "z": 4.0, "marche": [[0, 0], [9, 2], [3, 9]], "lignes": ["J'ai vu une stèle au bord du quai, avec des cristaux éteints. Les anciens y gravaient leurs secrets."]}]},
 		{"angle": 180.0, "r": 31.0, "rayon": 6.5, "elements": [
 			["k:boat-row-large", 0, 0, -4.5, 20], ["k:boat-row-small", -4.0, 1.0, -3.2, -30], ["q:Prop_Anchor", 3.6, -1.5, -2.2, 30], ["lampe", 2.6, 3.0, 3.2, 0], ["q:Prop_Bucket_Fishes", 1.5, 2.6, 0.6, 0], ["k:tool-paddle", -1.8, 2.0, 1.7, 70]],

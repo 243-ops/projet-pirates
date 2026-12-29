@@ -46,6 +46,7 @@ const LIEUX := {
 			["halle", 15, 13, 130, {"r": 8.0}],
 			["boutique", -17, -16, 45, {"nom": "La Taverne du Grain Doré", "l": 11.0, "p": 8.0, "ambiance": "taverne", "r": 8.0}],
 			["boutique", 13, -20, -30, {"nom": "Forge d'Orvel", "l": 9.0, "p": 7.0, "ambiance": "forge", "r": 7.0}],
+			["logis", -21, 10, 115, {"id": "orvel", "nom": "La Demeure d'Orvel", "l": 10.0, "p": 8.0, "r": 7.5}],
 		],
 		"elements": [
 			["etal", 14, 9, 2.6, 130], ["etal", 17, 15, 2.6, 130], ["v:Prop_Crate", 19, 11, 1.0, 20], ["q:Prop_Barrel", 12, 17, 1.1, 0],

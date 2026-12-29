@@ -180,7 +180,7 @@ func _hisser(tout_de_suite: bool) -> void:
 	monte.tween_method(func(v: float) -> void: _matiere.set_shader_parameter("eveil", v), 0.0, 1.0, 2.6)
 	Sons.jouer("coffre", global_position)
 	if GameState.drapeaux.get("premier_drapeau", false) or id != "depart":
-		GameState.afficher_message("Le drapeau de %s est hissé : tu peux y revenir d'un coup depuis ta carte (M) !" % Iles.ILES[id]["nom"])
+		GameState.afficher_message("Drapeau hissé : %s ! Tu peux y revenir d'un coup depuis ta carte (M)." % Iles.ILES[id]["nom"])
 	GameState.drapeaux["premier_drapeau"] = true
 
 

@@ -296,4 +296,5 @@ theme_override_font_sizes/font_size = 15
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
 visible = false
-text = "ZQSD : marcher · Maj : courir · Espace : sauter\nF : arme (3 coups) · Ctrl ou V : roulade\nT ou molette : suivre un ennemi\nClic gauche : pouvoir · clic droit : défense\n1 à 9 : règles du pouvoir · X : déferlante\nR : enregistrer la technique · Tab : changer\nE : parler · C : personnage · M : carte · Échap : pause"
+text = "ZQSD : marcher · Maj : courir · Espace : sauter\nF : arme (3 coups) · Ctrl ou V : roulade\nT ou molette : suivre un ennemi\nClic gauche : pouvoir · clic droit : défense\n1 à 9 : règles du pouvoir · X : déferlante\nR : enregistrer la technique · Tab : changer\nE : parler · C : personnage · M : carte · N : zoom mini-carte
+G : canons au joueur ou à l'artilleur · Échap : pause"

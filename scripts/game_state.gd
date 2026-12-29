@@ -332,7 +332,14 @@ func stat(nom: String) -> float:
 	total += float(preload("res://scripts/peuples.gd").infos(apparence.get("peuple", "")).get("stats", {}).get(nom, 0.0))
 	if nom == "garde":
 		total += 10.0 * (niveau_competence("defense") - 1)
+	elif nom == "vie":
+		total += float(drapeaux.get("repos", 0))
 	return total
+
+
+## Une nuit dans son lit (scenes/world/lit.gd) : vie maximale en plus jusqu'au prochain K.O. ; 0 = fini.
+func reposer(points: int) -> void:
+	drapeaux["repos"] = points
 
 
 func nom_pirate() -> String:

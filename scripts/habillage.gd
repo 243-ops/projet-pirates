@@ -22,6 +22,7 @@ const DOSSIER := "res://assets/quaternius/%s-modulaires/"
 const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
 ## Armes du pack pirate par niveau (0 et 1 : bâton et gourdin faits en code).
 const ARMES := ["", "", "Weapon_Dagger", "Weapon_Cutlass", "Weapon_Sword_1", "Weapon_Sword_2"]
+const Armures := preload("res://scripts/armures.gd")
 const Matieres := preload("res://scripts/matieres.gd")
 const OR := Color(1.0, 0.78, 0.25)
 ## Couleurs propres à chaque niveau (sauf objet teint) : chapeaux, gants, capes.
@@ -40,23 +41,29 @@ static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "homme
 			sq.remove_child(enfant)
 			enfant.queue_free()
 	perso.retirer_chapeau()
+	var armures := {}
+	for emplacement in Armures.EMPLACEMENTS:
+		var serie: String = objets.infos(e.get(emplacement, "")).get("serie", "")
+		if serie != "":
+			armures[emplacement] = serie
 	var parties: Dictionary = PARTIES_FEMMES if silhouette == "femmes" else PARTIES_PAR_NIVEAU
 	for emplacement in ["torse", "jambes", "pieds"]:
 		var infos: Dictionary = objets.infos(e.get(emplacement, ""))
 		var n: int = clampi(infos.get("niveau", 0), 0, 5)
 		var partie: String = PARTIE_DU_CORPS[emplacement]
-		perso.porter(partie, load(DOSSIER % silhouette + parties[emplacement][n] + ".gltf"))
+		var habit: String = Armures.DESSOUS[silhouette][emplacement] if armures.has(emplacement) else parties[emplacement][n]
+		perso.porter(partie, load(DOSSIER % silhouette + habit + ".gltf"))
 		var couleur: Color = infos.get("couleur", Color(0.85, 0.75, 0.65))
 		if emplacement == "torse":
 			perso.teindre(couleur)
 		else:
 			teindre_partie(perso, partie, couleur)
 	var torse: Dictionary = objets.infos(e.get("torse", ""))
-	if torse.get("niveau", 0) == 4:
+	if torse.get("niveau", 0) == 4 and not armures.has("torse"):
 		_ceinture(sq, Color(0.6, 0.08, 0.08))
 	for emplacement in ["tete", "mains", "cape", "bijou"]:
 		var infos: Dictionary = objets.infos(e.get(emplacement, ""))
-		if infos.is_empty():
+		if infos.is_empty() or armures.has(emplacement):
 			continue
 		var n: int = clampi(infos.get("niveau", 1), 1, 5)
 		var c: Color = infos.get("couleur", Color.WHITE)
@@ -67,6 +74,7 @@ static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "homme
 			"mains": _gants(sq, n, c)
 			"cape": _cape(sq, n, c)
 			"bijou": _bijou(sq, n)
+	Armures.habiller(perso, armures)
 	var arme: Dictionary = objets.infos(e.get("arme", ""))
 	_arme(perso, -1 if arme.is_empty() else clampi(arme.get("niveau", 0), 0, 5))
 
