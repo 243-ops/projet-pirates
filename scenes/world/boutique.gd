@@ -122,7 +122,8 @@ func _reconstruire() -> void:
 	# Lumière chaude à l'intérieur.
 	var lumiere := OmniLight3D.new()
 	lumiere.light_color = couleur_lumiere
-	lumiere.light_energy = 1.6 if ambiance == "" else 0.35
+	lumiere.light_energy = 1.6
+	lumiere.visible = not modulaire or ambiance == ""  # sinon Interieur pose ses lampes
 	lumiere.omni_range = maxf(largeur, profondeur) * 0.9
 	lumiere.position = Vector3(0, hauteur_murs - 0.6, 0)
 	_ajouter(lumiere)

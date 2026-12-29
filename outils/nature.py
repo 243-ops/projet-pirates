@@ -26,6 +26,18 @@ RECETTES = {
     "namaqualand_boulder_05": ("roche", 3000, 0), "rock_moss_set_01": ("roche", 2500, 0), "rock_moss_set_02": ("roche", 2000, 0),
     "wooden_barrels_01": ("roche", 1800, 0), "wine_barrel_01": ("objet", 2400, 0), "wooden_crate_01": ("objet", 1200, 0), "wooden_crate_02": ("objet", 1200, 0),
     "wicker_basket_01": ("objet", 3000, 0), "wooden_bucket_01": ("objet", 1200, 0), "wooden_lantern_01": ("objet", 2500, 0),
+    # Intérieurs (« roche » = une variante par pièce, « objet » = tout d'un bloc).
+    "wooden_table_02": ("objet", 400, 0), "round_wooden_table_01": ("objet", 1800, 0), "wooden_stool_01": ("objet", 1300, 0), "painted_wooden_bench": ("objet", 800, 0), "wooden_candlestick": ("objet", 700, 0),
+    "brass_candleholders": ("roche", 2200, 0), "brass_goblets": ("roche", 700, 0), "jug_01": ("objet", 1000, 0), "wine_bottles_01": ("roche", 600, 0),
+    "metal_jug": ("objet", 1000, 0), "wooden_bowl_01": ("objet", 800, 0), "brass_pot_01": ("objet", 1000, 0), "brass_pan_01": ("objet", 900, 0),
+    "treasure_chest": ("objet", 7000, 0), "wooden_bookshelf_worn": ("objet", 3500, 0), "book_encyclopedia_set_01": ("roche", 220, 0),
+    "cross_pein_hammer": ("objet", 600, 0), "bench_vice_01": ("objet", 1600, 0), "kite_shield": ("objet", 1800, 0), "antique_estoc": ("objet", 1400, 0),
+    "wooden_handle_saber": ("objet", 1000, 0), "wooden_broom": ("objet", 1600, 0), "ornate_mirror_01": ("objet", 3500, 0), "GothicCabinet_01": ("objet", 6000, 0),
+    "GothicCommode_01": ("objet", 3000, 0), "GothicBed_01": ("objet", 7000, 0), "ArmChair_01": ("objet", 3500, 0), "lantern_chandelier_01": ("objet", 3500, 0),
+    "marble_bust_01": ("objet", 3500, 0), "lion_head": ("objet", 3500, 0), "bull_head": ("objet", 2500, 0), "wicker_basket_02": ("objet", 3000, 0),
+    "ceramic_pot": ("objet", 1000, 0), "WoodenTable_03": ("objet", 1500, 0), "mantel_clock_01": ("objet", 3000, 0), "seadogs_compass": ("objet", 2000, 0),
+    "wooden_cutting_board": ("objet", 500, 0), "CheeseBox_01": ("objet", 600, 0), "brass_vase_01": ("objet", 2500, 0), "wooden_spoon": ("objet", 400, 0),
+    "sledgehammer_01": ("objet", 800, 0), "Lantern_01": ("objet", 3000, 0), "dartboard": ("objet", 1200, 0),
     "namaqualand_cliff_02": ("roche", 14000, 0), "coastal_cliff_01": ("roche", 26000, 0), "tree_stump_01": ("roche", 4000, 0),
 }
 
@@ -166,7 +178,7 @@ def nommer(o):
         noms.append(images[0].split("_diff")[0] if images else m.name)
     place = {n: noms.index(n) for n in noms}
     for p in o.data.polygons:
-        p.material_index = place[noms[p.material_index]]
+        p.material_index = place[noms[min(p.material_index, len(noms) - 1)]]
     for i, n in enumerate(noms):
         m = bpy.data.materials.get("T_" + n) or bpy.data.materials.new("T_" + n)
         o.data.materials[i] = m
@@ -175,7 +187,7 @@ def nommer(o):
 def ouvrir(chemin):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=chemin)
-    return sorted((o for o in bpy.data.objects if o.type == "MESH"), key=lambda o: o.name)
+    return sorted((o for o in bpy.data.objects if o.type == "MESH" and o.data.materials), key=lambda o: o.name)
 
 
 def main():

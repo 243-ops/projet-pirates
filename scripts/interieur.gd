@@ -5,19 +5,22 @@ extends "res://scripts/atelier.gd"
 
 const Ouvrages := preload("res://scripts/ouvrages.gd")
 const Effets := preload("res://scripts/effets.gd")
+const Usees := preload("res://scripts/vieilles_matieres.gd")
+const Clarte := preload("res://scripts/clarte.gd")
+const Nature := preload("res://scripts/nature.gd")
 const PAVES := preload("res://assets/materiaux/paves.tres")
 const SOL := 0.06
 
 ## Teintes du lambris, des poutres et du sol, couleur et force de la lampe principale.
 const STYLES := {
-	"taverne": {"lambris": Color(0.72, 0.5, 0.34), "poutre": Color(0.6, 0.4, 0.27), "lumiere": Color(1.0, 0.66, 0.34), "force": 2.6, "sol": Color(0.88, 0.7, 0.52)},
-	"forge": {"lambris": Color(0.62, 0.52, 0.44), "poutre": Color(0.42, 0.32, 0.26), "lumiere": Color(1.0, 0.74, 0.48), "force": 2.6},
-	"herboristerie": {"lambris": Color(0.4, 0.5, 0.33), "poutre": Color(0.75, 0.58, 0.4), "lumiere": Color(1.0, 0.76, 0.46), "force": 2.0, "sol": Color(0.92, 0.78, 0.6)},
-	"barbier": {"lambris": Color(0.24, 0.4, 0.47), "poutre": Color(0.7, 0.5, 0.35), "lumiere": Color(1.0, 0.75, 0.46), "force": 2.2, "sol": Color(0.88, 0.72, 0.55)},
-	"maison": {"lambris": Color(0.56, 0.52, 0.42), "poutre": Color(0.66, 0.46, 0.3), "lumiere": Color(1.0, 0.76, 0.5), "force": 3.2, "sol": Color(0.9, 0.72, 0.54)},
-	"agence": {"lambris": Color(0.34, 0.42, 0.36), "poutre": Color(0.62, 0.42, 0.28), "lumiere": Color(1.0, 0.78, 0.52), "force": 3.2, "sol": Color(0.86, 0.68, 0.5)},
-	"meubles": {"lambris": Color(0.66, 0.42, 0.3), "poutre": Color(0.7, 0.48, 0.32), "lumiere": Color(1.0, 0.76, 0.48), "force": 2.6, "sol": Color(0.92, 0.76, 0.58)},
-	"palais": {"lambris": Color(0.7, 0.66, 0.58), "poutre": Color(0.62, 0.42, 0.28), "lumiere": Color(1.0, 0.76, 0.46), "force": 3.0},
+	"taverne": {"lambris": Color(0.72, 0.5, 0.34), "poutre": Color(0.6, 0.4, 0.27), "lumiere": Color(1.0, 0.66, 0.34), "force": 1.0, "sol": Color(0.88, 0.7, 0.52)},
+	"forge": {"lambris": Color(0.62, 0.52, 0.44), "poutre": Color(0.42, 0.32, 0.26), "lumiere": Color(1.0, 0.74, 0.48), "force": 1.0},
+	"herboristerie": {"lambris": Color(0.4, 0.5, 0.33), "poutre": Color(0.75, 0.58, 0.4), "lumiere": Color(1.0, 0.76, 0.46), "force": 1.3, "sol": Color(0.92, 0.78, 0.6)},
+	"barbier": {"lambris": Color(0.24, 0.4, 0.47), "poutre": Color(0.7, 0.5, 0.35), "lumiere": Color(1.0, 0.75, 0.46), "force": 1.2, "sol": Color(0.88, 0.72, 0.55)},
+	"maison": {"lambris": Color(0.56, 0.52, 0.42), "poutre": Color(0.66, 0.46, 0.3), "lumiere": Color(1.0, 0.76, 0.5), "force": 1.1, "sol": Color(0.9, 0.72, 0.54)},
+	"agence": {"lambris": Color(0.34, 0.42, 0.36), "poutre": Color(0.62, 0.42, 0.28), "lumiere": Color(1.0, 0.78, 0.52), "force": 1.1, "sol": Color(0.86, 0.68, 0.5)},
+	"meubles": {"lambris": Color(0.66, 0.42, 0.3), "poutre": Color(0.7, 0.48, 0.32), "lumiere": Color(1.0, 0.76, 0.48), "force": 1.0, "sol": Color(0.92, 0.76, 0.58)},
+	"palais": {"lambris": Color(0.7, 0.66, 0.58), "poutre": Color(0.62, 0.42, 0.28), "lumiere": Color(1.0, 0.76, 0.46), "force": 1.5},
 }
 
 var style: Dictionary
@@ -31,8 +34,11 @@ var porte: float
 var larg: float
 var prof: float
 var _g := RandomNumberGenerator.new()
-var _boise: StandardMaterial3D
-var _clair: StandardMaterial3D
+## Objets scannés à poser : maillage → places.
+var _objets := {}
+var _clarte: Node3D
+var _boise: Material
+var _clair: Material
 var _lambris: ShaderMaterial
 var _laiton: StandardMaterial3D
 var _fer: StandardMaterial3D
@@ -64,6 +70,11 @@ func _amenager(ambiance: String, largeur: float, profondeur: float, hauteur: flo
 		"maison": _maison()
 		"agence": _agence()
 		"meubles": _magasin_meubles()
+	_eclairer_piece(boutique, kit)
+	if ambiance == "forge":
+		_carreau(Vector3(0, 1.75, -prof / 2.0), Vector3.BACK, 1.6, false)
+	if ambiance in ["taverne", "forge"]:
+		_lucarne(-2.0 if ambiance == "taverne" else 1.5, 0.35, 1.5, 1.3)
 	_achever(70.0)
 	return racine
 
@@ -76,22 +87,149 @@ func _preparer(ambiance: String) -> void:
 	corps = StaticBody3D.new()
 	racine.add_child(corps)
 	_g.seed = hash(ambiance)
-	_boise = _boiserie(style["poutre"] * 1.6)
-	_clair = _boiserie(Color(1.25, 0.95, 0.68))
-	_laiton = _unie(Color(0.72, 0.48, 0.19), 0.32, 0.8)
-	_fer = _unie(Color(0.13, 0.13, 0.14), 0.45, 0.7)
+	_boise = Usees.usee("poutre", Color(0.72, 0.47, 0.29), 0.3)
+	_clair = Usees.usee("poutre", Color(1.0, 0.67, 0.42), 0.4)
+	_laiton = Usees.laiton()
+	_fer = Usees.fer()
 	_cire = _unie(Color(0.9, 0.8, 0.6), 0.6, 0.0, 0.25)
 	_feu = _unie(Color(1.0, 0.62, 0.22), 0.5, 0.0, 6.0)
 	_noir = _unie(Color(0.03, 0.026, 0.024), 0.95, 0.0)
 	_lambris = _bordes(style["lambris"])
 
 
+## Formes simples : le fil du bois suit la plus grande longueur (UV en mètres).
+func _boite(m: Material, taille: Vector3, tr: Transform3D) -> void:
+	var d := taille / 2.0
+	var decale := Vector2(tr.origin.x * 1.7 + tr.origin.z * 0.6 + 30.0, tr.origin.y * 1.3 + tr.origin.z * 2.1 + 30.0)
+	for axe in 3:
+		var i := (axe + 1) % 3
+		var j := (axe + 2) % 3
+		var u := Vector3.ZERO
+		u[i] = d[i]
+		var v := Vector3.ZERO
+		v[j] = d[j]
+		var uv := [Vector2(-d[i], -d[j]), Vector2(d[i], -d[j]), Vector2(d[i], d[j]), Vector2(-d[i], d[j])]
+		uv = uv.map(func(q: Vector2) -> Vector2: return (q if d[j] >= d[i] else Vector2(q.y, q.x)) + decale)
+		for s in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[axe] = s
+			var c := n * d
+			_quad(m, [tr * (c - u - v), tr * (c + u - v), tr * (c + u + v), tr * (c - u + v)], tr.basis * n, uv)
+
+
+## Objet scanné (Nature, dossier objets), pied à `p`, tourné de `angle` degrés ; `incline` : rotation en plus.
+func _objet(nom: String, p: Vector3, angle := 0.0, echelle := 1.0, k := 0, incline := Vector3.ZERO) -> void:
+	var liste := Nature.variantes(nom)
+	var maille: Mesh = liste[k % liste.size()]
+	if not _objets.has(maille):
+		_objets[maille] = []
+	_objets[maille].append(Transform3D(Basis.from_euler(Vector3(0, deg_to_rad(angle), 0)) * Basis.from_euler(incline * PI / 180.0) * Basis().scaled(Vector3.ONE * echelle), p))
+
+
 func _achever(portee: float) -> void:
+	for maille: Mesh in _objets:
+		var places: Array = _objets[maille]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = maille
+		mm.instance_count = places.size()
+		for i in places.size():
+			mm.set_instance_transform(i, places[i])
+		var m := MultiMeshInstance3D.new()
+		m.multimesh = mm
+		m.visibility_range_end = minf(portee, 32.0 if maille.get_aabb().size.length() > 0.7 else 18.0)
+		racine.add_child(m)
 	var vue := MeshInstance3D.new()
 	vue.name = "Decor"
 	vue.mesh = _fondre()
 	vue.visibility_range_end = portee
+	if X > 0.0:
+		vue.set_instance_shader_parameter("piece", Vector3(X, H, Z))
 	racine.add_child(vue)
+
+
+# --- Lumière du jour ---------------------------------------------------------------------------------
+
+## Clarté propre à la pièce (sinon le ciel l'éclaire à travers les murs) et fenêtres lumineuses.
+func _eclairer_piece(boutique: Node3D, kit: float) -> void:
+	for n in boutique.find_children("*", "MeshInstance3D", true, false):
+		if n.owner == null:
+			n.set_instance_shader_parameter("piece", Vector3(X, H, Z))
+	_clarte = Clarte.new()
+	racine.add_child(_clarte)
+	var sonde := ReflectionProbe.new()
+	sonde.interior = true
+	sonde.visible = false  # Clarte la montre quand on approche
+	sonde.box_projection = true
+	sonde.size = Vector3(X * 2.0 + 1.0, H + 0.9, Z * 2.0 + 0.5)  # déborde dans les murs : sinon le ciel s'y reflète
+	sonde.blend_distance = 0.12
+	sonde.position.y = H / 2.0 - 0.15
+	sonde.origin_offset = Vector3(0, 0.1, 0.6)
+	sonde.max_distance = 14.0
+	sonde.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	sonde.ambient_color = Color(0.72, 0.63, 0.56)
+	_clarte.sonde = sonde
+	_clarte.clarte = style.get("clarte", 0.55)
+	_clarte.add_child(sonde)
+	# Fenêtres du batisseur : étroites sur les côtés, larges de part et d'autre de la porte.
+	var pas := prof / kit
+	for j in int(kit / 2.0):
+		if j % 2 == 0:
+			var z := (-kit / 2.0 + 1.0 + 2.0 * j) * pas
+			for c in [-1.0, 1.0]:
+				_carreau(Vector3(c * larg / 2.0, 1.75, z), Vector3(-c, 0, 0), 1.0, c < 0.0)
+	for c in [-1.0, 1.0]:
+		_carreau(Vector3(c * larg / 3.0, 1.75, prof / 2.0), Vector3(0, 0, -1), 1.6, false)
+
+
+## Le ciel derrière les vitres ; `rai` : la lumière tombe dans la pièce de ce côté.
+func _carreau(p: Vector3, n: Vector3, large: float, rai: bool) -> void:
+	var t := Vector3.UP.cross(n) * large / 2.0
+	var q := p + n * 0.02
+	_quad(Clarte.ciel(), [q - t - Vector3.UP * 0.95, q + t - Vector3.UP * 0.95, q + t + Vector3.UP * 0.95, q - t + Vector3.UP * 0.95], n)
+	if rai:
+		_rai(p + n * 0.35 + Vector3.UP * 0.15, n * 2.3 + Vector3.DOWN * 1.75, Vector3.UP.cross(n) * 0.3, Vector3.UP * 0.55)
+
+
+## Rai de lumière partant de `p` : nappes croisées et projecteur.
+func _rai(p: Vector3, d: Vector3, u: Vector3, v: Vector3, force := 5.0) -> void:
+	var m := Clarte.rai()
+	var ici := Vector2(p.x + p.z * 2.3, p.y)
+	for i in 4:
+		for paire in [[u, v], [v, u]]:
+			var o: Vector3 = paire[1] * (i / 1.5 - 1.0)
+			var a: Vector3 = paire[0]
+			_quad(m, [p + o - a, p + o + a, p + o * 1.5 + a * 1.6 + d, p + o * 1.5 - a * 1.6 + d], a.cross(d), [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)],
+				[ici, ici + Vector2(1.3, 0), ici + Vector2(1.3, 3), ici + Vector2(0, 3)])
+	var l := SpotLight3D.new()
+	l.position = p - d.normalized() * 0.2
+	l.basis = Basis.looking_at(d, Vector3.UP if absf(d.normalized().y) < 0.95 else Vector3.RIGHT)
+	l.spot_range = 6.0
+	l.spot_angle = 34.0
+	l.spot_attenuation = 0.8
+	l.light_specular = 1.2
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 22.0
+	l.distance_fade_length = 8.0
+	l.set_meta("force", force)
+	_clarte.projecteurs.append(l)
+	_clarte.add_child(l)
+
+
+## Grille d'aération au plafond, d'où tombe la lumière du toit.
+func _lucarne(x: float, z: float, large: float, long: float) -> void:
+	var y := H - 0.04
+	_quad(Clarte.ciel(), [Vector3(x - large / 2, y, z - long / 2), Vector3(x + large / 2, y, z - long / 2), Vector3(x + large / 2, y, z + long / 2), Vector3(x - large / 2, y, z + long / 2)], Vector3.DOWN)
+	for c in [-1.0, 1.0]:
+		_poutre(_boise, Vector3(x + c * large / 2, y - 0.06, z - long / 2), Vector3(x + c * large / 2, y - 0.06, z + long / 2), 0.12, 0.16)
+		_poutre(_boise, Vector3(x - large / 2, y - 0.06, z + c * long / 2), Vector3(x + large / 2, y - 0.06, z + c * long / 2), 0.12, 0.16)
+	for i in 5:
+		var q := x + large * ((i + 1) / 6.0 - 0.5)
+		_poutre(_fer, Vector3(q, y - 0.05, z - long / 2), Vector3(q, y - 0.05, z + long / 2), 0.025, 0.025)
+	for i in 3:
+		var q := z + long * ((i + 1) / 4.0 - 0.5)
+		_poutre(_fer, Vector3(x - large / 2, y - 0.075, q), Vector3(x + large / 2, y - 0.075, q), 0.025, 0.025)
+	_rai(Vector3(x, y - 0.12, z), Vector3(0.35, -H + 0.2, 0.25), Vector3(large * 0.45, 0, 0), Vector3(0, 0, long * 0.45), 7.0)
 
 
 func _lampe(p: Vector3, force: float, portee: float, ombre := false, couleur := Color(0, 0, 0)) -> void:
@@ -120,16 +258,13 @@ func _solide(taille: Vector3, p: Vector3) -> void:
 
 
 ## Planches d'après les coordonnées de la surface (x le long de la planche, y en travers).
-func _bordes(teinte: Color, planche := 0.16) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://scenes/bateaux/bordage.gdshader")
-	m.set_shader_parameter("bois", BOIS.albedo_texture)
-	m.set_shader_parameter("relief", BOIS.normal_texture)
-	m.set_shader_parameter("bruit", _nuages())
-	m.set_shader_parameter("pont", true)
-	m.set_shader_parameter("planche", planche)
-	m.set_shader_parameter("teinte_bois", teinte)
-	return m
+func _bordes(teinte: Color, _planche := 0.16) -> ShaderMaterial:
+	var vive := teinte / maxf(teinte.r, maxf(teinte.g, teinte.b))
+	return Usees.usee("lambris", Color(1.05, 0.78, 0.55).lerp(vive, 0.4), 0.35, true)
+
+
+func _vieux_plancher() -> ShaderMaterial:
+	return Usees.usee("plancher", Color(0.92, 0.66, 0.42), 0.8, true)
 
 
 # --- Gros œuvre -----------------------------------------------------------------------------
@@ -322,7 +457,7 @@ func _tapis(centre: Vector3, taille: Vector2, fond: Color, motif: Color, second:
 	_quad(m, [Vector3(centre.x - d.x, y, centre.z - d.y), Vector3(centre.x + d.x, y, centre.z - d.y), Vector3(centre.x + d.x, y, centre.z + d.y), Vector3(centre.x - d.x, y, centre.z + d.y)], Vector3.UP,
 		[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], [Vector2.ZERO, Vector2(taille.x, 0), taille, Vector2(0, taille.y)])
 	# Franges aux deux bouts.
-	var frange := _unie(Color(0.78, 0.68, 0.48), 0.95, 0.0)
+	var frange := _unie(Color(0.4, 0.31, 0.19), 0.95, 0.0)
 	for c in [-1.0, 1.0]:
 		var n := int(taille.x / 0.07)
 		for i in n:
@@ -378,20 +513,20 @@ func _rideaux(p: Vector3, n: Vector3, w: float, h: float, couleur: Color, galon:
 # --- Petits objets --------------------------------------------------------------------------------
 
 func _verre(k: int) -> StandardMaterial3D:
-	return _unie([Color(0.06, 0.2, 0.09), Color(0.3, 0.13, 0.03), Color(0.05, 0.13, 0.26), Color(0.28, 0.05, 0.08), Color(0.34, 0.3, 0.2)][k % 5], 0.1, 0.0)
+	return _unie([Color(0.02, 0.045, 0.02), Color(0.07, 0.03, 0.01), Color(0.025, 0.04, 0.05), Color(0.05, 0.012, 0.012), Color(0.12, 0.1, 0.06)][k % 5], 0.18, 0.0)
 
 
 func _bouteille(p: Vector3, h: float, r: float, k: int) -> void:
 	_tour(_verre(k), [Vector2(r, 0), Vector2(r, h * 0.55), Vector2(r * 0.8, h * 0.68), Vector2(r * 0.32, h * 0.78), Vector2(r * 0.3, h)], _ici(p), 9)
 	_tour(_clair, [Vector2(r * 0.26, h), Vector2(r * 0.28, h * 1.07), Vector2(0, h * 1.07)], _ici(p), 6)
 	if k % 2 == 0:
-		_tour(_unie(Color(0.78, 0.68, 0.48), 0.95, 0.0), [Vector2(r * 1.02, h * 0.16), Vector2(r * 1.02, h * 0.42)], _ici(p), 9)
+		_tour(_unie(Color(0.4, 0.31, 0.19), 0.95, 0.0), [Vector2(r * 1.02, h * 0.16), Vector2(r * 1.02, h * 0.42)], _ici(p), 9)
 
 
 func _bocal(p: Vector3, h: float, r: float, c: Color) -> void:
 	_tour(_unie(c, 0.25, 0.0), [Vector2(r, 0), Vector2(r * 1.05, h * 0.1), Vector2(r * 1.05, h * 0.75), Vector2(r * 0.8, h * 0.88)], _ici(p), 10)
 	_tour(_clair, [Vector2(r * 0.86, h * 0.86), Vector2(r * 0.86, h), Vector2(0, h)], _ici(p), 10)
-	_tour(_unie(Color(0.78, 0.68, 0.48), 0.95, 0.0), [Vector2(r * 1.07, h * 0.28), Vector2(r * 1.07, h * 0.6)], _ici(p), 10)
+	_tour(_unie(Color(0.4, 0.31, 0.19), 0.95, 0.0), [Vector2(r * 1.07, h * 0.28), Vector2(r * 1.07, h * 0.6)], _ici(p), 10)
 
 
 func _chope(p: Vector3, a := 0.0) -> void:
@@ -416,43 +551,66 @@ func _livres(p: Vector3, t: Vector3, n: int) -> void:
 		x += e + 0.004
 
 
+## Vieux livres scannés debout le long d'une planche (`angle` : dos tournés vers cette direction). Renvoie la longueur.
+func _rayonnage(p: Vector3, angle: float, long: float) -> float:
+	var livres := Nature.variantes("book_encyclopedia_set_01")
+	var t := Basis(Vector3.UP, deg_to_rad(angle)) * Vector3.RIGHT
+	var x := 0.0
+	while x < long:
+		var k := _g.randi() % livres.size()
+		var e: float = livres[k].get_aabb().size.x + 0.003
+		_objet("book_encyclopedia_set_01", p + t * (x + e / 2.0) + Basis(Vector3.UP, deg_to_rad(angle)) * Vector3(0, 0, 0.09), angle, _g.randf_range(0.88, 1.05), k)
+		x += e
+	return x
+
+
+## Chandelier de bois scanné, bougie allumée.
+func _chandelle(p: Vector3) -> void:
+	_objet("wooden_candlestick", p, _g.randf() * 360.0)
+	_flamme(p + Vector3(0, 0.215, 0), 1.2)
+
+
 ## Garnit une planche d'étagère entre x0 et x1.
 func _garnir(x0: float, x1: float, y: float, z: float, sorte: String) -> void:
 	var x := x0
 	while x < x1 - 0.1:
 		match sorte:
 			"bouteilles":
-				var r := _g.randf_range(0.04, 0.065)
-				_bouteille(Vector3(x + r, y, z + _g.randf_range(-0.05, 0.06)), _g.randf_range(0.24, 0.38), r, _g.randi())
+				var r := _g.randf_range(0.04, 0.06)
+				if _g.randf() < 0.65:
+					_objet("wine_bottles_01", Vector3(x + r, y, z + _g.randf_range(-0.05, 0.06)), _g.randf() * 360.0, _g.randf_range(0.85, 1.1), _g.randi() % 4)
+				else:
+					_bouteille(Vector3(x + r, y, z + _g.randf_range(-0.05, 0.06)), _g.randf_range(0.24, 0.38), r, _g.randi())
 				x += r * 2.0 + _g.randf_range(0.02, 0.09)
 			"chopes":
 				_chope(Vector3(x + 0.06, y, z), _g.randf_range(0.6, 2.4))
 				x += 0.17
 			"bocaux":
 				var r := _g.randf_range(0.06, 0.1)
-				_bocal(Vector3(x + r, y, z), _g.randf_range(0.2, 0.34), r, [Color(0.33, 0.4, 0.14), Color(0.55, 0.2, 0.08), Color(0.6, 0.46, 0.14), Color(0.3, 0.16, 0.32), Color(0.16, 0.3, 0.26), Color(0.62, 0.55, 0.4)][_g.randi() % 6])
+				_bocal(Vector3(x + r, y, z), _g.randf_range(0.2, 0.34), r, [Color(0.13, 0.15, 0.06), Color(0.22, 0.08, 0.035), Color(0.27, 0.19, 0.07), Color(0.12, 0.07, 0.11), Color(0.07, 0.12, 0.1), Color(0.33, 0.28, 0.2)][_g.randi() % 6])
 				x += r * 2.0 + _g.randf_range(0.03, 0.08)
 			"livres":
-				_livres(Vector3(x, y, z), Vector3.RIGHT, 5)
-				x += 0.32
+				x += _rayonnage(Vector3(x, y, z), 0.0, _g.randf_range(0.2, 0.42)) + 0.05
 
 
 ## Botte de plantes séchées ou tresse d'ail pendue par un cordon.
 func _botte(p: Vector3, l: float, k: int) -> void:
-	var tige := _unie(Color(0.4, 0.38, 0.2), 0.95, 0.0)
-	var fleur := _unie([Color(0.42, 0.3, 0.5), Color(0.62, 0.46, 0.16), Color(0.28, 0.38, 0.16), Color(0.6, 0.26, 0.2), Color(0.66, 0.6, 0.45)][k % 5], 0.95, 0.0)
+	var tige := _unie(Color(0.2, 0.2, 0.1), 0.95, 0.0)
+	var fleur := _unie([Color(0.24, 0.17, 0.27), Color(0.38, 0.27, 0.1), Color(0.15, 0.19, 0.08), Color(0.32, 0.13, 0.1), Color(0.4, 0.35, 0.25)][k % 5], 0.95, 0.0)
 	_tube(_corde, Vector3(p.x, p.y + 0.28, p.z), p, 0.008, 0.008, 4)
 	_tour(_corde, [Vector2(0.022, -0.06), Vector2(0.026, -0.02)], _ici(p), 6)
-	for i in 11:
-		var a := TAU * i / 11.0 + k
-		var e := _g.randf_range(0.04, 0.12)
-		var bout := p + Vector3(cos(a) * e, -l * _g.randf_range(0.8, 1.1), sin(a) * e)
-		_tube(tige, p, bout, 0.006, 0.004, 3)
-		_tour(fleur, [Vector2(0, -0.06), Vector2(0.03, -0.02), Vector2(0.022, 0.05), Vector2(0, 0.1)], _ici(bout, Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3)), 5)
+	for i in 26:
+		var a := i * 2.4 + k
+		var e := 0.018 * sqrt(i) + 0.01
+		var bout := p + Vector3(cos(a) * e, -l * _g.randf_range(0.75, 1.1), sin(a) * e)
+		_tube(tige, p + Vector3(cos(a), 0, sin(a)) * 0.012, bout, 0.004, 0.002, 3)
+		for f in 4:
+			var q := p.lerp(bout, 1.0 - 0.13 * f) + Vector3(_g.randf_range(-0.012, 0.012), 0, _g.randf_range(-0.012, 0.012))
+			_tour(fleur if f < 3 else tige, [Vector2(0, -0.02), Vector2(0.009, 0), Vector2(0, 0.022)], _ici(q, Vector3(a, 0, i)), 4)
 
 
 func _jambon(p: Vector3) -> void:
-	var viande := _unie(Color(0.42, 0.14, 0.09), 0.5, 0.0)
+	var viande := _unie(Color(0.2, 0.075, 0.045), 0.6, 0.0)
 	_tube(_corde, p + Vector3(0, 0.25, 0), p, 0.008, 0.008, 4)
 	_tour(_unie(Color(0.85, 0.78, 0.64), 0.6, 0.0), [Vector2(0.02, -0.14), Vector2(0.02, -0.02), Vector2(0.032, 0.01), Vector2(0, 0.02)], _ici(p), 7)
 	_tour(viande, [Vector2(0, -0.6), Vector2(0.08, -0.57), Vector2(0.13, -0.45), Vector2(0.11, -0.3), Vector2(0.045, -0.14), Vector2(0.03, -0.1)], _ici(p), 12)
@@ -506,10 +664,16 @@ func _tablette(p: Vector3, l: float, d := 0.28) -> void:
 		_poutre(_boise, p + Vector3(c * l, -0.24, 0.02), p + Vector3(c * l, -0.05, d * 0.8), 0.05, 0.05)
 
 
+## Objets scannés d'une pièce : [nom, x, y, z, angle, échelle, variante].
+func _disposer(liste: Array) -> void:
+	for o: Array in liste:
+		_objet(o[0], Vector3(o[1], o[2], o[3]), o[4], o[5] if o.size() > 5 else 1.0, o[6] if o.size() > 6 else 0)
+
+
 # --- La taverne ----------------------------------------------------------------------------------------
 
 func _taverne() -> void:
-	_plancher(_bordes(style["sol"], 0.24))
+	_plancher(_vieux_plancher())
 	_lambrisser(1.02, _boise)
 	_charpente([-2.0, 2.0])
 	_cheminee(Vector3(X, 0, -1.0), Vector3.LEFT, 1.7, 0.62)
@@ -549,6 +713,20 @@ func _taverne() -> void:
 	for i in 3:
 		_jambon(Vector3(2.75 + 0.42 * i, H - 0.6, -2.02))
 		_botte(Vector3(-2.75 - 0.42 * i, H - 0.62, -2.02), 0.4, i * 2)
+	_chandelle(Vector3(0.75, 1.17, -2.5))
+	_chandelle(Vector3(-0.35, 1.17, -2.6))
+	_disposer([
+		["jug_01", 1.45, 1.17, -2.5, 30], ["brass_goblets", 1.2, 1.17, -2.2, 0, 0.75, 0], ["brass_goblets", 1.55, 1.17, -2.2, 0, 0.75, 1],
+		["wine_bottles_01", -1.45, 1.17, -2.5, 20, 1.0, 1], ["wine_bottles_01", -1.36, 1.17, -2.6, 80, 1.0, 2], ["wooden_bowl_01", 0.2, 1.17, -2.3, 0, 0.8],
+		["wooden_stool_01", -1.4, SOL, -1.55, 20, 1.35], ["wooden_stool_01", 0.1, SOL, -1.5, 110, 1.35], ["wooden_stool_01", 1.45, SOL, -1.6, 200, 1.35],
+		["treasure_chest", -4.35, SOL, 3.1, 90], ["wooden_crate_01", -4.4, SOL, -1.95, 8], ["wicker_basket_01", -4.35, SOL, 2.35, 40, 0.9],
+		["wooden_barrels_01", 4.3, SOL, 3.05, -30, 0.9], ["metal_jug", X - 0.35, 1.57, -0.35, 0, 0.8], ["brass_pot_01", 4.25, SOL + 0.02, -0.05, 60],
+		["wooden_bucket_01", 3.75, SOL, -2.55, 0], ["wine_bottles_01", -4.1, 1.05, -2.9, 0, 1.0, 0], ["lantern_chandelier_01", -3.0, H - 0.4, 1.2, 0, 0.8], ["lantern_chandelier_01", 3.0, H - 0.4, 1.4, 45, 0.8],
+	])
+	for x in [-3.0, 3.0]:
+		_lampe(Vector3(x, H - 1.25, 1.3), 1.0, 4.2)
+	_objet("wooden_broom", Vector3(-X + 0.16, SOL + 0.12, 0.55), 90.0, 1.0, 0, Vector3(-7, 0, 0))
+	_objet("dartboard", Vector3(-X + 0.05, 1.85, 2.15), 90.0)
 	# Deux gros fûts couchés, au fond à gauche.
 	_fut_couche(Vector3(-4.35, 0.62, -3.05), 0.42, 0.95)
 	_solide(Vector3(0.85, 1.1, 1.0), Vector3(-4.35, 0.55, -3.05))
@@ -593,11 +771,10 @@ func _filet(p: Vector3) -> void:
 # --- La forge -----------------------------------------------------------------------------------------------
 
 func _forge() -> void:
-	var sol: StandardMaterial3D = _pierre().duplicate()
-	sol.albedo_color = Color(0.72, 0.74, 0.74)
-	_plancher(sol)
+	_plancher(Usees.usee("dalles", Color(0.62, 0.6, 0.58), 0.6))
 	_lambrisser(1.02, _boise)
 	_charpente([-1.17, 1.17])
+	_corniche()
 	_brasier(Vector3(-2.6, 1.1, -2.4), 1.3, 2.4, true)
 	_solide(Vector3(2.3, 1.5, 1.3), Vector3(-2.6, 2.75, -2.4))
 	var charbon := _unie(Color(0.05, 0.045, 0.045), 0.7, 0.0)
@@ -621,7 +798,14 @@ func _forge() -> void:
 		_boite(_boise, Vector3(0.09, 1.5, 0.09), _ici(Vector3(x, 1.78, -Z + 0.08)))
 	# Mur de droite : boucliers et râtelier.
 	for i in 2:
-		_bouclier(Vector3(X - 0.06, 2.0, -0.42 + 0.85 * i), Vector3.LEFT, 0.36, i)
+		_objet("kite_shield", Vector3(X - 0.1, 2.0 + 0.05 * i, -0.5 + 0.8 * i), -90.0, 0.85)
+	_objet("bull_head", Vector3(X - 0.12, 2.25, 1.75), -90.0, 1.1)
+	_objet("antique_estoc", Vector3(X - 0.09, 1.5, 0.98), -90.0, 0.9, 0, Vector3(0, 0, 180))
+	_disposer([
+		["bench_vice_01", 1.35, 1.05, -2.5, 180], ["cross_pein_hammer", 1.35, 0.82, 0.18, 70, 1.0], ["wooden_crate_02", -0.1, SOL, -2.75, 12, 0.9], ["wooden_bucket_01", 1.75, SOL, 0.95, 40],
+		["wooden_barrels_01", -3.3, SOL, 2.75, 20, 0.85], ["wooden_lantern_01", 2.6, 0.98, -2.55, 20, 0.9], ["brass_pan_01", 2.05, 0.98, -2.6, 60], ["wooden_crate_01", 3.5, SOL, 1.25, -8, 0.8], ["wooden_stool_01", 1.9, SOL, -1.75, 0],
+	])
+	_objet("sledgehammer_01", Vector3(-1.75, 0.8, -1.65), 20.0, 1.0, 0, Vector3(-9, 0, 0))
 	# Mur de gauche : outils pendus.
 	_boite(_boise, Vector3(0.06, 0.12, 1.9), _ici(Vector3(-X + 0.06, 2.35, 0.1)))
 	for i in 7:
@@ -660,8 +844,7 @@ func _soufflet(p: Vector3) -> void:
 func _outil(p: Vector3, k: int) -> void:
 	_tube(_fer, p - Vector3(0.05, 0, 0), p + Vector3(0.03, 0.02, 0), 0.01, 0.01, 5)
 	if k % 3 == 0:  # marteau
-		_tube(_clair, p, p - Vector3(0, 0.5, 0), 0.018, 0.022, 6)
-		_boite(_fer, Vector3(0.08, 0.1, 0.22), _ici(p - Vector3(0, 0.04, 0)))
+		_objet("cross_pein_hammer", p + Vector3(0, -0.2, 0), 90.0, 1.3)
 	elif k % 3 == 1:  # tenailles
 		for c in [-1.0, 1.0]:
 			_tube(_fer, p + Vector3(0, 0.02, 0.03 * c), p + Vector3(0, -0.16, -0.02 * c), 0.012, 0.012, 5)
@@ -713,7 +896,7 @@ func _tonneau_lames(p: Vector3) -> void:
 # --- L'herboristerie --------------------------------------------------------------------------------------------
 
 func _herboristerie() -> void:
-	_plancher(_bordes(style["sol"], 0.2))
+	_plancher(_vieux_plancher())
 	_lambrisser(1.02, _boise)
 	_charpente([-1.17, 1.17])
 	# Séchoir : des rangs de bottes pendues aux poutres.
@@ -736,6 +919,14 @@ func _herboristerie() -> void:
 	_balance(Vector3(1.65, 1.07, -1.95))
 	_tour(_unie(Color(0.6, 0.57, 0.5), 0.5, 0.0), [Vector2(0.06, 0), Vector2(0.08, 0.02), Vector2(0.05, 0.05), Vector2(0.11, 0.17), Vector2(0.095, 0.17), Vector2(0, 0.08)], _ici(Vector3(-1.6, 1.07, -1.85)), 14)
 	_tube(_clair, Vector3(-1.6, 1.17, -1.85), Vector3(-1.5, 1.36, -1.8), 0.028, 0.018, 7)
+	_chandelle(Vector3(-0.55, 1.07, -2.1))
+	_chandelle(Vector3(X - 0.6, SOL + 0.89, 0.72))
+	_lampe(Vector3(0.3, 1.75, -2.35), 0.9, 3.4)
+	_disposer([
+		["wooden_bowl_01", 0.75, 1.07, -1.85, 0, 0.8], ["wooden_bowl_01", 1.1, 1.07, -2.1, 90, 0.65], ["ceramic_pot", 3.0, SOL, 2.6, 30], ["wicker_basket_01", -2.95, SOL, 2.65, 20], ["wicker_basket_02", -2.95, SOL, 1.85, 70],
+		["wooden_crate_02", 3.05, SOL, 1.65, 6, 0.8], ["brass_pot_01", -2.95, SOL, -1.55, 0], ["metal_jug", 2.95, SOL, -1.45, 0], ["wooden_stool_01", 2.25, SOL, 0.2, 30], ["wooden_bowl_01", 2.85, SOL + 0.89, -0.05, 0, 0.6],
+	])
+	_objet("wooden_broom", Vector3(-X + 0.17, SOL + 0.12, 1.3), 90.0, 1.0, 0, Vector3(-7, 0, 0))
 	var papier := _unie(Color(0.8, 0.72, 0.55), 0.95, 0.0)
 	for c in [-1.0, 1.0]:
 		_boite(papier, Vector3(0.2, 0.035, 0.28), _ici(Vector3(0.1 * c, 1.095, -1.75), Vector3(0, 0, -0.12 * c)))
@@ -755,7 +946,7 @@ func _herboristerie() -> void:
 	for z in [-0.6, -0.3, 0.35, 0.62]:
 		_bocal(Vector3(-X + 0.28, SOL + 1.66, z), 0.3, 0.09, Color(0.3, 0.38, 0.16) if z < 0 else Color(0.5, 0.3, 0.12))
 	# Table de travail et alambic de cuivre, mur de droite.
-	var cuivre := _unie(Color(0.62, 0.27, 0.13), 0.28, 0.85)
+	var cuivre := _unie(Color(0.55, 0.25, 0.12), 0.28, 0.85)
 	var t := Vector3(X - 0.42, SOL, 0.0)
 	_boite(_clair, Vector3(0.75, 0.07, 1.75), _ici(t + Vector3(0, 0.85, 0)))
 	for cx in [-0.3, 0.3]:
@@ -804,7 +995,7 @@ func _balance(p: Vector3) -> void:
 # --- Le barbier ----------------------------------------------------------------------------------------------------
 
 func _barbier() -> void:
-	_plancher(_bordes(style["sol"], 0.18))
+	_plancher(_vieux_plancher())
 	_lambrisser(1.02, _boise)
 	_charpente([-1.17, 1.17])
 	_tapis(Vector3(0, SOL + 0.005, -0.5), Vector2(2.6, 2.2), Color(0.09, 0.16, 0.22), Color(0.66, 0.48, 0.22), Color(0.3, 0.07, 0.06))
@@ -842,6 +1033,7 @@ func _barbier() -> void:
 	for c in [-1.0, 1.0]:
 		_rideaux(Vector3(c * X, 2.95, -2.33), Vector3(-c, 0, 0), 1.15, 1.9, Color(0.26, 0.07, 0.06), Color(0.62, 0.44, 0.2))
 		_rideaux(Vector3(c * X, 2.95, 2.33), Vector3(-c, 0, 0), 1.15, 1.9, Color(0.26, 0.07, 0.06), Color(0.62, 0.44, 0.2))
+	_disposer([["GothicCommode_01", X - 0.35, SOL, 1.55, -90, 0.8], ["mantel_clock_01", X - 0.33, SOL + 0.97, 1.55, -90], ["brass_candleholders", X - 0.35, SOL + 0.97, 1.95, 90, 0.8, 1], ["metal_jug", -2.35, 0.86, -0.25, 0, 0.8], ["brass_vase_01", -X + 0.4, SOL, 2.6, 0]])
 	_lustre(Vector3(0, 2.72, 0.3), 0.42, 6, _laiton, _laiton)
 	_lampe(Vector3(0, 2.62, 0.3), style["force"], 6.0, true)
 
@@ -867,10 +1059,10 @@ func _palais(boutique: Node3D) -> void:
 	var nuit := Color(0.05, 0.1, 0.19)
 	var pourpre := Color(0.33, 0.035, 0.06)
 	var or_ := Color(0.72, 0.5, 0.2)
-	var dore := _unie(Color(0.78, 0.53, 0.2), 0.28, 0.85)
-	var sol := _marbre(true, Color(0.72, 0.66, 0.56), Color(0.09, 0.14, 0.2))
-	var marbre := _marbre(false, Color(0.76, 0.71, 0.62), nuit)
-	var sombre := _marbre(false, Color(0.12, 0.17, 0.23), nuit)
+	var dore := Usees.metal(Color(1.0, 0.68, 0.3), 0.5)
+	var sol := _marbre(true, Color(0.36, 0.28, 0.2), Color(0.055, 0.035, 0.028))
+	var marbre := _marbre(false, Color(0.5, 0.45, 0.37), Color(0.07, 0.06, 0.05))
+	var sombre := _marbre(false, Color(0.07, 0.075, 0.085), nuit)
 	_plancher(sol)
 	# Soubassement de marbre sombre, cimaise dorée.
 	for c in [-1.0, 1.0]:
@@ -938,6 +1130,14 @@ func _palais(boutique: Node3D) -> void:
 		for z in [-3.3, -1.1, 1.1, 3.3]:
 			_applique(Vector3(c * (X - 0.03), 1.75, z), Vector3(-c, 0, 0), 0.8 if absf(z) < 2.0 else 0.0)
 		_rideaux(Vector3(c * 4.67, 2.35, Z), Vector3.FORWARD, 2.0, 2.2, pourpre, or_)
+		_objet("GothicCabinet_01", Vector3(c * (X - 0.62), SOL, -0.05), -90.0 * c)
+		_objet("marble_bust_01", Vector3(c * (X - 0.5), SOL + 1.05, 3.3), -90.0 * c, 1.1)
+		_boite(marbre, Vector3(0.46, 1.05, 0.46), _ici(Vector3(c * (X - 0.5), SOL + 0.52, 3.3)))
+		_objet("GothicCommode_01", Vector3(c * (X - 0.36), SOL, -4.0), -90.0 * c, 0.9)
+		_objet("brass_candleholders", Vector3(c * (X - 0.4), SOL + 1.09, -4.0), 90.0, 0.85, 2)
+		_objet("Armchair_01" if ResourceLoader.exists("res://assets/polyhaven/objets/Armchair_01.glb") else "ArmChair_01", Vector3(c * (X - 0.55), SOL, 1.35), -90.0 * c)
+		_tableau(Vector3(c * 3.35, 2.15, -Z + 0.02), Vector3.BACK, 1.15, 0.85, c > 0.0)
+		_objet("lion_head", Vector3(c * 4.67, 3.15, -Z + 0.12), 0.0, 1.2)
 		_urne(Vector3(c * 5.5, SOL, 4.45), marbre, dore)
 	_grand_lustre(Vector3(0, 3.55, 0.6), dore)
 	_lampe(Vector3(0, 3.3, 0.6), style["force"], 10.0, true)
@@ -1099,7 +1299,7 @@ func _corniche() -> void:
 
 ## Pièce vide mais chaleureuse : les meubles achetés s'y ajoutent (scenes/world/logis.gd).
 func _maison() -> void:
-	_plancher(_bordes(style["sol"], 0.2))
+	_plancher(_vieux_plancher())
 	_lambrisser(1.02, _boise)
 	_charpente([-Z * 0.4, Z * 0.4], false)
 	_corniche()
@@ -1111,7 +1311,7 @@ func _maison() -> void:
 
 ## Table de plans, cartes au mur, clés sur leur tableau.
 func _agence() -> void:
-	_plancher(_bordes(style["sol"], 0.2))
+	_plancher(_vieux_plancher())
 	_lambrisser(1.02, _boise)
 	_charpente([-Z * 0.4, Z * 0.4], false)
 	_corniche()
@@ -1137,8 +1337,11 @@ func _agence() -> void:
 	_tube(papier, b + Vector3(-0.74, 0.905, -0.2), b + Vector3(-0.67, 0.905, 0.32), 0.025, 0.025)
 	_boite(_unie(Color(0.85, 0.8, 0.7), 0.9, 0.0), Vector3(0.26, 0.18, 0.2), _ici(b + Vector3(0.6, 0.97, 0.05)))
 	for c in [-1.0, 1.0]:
-		_boite(_unie(Color(0.5, 0.2, 0.13), 0.9, 0.0), Vector3(0.19, 0.02, 0.26), _ici(b + Vector3(0.6 + c * 0.07, 1.12, 0.05), Vector3(0, 0, -c * 0.75)))
-	_bougie(b + Vector3(0.25, 0.875, -0.25))
+		_boite(_unie(Color(0.27, 0.11, 0.055), 0.9, 0.0), Vector3(0.19, 0.02, 0.26), _ici(b + Vector3(0.6 + c * 0.07, 1.12, 0.05), Vector3(0, 0, -c * 0.75)))
+	_chandelle(b + Vector3(0.25, 0.875, -0.25))
+	_disposer([["wooden_bookshelf_worn", -X + 0.32, SOL, -0.9, 90, 0.95], ["seadogs_compass", -0.05, 0.875, b.z + 0.2, 160], ["ArmChair_01", X - 0.6, SOL, 1.2, -110], ["treasure_chest", X - 0.4, SOL, -1.0, -90, 0.8], ["mantel_clock_01", -0.85, 0.875, b.z - 0.15, 0, 0.8], ["ceramic_pot", -X + 0.45, SOL, 1.9, 0, 0.8]])
+	for i in 4:
+		_rayonnage(Vector3(-X + 0.2, SOL + [0.5, 0.95, 1.4, 1.93][i], -0.4), 90.0, 0.85 - 0.16 * i)
 	for c in [-1.0, 1.0]:
 		_applique(Vector3(c * (X - 0.02), 1.9, 0.6), Vector3(-c, 0, 0), 0.7)
 	_lustre(Vector3(0, H - 0.75, 0.2), 0.42, 6, _laiton, _laiton)
@@ -1147,11 +1350,12 @@ func _agence() -> void:
 
 ## Le magasin : la moitié du fond est une exposition (posée par quartier.gd avec scripts/meubles.gd).
 func _magasin_meubles() -> void:
-	_plancher(_bordes(style["sol"], 0.2))
+	_plancher(_vieux_plancher())
 	_lambrisser(1.02, _boise)
 	_charpente([-Z * 0.4, Z * 0.4], false)
 	_corniche()
 	for c in [-1.0, 1.0]:
 		_applique(Vector3(c * (X - 0.02), 1.95, 0.0), Vector3(-c, 0, 0), 0.8)
+	_disposer([["GothicCabinet_01", -X + 0.6, SOL, 1.35, 90, 0.95], ["wooden_crate_02", X - 0.45, SOL, 2.3, 10, 0.9], ["wooden_table_02", X - 0.6, SOL, -0.8, 90], ["brass_candleholders", X - 0.6, SOL + 0.8, -0.8, 0, 0.9, 1], ["jug_01", X - 0.55, SOL + 0.8, -0.35, 0]])
 	_lustre(Vector3(0, H - 0.8, 0.3), 0.5, 8, _boise, _fer)
 	_lampe(Vector3(0, H - 0.85, 0.3), style["force"], 7.5, true)

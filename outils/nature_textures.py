@@ -19,6 +19,8 @@ from PIL import Image
 ENTETES = {"User-Agent": "godot-telechargeur-ressources/1.0"}
 # Objets faits de main d'homme : leurs cartes « mask » ne sont pas des découpes.
 OBJETS = ("barrel", "crate", "basket", "bucket", "lantern")
+# Meubles vus de près : textures en 1024.
+MEUBLES = ("GothicCabinet_01", "GothicCommode_01", "GothicBed_01", "treasure_chest", "wooden_table_02", "ArmChair_01", "wooden_bookshelf_worn")
 GRANDS = ("tree", "boulder", "cliff", "rock", "searsia")
 
 
@@ -47,7 +49,8 @@ def preparer(nom, sources, sortie):
     cles = prendre(nom, sources)
     dossier = sources / nom
     alphas = {p.stem: p for p in (dossier / "alpha").glob("*.png")} if (dossier / "alpha").exists() else {}
-    cote = 1024 if any(g in nom for g in GRANDS) else 512
+    objet = sortie.name == "objets"
+    cote = 1024 if any(g in nom for g in GRANDS) or objet and nom in MEUBLES else 512
     for diff in (dossier / "textures").glob("*_diff_1k.*"):
         base = diff.name.split("_diff_1k")[0]
         def carte(suffixe):
@@ -59,13 +62,16 @@ def preparer(nom, sources, sortie):
             c *= (0.45 + 0.55 * np.asarray(arm)[..., :1] / 255.0)
         image = Image.fromarray(c.clip(0, 255).astype(np.uint8))
         feuille = "leaves" in base or not any("leaves" in d.name for d in diff.parent.iterdir())
-        if alphas and feuille and not any(g in nom for g in OBJETS):
+        if alphas and feuille and not objet and not any(g in nom for g in OBJETS):
             choix = next((p for k, p in sorted(alphas.items()) if "alpha" in k), next(iter(alphas.values())))
             image.putalpha(Image.open(choix).convert("L").resize((cote, cote), Image.LANCZOS))
         image.save(sortie / (base + "_couleur.webp"), quality=88, method=6)
         n = carte("_nor_gl")
         if n:
             n.save(sortie / (base + "_normale.webp"), quality=88, method=6)
+        # Objets de métal : ombre, rugosité et métal dans une troisième image.
+        if objet and arm is not None and np.asarray(arm)[..., 2].mean() > 12:
+            arm.save(sortie / (base + "_orm.webp"), quality=85, method=6)
     return "%s alpha=%s %s" % (nom, list(alphas), "" if alphas else cles)
 
 

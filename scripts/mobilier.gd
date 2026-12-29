@@ -8,6 +8,8 @@ const PIERRE := preload("res://assets/materiaux/paves.tres")
 const Tourneur := preload("res://scripts/tourneur.gd")
 const Importe := preload("res://scripts/modele_importe.gd")
 const Matieres := preload("res://scripts/matieres.gd")
+const Nature := preload("res://scripts/nature.gd")
+const Usees := preload("res://scripts/vieilles_matieres.gd")
 const PIRATE := "res://assets/quaternius/pirate-kit/"
 const NATURE := "res://assets/quaternius/nature-megakit/"
 
@@ -19,7 +21,7 @@ func _ready() -> void:
 	_fer.albedo_color = Color(0.32, 0.31, 0.32)
 	_fer.metallic = 0.75
 	_fer.roughness = 0.42
-	_terre.albedo_color = Color(0.58, 0.27, 0.15)
+	_terre.albedo_color = Color(0.36, 0.17, 0.095)
 	_terre.roughness = 0.9
 	for n in find_children("*", "CSGShape3D", true, false):
 		if not n.has_meta("genere"):
@@ -32,22 +34,23 @@ func _habiller(n: CSGShape3D, genre: String) -> void:
 	match genre:
 		"Table":
 			var o := _cacher(n)
-			var r: float = n.radius
-			var b := -h / 2.0
-			Tourneur.objet(o, [Vector2(0, h - 0.07), Vector2(r - 0.02, h - 0.07), Vector2(r, h - 0.05), Vector2(r, h - 0.01), Vector2(r - 0.02, h), Vector2(0, h)], BOIS, Vector3(0, b, 0), 24)
-			Tourneur.objet(o, [Vector2(0.4, 0), Vector2(0.4, 0.05), Vector2(0.15, 0.12), Vector2(0.09, 0.3), Vector2(0.13, 0.5), Vector2(0.08, 0.68), Vector2(0.2, h - 0.07)], BOIS, Vector3(0, b, 0), 12)
-			for i in 3:
-				var a := TAU * i / 3.0 + numero % 6
-				_chope(o, Vector3(cos(a) * r * 0.62, h / 2.0, sin(a) * r * 0.62), a)
-			_bougie(o, Vector3(0, h / 2.0, 0))
+			var haut := h / 2.0
+			Nature.poser(o, "round_wooden_table_01", Vector3(0, -haut, 0), numero % 360, h)
+			var sur := func(nom: String, x: float, z: float, k := 0, e := 1.0) -> void: Nature.poser(o, nom, Vector3(x, haut, z), x * 900.0, e, k)
+			sur.call("wooden_candlestick", 0.05, 0.03)
+			_flamme(o, Vector3(0.05, haut + 0.215, 0.03))
+			sur.call("brass_goblets", 0.32, 0.12, numero % 3, 0.72)
+			sur.call("wine_bottles_01", -0.16, 0.18, numero % 4)
+			if numero % 2:
+				sur.call("jug_01", -0.05, -0.3, 0, 0.9)
+				sur.call("brass_goblets", -0.38, -0.08, (numero + 1) % 3, 0.72)
+			else:
+				sur.call("wooden_cutting_board", 0.0, -0.33)
+				sur.call("CheeseBox_01", 0.05, -0.33)
+				_chope(o, Vector3(-0.36, haut, -0.05), 2.0)
 		"Tabouret":
 			var o := _cacher(n)
-			var r: float = n.radius
-			Tourneur.objet(o, [Vector2(0, h - 0.07), Vector2(r * 0.95, h - 0.07), Vector2(r, h - 0.03), Vector2(r * 0.92, h), Vector2(0, h - 0.015)], BOIS, Vector3(0, -h / 2.0, 0), 16)
-			for i in 3:
-				var a := TAU * i / 3.0
-				var pied := Tourneur.objet(o, [Vector2(0.025, 0), Vector2(0.04, h * 0.6), Vector2(0.03, h - 0.05)], BOIS, Vector3(cos(a), 0, sin(a)) * r * 0.75 - Vector3(0, h / 2.0, 0), 8)
-				pied.rotation = Vector3(-sin(a) * 0.2, 0, cos(a) * 0.2)
+			Nature.poser(o, "wooden_stool_01", Vector3(0, -h / 2.0, 0), numero % 360, 1.02)
 		"Tonneau":
 			var o := _cacher(n)
 			_modele(o, "res://assets/fabrique/fut.scn", n.radius * 2.0, Vector3(0, -h / 2.0, 0), numero % 360)
@@ -55,10 +58,8 @@ func _habiller(n: CSGShape3D, genre: String) -> void:
 			var o := _cacher(n)
 			var r: float = n.radius * 0.8
 			var verre := StandardMaterial3D.new()
-			verre.albedo_color = [Color(0.1, 0.32, 0.14), Color(0.42, 0.2, 0.05), Color(0.08, 0.2, 0.4), Color(0.45, 0.08, 0.16)][numero % 4]
+			verre.albedo_color = [Color(0.02, 0.05, 0.025), Color(0.09, 0.035, 0.01), Color(0.03, 0.05, 0.07), Color(0.07, 0.015, 0.02)][numero % 4]
 			verre.roughness = 0.08
-			verre.rim_enabled = true
-			verre.rim = 0.8
 			verre.backlight_enabled = true
 			verre.backlight = verre.albedo_color
 			var base := Vector3(0, -h / 2.0, 0)
@@ -90,19 +91,23 @@ func _habiller(n: CSGShape3D, genre: String) -> void:
 		"Puits":
 			_cacher(n)  # dessiné par village_depart.gd
 		"Enclume":
+			# Billot cerclé, puis l'enclume : pieds évasés, taille fine, table et bigorne.
 			var o := _cacher(n)
-			_boite(o, Vector3(0.6, 0.4, 0.55), Vector3(0, -0.2, 0), BOIS)
-			_boite(o, Vector3(0.42, 0.08, 0.3), Vector3(0, 0.04, 0), _fer)
-			_boite(o, Vector3(0.22, 0.16, 0.18), Vector3(0, 0.15, 0), _fer)
-			_boite(o, Vector3(0.56, 0.16, 0.24), Vector3(0.04, 0.3, 0), _fer)
-			var corne := Tourneur.objet(o, [Vector2(0.095, 0), Vector2(0.08, 0.14), Vector2(0.015, 0.32), Vector2(0, 0.33)], _fer, Vector3(-0.23, 0.31, 0), 12)
+			var acier := Usees.metal(Color(0.42, 0.4, 0.39), 0.55)
+			Tourneur.objet(o, [Vector2(0.33, 0), Vector2(0.3, 0.1), Vector2(0.29, 0.38), Vector2(0.27, 0.4), Vector2(0, 0.4)], Usees.bois(), Vector3(0, -0.4, 0), 18)
+			for y in [-0.3, -0.08]:
+				Tourneur.objet(o, [Vector2(0.305, 0), Vector2(0.312, 0.02), Vector2(0.3, 0.045)], acier, Vector3(0, y, 0), 18)
+			var pied := Tourneur.objet(o, [Vector2(0.3, 0), Vector2(0.3, 0.05), Vector2(0.2, 0.1), Vector2(0.14, 0.16), Vector2(0.15, 0.2), Vector2(0.24, 0.24), Vector2(0.24, 0.25)], acier, Vector3.ZERO, 4)
+			pied.rotation.y = PI / 4.0
+			_boite(o, Vector3(0.52, 0.13, 0.2), Vector3(0.05, 0.31, 0), acier)
+			var corne := Tourneur.objet(o, [Vector2(0.085, 0), Vector2(0.075, 0.12), Vector2(0.045, 0.24), Vector2(0.014, 0.34), Vector2(0, 0.345)], acier, Vector3(-0.2, 0.31, 0), 16)
 			corne.rotation.z = PI / 2.0
 		"Foyer":
 			n.material = PIERRE
 			var hotte := Tourneur.objet(n, [Vector2(1.25, 1.5), Vector2(1.2, 1.62), Vector2(0.5, 2.4), Vector2(0.5, 3.0)], PIERRE, Vector3(0, -0.5, 0), 4)
 			hotte.rotation.y = PI / 4.0
 			for c in [-0.95, 0.95]:
-				_boite(n, Vector3(0.16, 0.9, 0.16), Vector3(c, 0.6, 0.65), BOIS)
+				_boite(n, Vector3(0.16, 0.9, 0.16), Vector3(c, 0.6, 0.65), Usees.bois())
 		"Lame":
 			var o := _cacher(n)
 			var armes := ["Weapon_Cutlass", "Weapon_Sword_1", "Weapon_DoubleAxe", "Weapon_Axe"]
@@ -112,19 +117,20 @@ func _habiller(n: CSGShape3D, genre: String) -> void:
 			o.add_child(arme)
 		"Comptoir", "Etabli", "EtalTissus":
 			var t: Vector3 = n.size
-			_boite(n, Vector3(t.x + 0.14, 0.07, t.z + 0.14), Vector3(0, t.y / 2.0, 0), BOIS)
+			n.material = Usees.usee("lambris", Color(0.95, 0.72, 0.52), 0.35, false, true)
+			_boite(n, Vector3(t.x + 0.14, 0.07, t.z + 0.14), Vector3(0, t.y / 2.0, 0), Usees.bois())
 			for c in [-1.0, 1.0]:
-				_boite(n, Vector3(0.1, t.y, 0.06), Vector3(c * (t.x / 2.0 - 0.05), 0, t.z / 2.0 + 0.02), BOIS)
-			_boite(n, Vector3(t.x, 0.12, 0.05), Vector3(0, -t.y / 2.0 + 0.08, t.z / 2.0 + 0.015), BOIS)
+				_boite(n, Vector3(0.1, t.y, 0.06), Vector3(c * (t.x / 2.0 - 0.05), 0, t.z / 2.0 + 0.02), Usees.bois())
+			_boite(n, Vector3(t.x, 0.12, 0.05), Vector3(0, -t.y / 2.0 + 0.08, t.z / 2.0 + 0.015), Usees.bois())
 		"Etagere":
 			# Un vrai meuble : fond, montants et planches.
 			var o := _cacher(n)
 			var t: Vector3 = n.size
-			_boite(o, Vector3(t.x, t.y, 0.05), Vector3(0, 0, -t.z / 2.0), BOIS)
+			_boite(o, Vector3(t.x, t.y, 0.05), Vector3(0, 0, -t.z / 2.0), Usees.bois())
 			for i in 4:
-				_boite(o, Vector3(0.07, t.y, t.z), Vector3((i / 3.0 - 0.5) * (t.x - 0.07), 0, 0), BOIS)
+				_boite(o, Vector3(0.07, t.y, t.z), Vector3((i / 3.0 - 0.5) * (t.x - 0.07), 0, 0), Usees.bois())
 			for y in [0.02, 0.27, 0.6, 0.97]:
-				_boite(o, Vector3(t.x, 0.05, t.z + 0.04), Vector3(0, (y - 0.5) * t.y, 0.02), BOIS)
+				_boite(o, Vector3(t.x, 0.05, t.z + 0.04), Vector3(0, (y - 0.5) * t.y, 0.02), Usees.bois())
 		"Tissu":
 			var o := _cacher(n)
 			for i in 3:
@@ -182,6 +188,15 @@ func _chope(parent: Node, p: Vector3, angle: float) -> void:
 	anse.position = Vector3(0.065, 0.065, 0)
 	c.add_child(anse)
 	c.rotation.y = angle * 2.0
+
+
+func _flamme(parent: Node, p: Vector3) -> void:
+	var feu := StandardMaterial3D.new()
+	feu.albedo_color = Color(1.0, 0.7, 0.25)
+	feu.emission_enabled = true
+	feu.emission = Color(1.0, 0.6, 0.2)
+	feu.emission_energy_multiplier = 6.0
+	Tourneur.objet(parent, [Vector2(0, 0), Vector2(0.014, 0.024), Vector2(0, 0.08)], feu, p, 8)
 
 
 func _bougie(parent: Node, p: Vector3) -> void:

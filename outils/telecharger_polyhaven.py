@@ -29,6 +29,10 @@ TEXTURES = {
     "old_stone_wall": "pierre",
     "red_plaster_weathered": "enduit",
     "rough_wood": "poutre",
+    # Intérieurs (scripts/interieur.gd).
+    "weathered_brown_planks": "plancher",
+    "dark_wooden_planks": "lambris",
+    "monastery_stone_floor": "dalles",
 }
 # Cartes de texture à garder : clé de l'API -> suffixe du fichier
 CARTES = {"Diffuse": "couleur", "nor_gl": "normale", "Rough": "rugosite"}
@@ -69,10 +73,14 @@ def main():
         telecharger(g["url"], dossier / f"{ident}.gltf")
         for rel, f in g["include"].items():
             telecharger(f["url"], dossier / rel)
-    (RACINE / "LICENCE.txt").write_text(
+    # Les listes des dossiers nature/ et objets/ sont tenues à la main, plus bas dans le même fichier.
+    licence = RACINE / "LICENCE.txt"
+    ancien = licence.read_text() if licence.exists() else ""
+    suite = ancien[ancien.index("\nDossier nature/"):] if "\nDossier nature/" in ancien else ""
+    licence.write_text(
         "Ressources de Poly Haven (https://polyhaven.com), licence CC0 1.0 (domaine public).\n"
         "https://creativecommons.org/publicdomain/zero/1.0/\n\n"
-        + "\n".join(f"- {i} : https://polyhaven.com/a/{i}" for i in [*CIELS, *TEXTURES, *MODELES]) + "\n",
+        + "\n".join(f"- {i} : https://polyhaven.com/a/{i}" for i in [*CIELS, *TEXTURES, *MODELES]) + "\n" + suite,
         encoding="utf-8")
     print("Terminé.")
 

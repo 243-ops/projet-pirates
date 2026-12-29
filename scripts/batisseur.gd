@@ -7,6 +7,8 @@ const KIT := "res://assets/quaternius/village-megakit/"
 ## Profondeurs de toit disponibles pour chaque largeur.
 const TOITS := {4: [4, 6, 8], 6: [4, 6, 8, 10, 12, 14], 8: [8, 10, 12, 14]}
 
+## Part de nuit (0 le jour, 1 la nuit), tenue par cycle_jour.gd.
+static var nuit := 0.0
 static var _vitre: StandardMaterial3D
 
 
@@ -176,10 +178,11 @@ static func vitre() -> StandardMaterial3D:
 	return _vitre
 
 
-static func eclairer_vitres(nuit: float) -> void:
+static func eclairer_vitres(n: float) -> void:
+	nuit = n
 	if _vitre:
-		_vitre.albedo_color = Color(0.1, 0.13, 0.17, 0.5).lerp(Color(0.9, 0.6, 0.3, 0.85), nuit)
-		_vitre.emission_energy_multiplier = 1.5 * nuit
+		_vitre.albedo_color = Color(0.1, 0.13, 0.17, 0.5).lerp(Color(0.9, 0.6, 0.3, 0.85), n)
+		_vitre.emission_energy_multiplier = 1.5 * n
 
 
 ## Réunit les morceaux en un seul maillage, une surface par matière : cent fois moins d'objets à dessiner.

@@ -12,6 +12,9 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - old_stone_wall : https://polyhaven.com/a/old_stone_wall
 - red_plaster_weathered : https://polyhaven.com/a/red_plaster_weathered
 - rough_wood : https://polyhaven.com/a/rough_wood
+- weathered_brown_planks : https://polyhaven.com/a/weathered_brown_planks
+- dark_wooden_planks : https://polyhaven.com/a/dark_wooden_planks
+- monastery_stone_floor : https://polyhaven.com/a/monastery_stone_floor
 - dutch_ship_medium : https://polyhaven.com/a/dutch_ship_medium
 - barrel_03 : https://polyhaven.com/a/barrel_03
 - cannon_01 : https://polyhaven.com/a/cannon_01
@@ -24,4 +27,11 @@ boulder_01, namaqualand_boulder_02, namaqualand_boulder_04, namaqualand_boulder_
 namaqualand_cliff_02, coastal_cliff_01, tree_stump_01
 
 Dossier objets/ (modèles allégés par outils/nature.py, CC0, https://polyhaven.com) :
-wooden_barrels_01, wine_barrel_01, wooden_crate_01, wooden_crate_02, wicker_basket_01, wooden_bucket_01, wooden_lantern_01
+wooden_barrels_01, wine_barrel_01, wooden_crate_01, wooden_crate_02, wicker_basket_01, wooden_bucket_01, wooden_lantern_01,
+round_wooden_table_01, wooden_table_02, wooden_stool_01, painted_wooden_bench, wooden_candlestick, brass_candleholders, brass_goblets,
+jug_01, wine_bottles_01, metal_jug, wooden_bowl_01, brass_pot_01, brass_pan_01, treasure_chest,
+wooden_bookshelf_worn, book_encyclopedia_set_01, cross_pein_hammer, bench_vice_01, kite_shield, antique_estoc, wooden_handle_saber,
+wooden_broom, ornate_mirror_01, GothicCabinet_01, GothicCommode_01, GothicBed_01, ArmChair_01, lantern_chandelier_01,
+marble_bust_01, lion_head, bull_head, wicker_basket_02, ceramic_pot, WoodenTable_03, mantel_clock_01,
+seadogs_compass, wooden_cutting_board, CheeseBox_01, brass_vase_01, wooden_spoon, sledgehammer_01, Lantern_01,
+dartboard

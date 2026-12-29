@@ -13,6 +13,9 @@ uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anis
 uniform sampler2D taches : source_color, repeat_enable, filter_linear_mipmap;
 uniform float echelle = 0.4;
 
+// Demi-largeur, hauteur et demi-profondeur de la pièce : ses murs, vus du dedans, sont enfumés (0 : pas de pièce).
+instance uniform vec3 piece = vec3(0.0);
+
 varying vec3 lieu;
 varying vec3 face;
 
@@ -85,6 +88,19 @@ void fragment() {
 			c *= mix(0.78, 1.05, clamp(grand, 0.0, 1.0));
 		}
 		NORMAL_MAP_DEPTH = 1.2;
+	}
+	if (piece.x > 0.0 && abs(lieu.x) < piece.x + 0.12 && abs(lieu.z) < piece.z + 0.12 && lieu.y < piece.y + 0.1
+			&& (a.x > a.z ? face.x * lieu.x : face.z * lieu.z) < 0.0) {
+		vec2 q = a.x > a.z ? lieu.zy : lieu.xy;
+		float suie = smoothstep(piece.y - 1.3, piece.y, lieu.y + (moyen - 0.8) * 0.5);
+		if (genre == 0) {
+			float g = gris(texture(couleur, q * 0.5).rgb) * 3.3;
+			c = mix(vec3(0.17, 0.11, 0.064), vec3(0.27, 0.19, 0.115), clamp(grand * 0.8, 0.0, 1.0)) * mix(0.75, 1.1, clamp(g, 0.0, 1.0));
+			c *= mix(1.0, 0.72, smoothstep(0.85, 1.25, moyen));
+		} else {
+			c *= 0.55;
+		}
+		c *= mix(1.0, 0.42, suie) * mix(0.6, 1.0, smoothstep(0.0, 1.5, lieu.y));
 	}
 	ALBEDO = c;
 	NORMAL_MAP = n;

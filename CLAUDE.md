@@ -261,6 +261,11 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   objets scannés `_garnir(liste, sol)`), héritée par `port_depart.gd` et `scripts/village_depart.gd` (nœud « VillageDecor » d'ile.tscn : place, puits, rue, étals de
   Margot et d'Ophélie, abords des maisons, potager, linge, parvis et bannières du palais). `CHEMINS` et `DALLAGES` y suivent les sentiers de `outils/masque_depart.py` :
   changer les deux ensemble. Portes des maisons et noir derrière les vitres : `batisseur.gd` (`close`, `noircir`).
+- Intérieurs réalistes (sombres, bougies chaudes, jour froid par les fenêtres) : `scripts/interieur.gd` pose vieux bois et dalles de
+  `scripts/vieilles_matieres.gd` (`usee("plancher" / "lambris" / "poutre" / "dalles", teinte)`, `usure.gdshader`), les objets scannés
+  (`_objet`, `_disposer([[nom, x, y, z, angle, échelle, variante]])`), les fenêtres et rais de lumière (`_eclairer_piece`, `_rai`, `_lucarne`, `rayon.gdshader`).
+  `scripts/clarte.gd` : jour / nuit de la pièce et sonde de reflets, allumée seulement à moins de 24 m (il lui faut une quinzaine d'images pour se calculer :
+  attendre 32 images avant une photo). Sa boîte doit déborder dans les murs, sinon le ciel s'y reflète. `style["clarte"]` = lumière ambiante, `force` = lampes.
 
 ## Enchaînement des quêtes
 
