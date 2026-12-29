@@ -12,7 +12,7 @@ const BANDES := {
 		{"ou": Vector2(50, -3), "roles": ["bretteur"], "vie": 30, "degats": 4, "butin": 6},
 	],
 	"recif": [
-		{"ou": Vector2(-20, -14), "roles": ["bretteur", "tireur"], "vie": 55, "degats": 8, "butin": 12},
+		{"ou": Vector2(-23, -11), "roles": ["bretteur", "tireur"], "vie": 55, "degats": 8, "butin": 12},
 		{"ou": Vector2(18, -18), "roles": ["brute"], "vie": 60, "degats": 8, "butin": 16},
 	],
 }

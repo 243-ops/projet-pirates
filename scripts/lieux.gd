@@ -84,8 +84,7 @@ const LIEUX := {
 		 "coffre": [0.0, 2.6, 260]},
 	],
 	"recif": [
-		{"angle": 130.0, "r": 25.0, "rayon": 5.5, "elements": [
-			["k:boat-row-small", 0, 0, -3.2, 30], ["q:Prop_Anchor", 2.8, 1.0, -2.2, 0], ["q:Environment_Skulls", -2.6, 1.8, 0.8, 0]]},
+		{"angle": 130.0, "r": 25.0, "rayon": 5.5, "elements": []},  # le canot tiré à terre : scripts/camp_recif.gd
 	],
 }
 

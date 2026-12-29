@@ -10,7 +10,7 @@ const PLANTE := "res://scenes/world/plante.gdshader"
 ## Textures découpées (feuilles, herbes) : teinte. Les autres sont de l'écorce ou de la roche.
 const FEUILLES := {
 	"island_tree_01_leaves": Color(1.35, 1.5, 0.95), "island_tree_02_leaves": Color(1.35, 1.5, 0.95), "island_tree_03_leaves": Color(1.35, 1.5, 0.95),
-	"tree_small_02_leaves": Color(1.5, 1.7, 1.1), "searsia_lucida": Color.WHITE, "shrub_02": Color.WHITE, "wild_rooibos_bush": Color.WHITE,
+	"tree_small_02_leaves": Color(1.5, 1.7, 1.1), "searsia_lucida": Color.WHITE, "shrub_02": Color(1.5, 1.7, 1.3), "wild_rooibos_bush": Color(1.35, 1.6, 1.25),
 	"fern_02": Color.WHITE, "grass_medium_01": Color.WHITE, "grass_medium_02": Color.WHITE, "celandine_01": Color.WHITE,
 	"flower_empodium": Color.WHITE, "flower_gazania": Color.WHITE, "weed_plant_02": Color.WHITE, "periwinkle_plant": Color.WHITE,
 }

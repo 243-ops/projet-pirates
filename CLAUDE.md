@@ -270,6 +270,13 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   fonction `_<id>()`), plus `herbe_lune` et `coquillage` pour `objet_mission.gd`. Matière `scenes/items/glane.gdshader` (deux teintes, grain, nacre, vent),
   repérage par `eclat()` (étoile qui scintille par moments, pas de lueur permanente). `recolte.gd` `suit_le_plan` = seulement dans les prés de l'Île du Départ.
 
+- Récif des Mouettes réaliste : même méthode que l'Île du Départ. Aiguille et arche sculptées par `outils/aiguille.py` → `assets/fabrique/aiguille.glb`
+  (nœud `Solide` = collision ; effet `aiguille.gdshader`), plan du sol `outils/masque_recif.py` → `assets/textures/recif_sol.png` (rouge sentiers, vert herbe sèche,
+  bleu lande ; matière `recif.tres`, `herbe.gd` `plan_sol` / `cote_plan`). `scripts/decor_recif.gd` (nœud « Nature » : rochers, arbres couchés par le vent, lande),
+  `scripts/camp_recif.gd` (nœud « Camp » : feu, tente, vigie, butin, épave, canot), `scripts/mouettes.gd` (en vol, posées, elles s'envolent quand on approche).
+  Toile usée et pavillon : `toile_usee.gdshader` ; flammes : `feu.gdshader`. Débarquement : `ile_recif.gd` cherche un endroit sans rocher.
+- Coffres au trésor : `scripts/coffre_modele.gd` dessine tous les coffres (`habiller()`), le couvercle tourne sur le nœud « Couvercle ».
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes

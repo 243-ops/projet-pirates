@@ -20,6 +20,7 @@ var verrou: Callable
 
 
 func _ready() -> void:
+	preload("res://scripts/coffre_modele.gd").habiller(self)
 	if GameState.drapeaux.get(drapeau, false):
 		_rester_ouvert()
 	else:

@@ -25,6 +25,9 @@ var bande := Vector2(1.0, 60.0)
 
 ## Plan du sol (Île du Départ, voir scripts/decor_depart.gd) : il décide alors où l'herbe pousse.
 @export var suit_le_plan := false
+## Plan du sol propre à cette île (centré sur elle) et largeur couverte, en mètres.
+@export var plan_sol: Texture2D
+@export var cote_plan := 80.0
 const DecorDepart = preload("res://scripts/decor_depart.gd")
 var _plan: Image
 var _murs: Array = []
@@ -46,6 +49,8 @@ func _ready() -> void:
 	if suit_le_plan:
 		_plan = DecorDepart.image()
 		_murs = DecorDepart.batiments(get_parent().get_parent())
+	elif plan_sol:
+		_plan = plan_sol.get_image()
 	_semer()
 
 
@@ -89,7 +94,7 @@ func _semer() -> void:
 				if allonge < 2.0 and relief.couche(x, z, y) < hasard.randf_range(0.0, 0.3):
 					continue
 			elif _plan:
-				var c := DecorDepart.plan(_plan, gx, gz)
+				var c := DecorDepart.plan(_plan, x, z, cote_plan) if plan_sol else DecorDepart.plan(_plan, gx, gz)
 				if hasard.randf() > smoothstep(0.2, 0.75, c.g) * (1.0 - 0.6 * c.b) or DecorDepart.dans_un_batiment(_murs, gx, gz, 0.1):
 					continue
 			elif not sur_colline:
@@ -126,7 +131,7 @@ func _semer() -> void:
 		m.material_override = matiere
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.position = milieu
-		m.visibility_range_end = 60.0 if suit_le_plan else 85.0
+		m.visibility_range_end = 60.0 if _plan else 85.0
 		m.visibility_range_end_margin = 12.0
 		add_child(m)
 

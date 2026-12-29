@@ -24,6 +24,9 @@ TEXTURES = {
     "rock_face": "roche",
     "brown_mud_02": "terre",
     "forrest_ground_01": "sousbois",
+    # Récif des Mouettes : l'aiguille et la lande.
+    "rock_boulder_dry": "falaise",
+    "coast_land_rocks_01": "lande",
     # Bâtiments (scripts/batisseur.gd) et rues.
     "cobblestone_floor_08": "paves",
     "old_stone_wall": "pierre",

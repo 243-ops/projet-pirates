@@ -1,0 +1,30 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/world/sol.gdshader" id="0"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/sable_couleur.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/sable_normale.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/herbe_couleur.jpg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/herbe_normale.jpg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/terre_couleur.jpg" id="5"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/terre_normale.jpg" id="6"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/lande_couleur.jpg" id="7"]
+[ext_resource type="Texture2D" path="res://assets/polyhaven/textures/lande_normale.jpg" id="8"]
+[ext_resource type="Texture2D" path="res://assets/textures/recif_sol.png" id="9"]
+
+[resource]
+shader = ExtResource("0")
+shader_parameter/teinte = Color(1, 0.93, 0.8, 1)
+shader_parameter/couleur = ExtResource("1")
+shader_parameter/relief = ExtResource("2")
+shader_parameter/couleur_herbe = ExtResource("3")
+shader_parameter/relief_herbe = ExtResource("4")
+shader_parameter/couleur_terre = ExtResource("5")
+shader_parameter/relief_terre = ExtResource("6")
+shader_parameter/couleur_bois = ExtResource("7")
+shader_parameter/relief_bois = ExtResource("8")
+shader_parameter/plan = ExtResource("9")
+shader_parameter/cote_plan = 80.0
+shader_parameter/centre_plan = Vector2(170, -230)
+shader_parameter/echelle = 0.17
+shader_parameter/teinte_herbe = Color(0.52, 0.54, 0.44, 1)
+shader_parameter/eclat = 1.6

@@ -65,9 +65,9 @@ static func image() -> Image:
 	return _image
 
 
-static func plan(image: Image, x: float, z: float) -> Color:
+static func plan(image: Image, x: float, z: float, largeur := COTE) -> Color:
 	var cote := image.get_width()
-	return image.get_pixel(clampi(int((x / COTE + 0.5) * cote), 0, cote - 1), clampi(int((z / COTE + 0.5) * cote), 0, cote - 1))
+	return image.get_pixel(clampi(int((x / largeur + 0.5) * cote), 0, cote - 1), clampi(int((z / largeur + 0.5) * cote), 0, cote - 1))
 
 
 func _ready() -> void:
