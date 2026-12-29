@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/palmier.tscn" id="1_palmier"]
 [ext_resource type="Script" path="res://scripts/ile.gd" id="2_ile"]
 [ext_resource type="Script" path="res://scripts/port_depart.gd" id="port_depart"]
+[ext_resource type="Script" path="res://scripts/village_depart.gd" id="village_depart"]
 
 [node name="Ile" type="Node3D"]
 script = ExtResource("2_ile")
@@ -144,6 +145,9 @@ zones_libres = Array[Vector3]([Vector3(-36, 0, 20), Vector3(-20, 30, 24), Vector
 
 [node name="Port" type="Node3D" parent="."]
 script = ExtResource("port_depart")
+
+[node name="VillageDecor" type="Node3D" parent="."]
+script = ExtResource("village_depart")
 
 [node name="Herbe" type="Node3D" parent="."]
 script = ExtResource("herbe_script")

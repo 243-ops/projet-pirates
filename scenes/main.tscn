@@ -1,9 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/kenney/pirate-kit/barrel.glb" id="acc0"]
-[ext_resource type="PackedScene" path="res://assets/kenney/pirate-kit/crate.glb" id="acc2"]
-[ext_resource type="PackedScene" path="res://assets/quaternius/pirate-kit/Prop_Barrel.gltf" id="acc4"]
-[ext_resource type="PackedScene" path="res://assets/quaternius/village-megakit/Prop_Crate.gltf" id="acc6"]
 [ext_resource type="PackedScene" path="res://assets/quaternius/village-megakit/Prop_Wagon.gltf" id="acc7"]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
@@ -223,48 +219,6 @@ transform = Transform3D(0.8192, 0, -0.5736, 0, 1, 0, 0.5736, 0, 0.8192, -45.5, 1
 script = ExtResource("mi_script")
 scene = ExtResource("acc7")
 longueur = 3.4
-collision = true
-
-[node name="CaisseVillage1" type="Node3D" parent="Decor"]
-transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, -28.3, 1, 7.2)
-script = ExtResource("mi_script")
-scene = ExtResource("acc6")
-longueur = 0.9
-collision = true
-
-[node name="CaisseVillage2" type="Node3D" parent="Decor"]
-transform = Transform3D(0.9397, 0, -0.3420, 0, 1, 0, 0.3420, 0, 0.9397, -27.4, 1, 7.6)
-script = ExtResource("mi_script")
-scene = ExtResource("acc6")
-longueur = 0.9
-collision = true
-
-[node name="CaisseVillage3" type="Node3D" parent="Decor"]
-transform = Transform3D(0.9962, 0, 0.0872, 0, 1, 0, -0.0872, 0, 0.9962, -27.9, 1, 7.3)
-script = ExtResource("mi_script")
-scene = ExtResource("acc6")
-longueur = 0.8
-collision = true
-
-[node name="TonneauVillage" type="Node3D" parent="Decor"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -44.0, 1, -7.5)
-script = ExtResource("mi_script")
-scene = ExtResource("acc4")
-longueur = 0.9
-collision = true
-
-[node name="CaisseRue1" type="Node3D" parent="Decor"]
-transform = Transform3D(0.9397, 0, 0.3420, 0, 1, 0, -0.3420, 0, 0.9397, -34.7, 1, 32)
-script = ExtResource("mi_script")
-scene = ExtResource("acc2")
-longueur = 0.9
-collision = true
-
-[node name="CaisseRue2" type="Node3D" parent="Decor"]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -9, 1, 32)
-script = ExtResource("mi_script")
-scene = ExtResource("acc0")
-longueur = 0.9
 collision = true
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]

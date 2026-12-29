@@ -257,6 +257,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   `load` et non `preload` (sinon le moteur peut se bloquer à la première image). Plan du sol de l'île : `outils/masque_depart.py` → `assets/textures/depart_sol.png`
   (rouge sentiers, vert prés, bleu bosquets), lu par `sol.gdshader` (`plan`, matière `depart.tres`), `herbe.gd` (`suit_le_plan`),
   `scripts/decor_depart.gd` (nœud « Nature » d'ile.tscn : arbres, fleurs, herbes au pied des murs, `BLOCS`) et les bruits de pas. Déplacer un bâtiment = revoir ce plan.
+- Décors de l'île dessinés en code : base commune `scripts/decor_code.gd` (dalles, pierres, bois, sacs, lanternes sur poteau `_accrocher` + `_poteau`,
+  objets scannés `_garnir(liste, sol)`), héritée par `port_depart.gd` et `scripts/village_depart.gd` (nœud « VillageDecor » d'ile.tscn : place, puits, rue, étals de
+  Margot et d'Ophélie, abords des maisons, potager, linge, parvis et bannières du palais). `CHEMINS` et `DALLAGES` y suivent les sentiers de `outils/masque_depart.py` :
+  changer les deux ensemble. Portes des maisons et noir derrière les vitres : `batisseur.gd` (`close`, `noircir`).
 
 ## Enchaînement des quêtes
 

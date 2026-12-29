@@ -12,7 +12,8 @@ const PORTEE := 53.0
 ## Endroits à garder libres : (x, z, rayon). S'y ajoutent les lieux de scripts/lieux.gd.
 const LIBRES: Array[Vector3] = [
 	Vector3(10, -8, 3.0), Vector3(47, -27, 2.5), Vector3(-52, -24, 2.5), Vector3(20, -54, 2.5), Vector3(30, 24, 12.5),
-	Vector3(-28, -38, 11.0), Vector3(-28, -26, 4.0), Vector3(-29.2, 8, 3.0)]
+	Vector3(-28, -38, 11.0), Vector3(-28, -26, 4.0), Vector3(-29.2, 8, 3.0),
+	Vector3(-43.6, -17.8, 2.0), Vector3(-41.8, -17.8, 2.0)]
 const ARBRES := ["island_tree_01", "tree_small_02", "island_tree_02", "island_tree_03", "tree_small_02"]
 const HAUTEURS := {"island_tree_01": Vector2(6.0, 8.0), "island_tree_02": Vector2(4.5, 6.0), "island_tree_03": Vector2(4.0, 5.5), "tree_small_02": Vector2(6.5, 9.0)}
 ## Falaises et gros blocs : modèle, morceau, x, z, enfoncement, tour (degrés), taille.

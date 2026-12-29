@@ -67,8 +67,7 @@ func _habiller(n: CSGShape3D, genre: String) -> void:
 		"Pot":
 			var o := _cacher(n)
 			Tourneur.objet(o, [Vector2(0, -0.2), Vector2(0.11, -0.2), Vector2(0.17, 0.02), Vector2(0.19, 0.02), Vector2(0.19, 0.07), Vector2(0.15, 0.07), Vector2(0, 0.03)], _terre, Vector3.ZERO, 14)
-			var plante: String = ["Fern_1", "Plant_1", "Clover_1", "Flower_3_Group"][numero % 4]
-			_modele(o, NATURE + plante + ".gltf", 0.5, Vector3(0, 0.03, 0), numero % 360)
+			o.add_to_group("pot_a_planter")  # fleuri par village_depart.gd
 		"Lampadaire":
 			var o := _cacher(n)
 			Tourneur.objet(o, [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.13, 0.2), Vector2(0.09, 0.3), Vector2(0.07, 1.4), Vector2(0.095, 1.46), Vector2(0.06, 1.54), Vector2(0.05, h - 0.1), Vector2(0.2, h - 0.02), Vector2(0.22, h + 0.02), Vector2(0, h + 0.02)], _fer, Vector3(0, -h / 2.0, 0), 12)
@@ -89,8 +88,7 @@ func _habiller(n: CSGShape3D, genre: String) -> void:
 			f.position.y = -h / 2.0
 			o.add_child(f)
 		"Puits":
-			var o := _cacher(n)
-			_puits(o, h)
+			_cacher(n)  # dessiné par village_depart.gd
 		"Enclume":
 			var o := _cacher(n)
 			_boite(o, Vector3(0.6, 0.4, 0.55), Vector3(0, -0.2, 0), BOIS)
@@ -199,33 +197,3 @@ func _bougie(parent: Node, p: Vector3) -> void:
 	feu.emission = Color(1.0, 0.6, 0.2)
 	feu.emission_energy_multiplier = 5.0
 	Tourneur.objet(parent, [Vector2(0, 0.14), Vector2(0.012, 0.16), Vector2(0, 0.21)], feu, p, 8)
-
-
-func _puits(n: Node3D, h: float) -> void:
-	var b := Vector3(0, -h / 2.0, 0)
-	var pierre: StandardMaterial3D = PIERRE.duplicate()
-	pierre.albedo_color = Color(1.15, 1.08, 0.96)
-	pierre.uv1_scale = Vector3.ONE * 0.7
-	pierre.cull_mode = BaseMaterial3D.CULL_DISABLED
-	Tourneur.objet(n, [Vector2(1.08, 0), Vector2(1.0, 0.1), Vector2(1.0, h - 0.12), Vector2(1.1, h - 0.1), Vector2(1.1, h), Vector2(0.78, h), Vector2(0.78, 0.1)], pierre, b, 24)
-	var eau := StandardMaterial3D.new()
-	eau.albedo_color = Color(0.02, 0.09, 0.11)
-	eau.roughness = 0.05
-	Tourneur.objet(n, [Vector2(0.8, 0.35), Vector2(0, 0.35)], eau, b, 24)
-	for c in [-1.0, 1.0]:
-		_boite(n, Vector3(0.12, 1.9, 0.12), Vector3(c * 0.95, h / 2.0 + 0.9, 0), BOIS)
-	var treuil := Tourneur.objet(n, [Vector2(0.06, -1.0), Vector2(0.06, -0.35), Vector2(0.12, -0.3), Vector2(0.12, 0.3), Vector2(0.06, 0.35), Vector2(0.06, 1.0)], BOIS, Vector3(0, h / 2.0 + 1.05, 0), 12)
-	treuil.rotation.z = PI / 2.0
-	var corde := StandardMaterial3D.new()
-	corde.albedo_color = Color(0.5, 0.38, 0.22)
-	Tourneur.objet(n, [Vector2(0.015, 0.12), Vector2(0.015, 1.05)], corde, Vector3(0, h / 2.0, 0.1), 6)
-	_modele(n, PIRATE + "Prop_Bucket.gltf", 0.36, Vector3(0, h / 2.0 - 0.2, 0.1), 20)
-	for c in [-1.0, 1.0]:
-		var pan := MeshInstance3D.new()
-		var m := BoxMesh.new()
-		m.size = Vector3(2.5, 0.06, 1.05)
-		pan.mesh = m
-		pan.material_override = BOIS
-		pan.position = Vector3(0, h / 2.0 + 1.95, c * 0.42)
-		pan.rotation.x = c * 0.62
-		n.add_child(pan)

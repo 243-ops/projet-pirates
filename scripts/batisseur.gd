@@ -10,7 +10,7 @@ const TOITS := {4: [4, 6, 8], 6: [4, 6, 8, 10, 12, 14], 8: [8, 10, 12, 14]}
 static var _vitre: StandardMaterial3D
 
 
-static func construire(parent: Node3D, largeur: float, profondeur: float, hauteur: float, brique: bool, teinte := Color.WHITE, fond_plein := false) -> Node3D:
+static func construire(parent: Node3D, largeur: float, profondeur: float, hauteur: float, brique: bool, teinte := Color.WHITE, fond_plein := false, close := false) -> Node3D:
 	# Largeur impaire en morceaux (4 ou 6 m → 2 ou 3 morceaux) : 6 m dès que possible pour centrer la porte.
 	var l := 6 if largeur >= 5.0 else 4
 	var p: int = TOITS[l][0]
@@ -37,6 +37,9 @@ static func construire(parent: Node3D, largeur: float, profondeur: float, hauteu
 			if devant == "Window_Wide_Round":
 				_morceau(groupe, "Window_Wide_Round1", Vector3(x, y, p / 2.0), 0.0)
 				_morceau(groupe, "WindowShutters_Wide_Round_Open", Vector3(x, y, p / 2.0), 0.0)
+			elif close:
+				_morceau(groupe, "DoorFrame_Round_WoodDark", Vector3(x, y, p / 2.0), 0.0)
+				_morceau(groupe, "Door_%d_Round" % [1, 2, 4, 8][absi(hash(String(parent.name))) % 4], Vector3(x - 0.51, y, p / 2.0 - 0.02), 0.0)
 			_morceau(groupe, pan + ("Window_Wide_Round" if i == porte and not fond_plein else "Straight"), Vector3(x, y, -p / 2.0), PI)
 			if i == porte and not fond_plein:
 				_morceau(groupe, "Window_Wide_Round1", Vector3(x, y, -p / 2.0), PI)
@@ -72,14 +75,15 @@ static func tour(parent: Node3D, centre: Vector3, etages: int, brique: bool) -> 
 		for i in 2:
 			var d := -1.0 + 2.0 * i
 			var fenetre := mur + ("Window_Thin_Round" if (e + i) % 2 == 1 else "Straight")
-			_morceau(groupe, fenetre, Vector3(d, y, 2.0), 0.0)
-			_morceau(groupe, fenetre, Vector3(-d, y, -2.0), PI)
-			_morceau(groupe, fenetre, Vector3(2.0, y, -d), PI / 2.0)
-			_morceau(groupe, fenetre, Vector3(-2.0, y, d), -PI / 2.0)
+			for face in [[Vector3(d, y, 2.0), 0.0], [Vector3(-d, y, -2.0), PI], [Vector3(2.0, y, -d), PI / 2.0], [Vector3(-2.0, y, d), -PI / 2.0]]:
+				_morceau(groupe, fenetre, face[0], face[1])
+				if (e + i) % 2 == 1:
+					_morceau(groupe, "Window_Thin_Round1", face[0], face[1])
 		for c in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			_morceau(groupe, "Corner_Exterior_Brick", Vector3(c.x * 2.0, y, c.y * 2.0), 0.0)
 	_morceau(groupe, "Roof_Tower_RoundTiles", Vector3(0, 3.0 * etages, 0), 0.0)
 	_fondre(groupe)
+	noircir(groupe, Vector3(3.3, 3.0 * etages, 3.3))
 	# Collision simple : un bloc plein.
 	var corps := StaticBody3D.new()
 	var forme := CollisionShape3D.new()
@@ -90,6 +94,21 @@ static func tour(parent: Node3D, centre: Vector3, etages: int, brique: bool) -> 
 	corps.add_child(forme)
 	groupe.add_child(corps)
 	return groupe
+
+
+## Derrière les vitres : une pièce sombre, pas le ciel de l'autre côté.
+static func noircir(parent: Node3D, taille: Vector3) -> void:
+	var piece := MeshInstance3D.new()
+	var cube := BoxMesh.new()
+	cube.size = taille
+	var nuit := StandardMaterial3D.new()
+	nuit.albedo_color = Color(0.13, 0.085, 0.055)
+	nuit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cube.material = nuit
+	piece.mesh = cube
+	piece.position.y = taille.y / 2.0
+	piece.set_meta("genere", true)
+	parent.add_child(piece)
 
 
 static func _morceau(parent: Node3D, nom: String, position_locale: Vector3, angle: float) -> void:

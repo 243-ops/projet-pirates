@@ -1,12 +1,9 @@
-extends Node3D
+extends "res://scripts/decor_code.gd"
 ## Le port de l'Île du Départ : quai de pierre, ponton de planches sur pilotis, grue de chargement, cordages, filets
 ## qui sèchent, marchandises (scans Poly Haven) et barque en réparation chez Maître Calfat. Origine = centre de l'île.
 ## Les collisions et les lanternes sont posées tout de suite ; ce qui se voit est dessiné juste après la première image.
 
-const Atelier := preload("res://scripts/atelier.gd")
-const Nature := preload("res://scripts/nature.gd")
 const Navire := preload("res://scripts/navire.gd")
-const TEXTURES := "res://assets/polyhaven/textures/"
 
 ## Quai : demi-largeur, bord côté sable, bord côté mer, dessus (à peine plus haut que la plage).
 const DEMI := 13.0
@@ -40,9 +37,6 @@ const MARCHANDISES := [
 	["wooden_barrels_01", 1, 13.9, 49.4, -0.02, 70.0, 1.05], ["wooden_bucket_01", 0, 14.6, 49.0, -0.02, 10.0, 0.85], ["wooden_barrels_01", 2, 21.8, 47.4, -0.02, 25.0, 1.0],
 ]
 
-var _a: Atelier
-var _hasard := RandomNumberGenerator.new()
-
 
 func _ready() -> void:
 	_hasard.seed = 61
@@ -50,12 +44,7 @@ func _ready() -> void:
 	_bloc(GRUE + Vector3(0, 1.5, 0), Vector3(0.9, 3.0, 0.9))
 	_bloc(CALE + Vector3(0, 0.9, 0), Vector3(2.3, 1.8, 6.0), "Bois", CALE_TOUR)
 	_bloc(Vector3(-10.2, 1.9, 52.3), Vector3(3.8, 1.8, 0.4))
-	for l in LANTERNES:
-		_bloc(Vector3(l.x, 2.0, l.y), Vector3(0.2, 2.0, 0.2))
-		var lanterne := Node3D.new()
-		lanterne.name = "Lanterne"
-		lanterne.position = Vector3(l.x + l.z * 0.62, HAUT + 2.35, l.y)
-		add_child(lanterne, true)
+	_accrocher(LANTERNES, HAUT)
 	for x: float in BORNES:
 		_bloc(Vector3(x, HAUT + 0.3, Z_MER - 0.75), Vector3(0.4, 0.6, 0.4))
 	# Les sols et la première image du jeu d'abord (voir nature.gd).
@@ -69,54 +58,13 @@ func _ready() -> void:
 	_dessiner(_chantier, 90.0)
 	_dessiner(_poteaux, 0.0)
 	_dessiner(_sacs, 75.0)
-	_poser_marchandises()
-
-
-func _bloc(p: Vector3, taille: Vector3, nom := "Bois", tour := 0.0) -> void:
-	var corps := StaticBody3D.new()
-	corps.name = nom
-	var forme := CollisionShape3D.new()
-	forme.shape = BoxShape3D.new()
-	forme.shape.size = taille
-	corps.add_child(forme)
-	corps.position = p
-	corps.rotation_degrees.y = tour
-	add_child(corps, true)
-
-
-## Chaque partie du port est un seul maillage, caché au-delà de `portee` (0 = toujours visible).
-func _dessiner(partie: Callable, portee: float) -> void:
-	_a = Atelier.new()
-	partie.call()
-	var vue := MeshInstance3D.new()
-	vue.name = String(partie.get_method()).trim_prefix("_").capitalize()
-	vue.mesh = _a._fondre()
-	vue.visibility_range_end = portee
-	add_child(vue, true)
-
-
-func _pierre(texture: String, teinte: Color, echelle: float, flaques := 0.0, gris := 0.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://scenes/world/quai.gdshader")
-	m.set_shader_parameter("couleur", load(TEXTURES + texture + "_couleur.jpg"))
-	m.set_shader_parameter("relief", load(TEXTURES + texture + "_normale.jpg"))
-	m.set_shader_parameter("teinte", teinte)
-	m.set_shader_parameter("echelle", echelle)
-	m.set_shader_parameter("flaques", flaques)
-	m.set_shader_parameter("gris", gris)
-	return m
-
-
-func _bois(clair: float) -> Material:
-	return Atelier._boiserie(Color(1.5, 1.42, 1.3) * clair)
+	_garnir(MARCHANDISES, HAUT)
 
 
 func _quai() -> void:
 	var paves := _pierre("paves", Color(0.72, 0.68, 0.62), 0.42, 1.0)
 	var mur := _pierre("pierre", Color(0.66, 0.63, 0.58), 0.4)
-	var dalles: Array[ShaderMaterial] = []
-	for c in [0.86, 0.74, 0.96]:
-		dalles.append(_pierre("roche", Color(1.5, 1.42, 1.28) * c, 0.55, 0.0, 0.85))
+	var dalles := _dalles()
 	var bas := -2.2
 	_a._quad(paves, [Vector3(-DEMI, HAUT, Z_TERRE), Vector3(DEMI, HAUT, Z_TERRE), Vector3(DEMI, HAUT, Z_MER), Vector3(-DEMI, HAUT, Z_MER)], Vector3.UP)
 	_a._quad(mur, [Vector3(-DEMI, bas, Z_MER), Vector3(DEMI, bas, Z_MER), Vector3(DEMI, HAUT, Z_MER), Vector3(-DEMI, HAUT, Z_MER)], Vector3.BACK)
@@ -147,28 +95,6 @@ func _quai() -> void:
 	# Anneaux d'amarrage scellés dans le mur.
 	for x in [-10.4, -6.3, 2.9, 7.4, 10.6]:
 		_anneau(fer, Vector3(x, 0.52, Z_MER + 0.07), 0.12, 0.018)
-
-
-## Pierre taillée : une boîte aux arêtes du dessus rabattues.
-func _dalle(m: Material, taille: Vector3, t: Transform3D) -> void:
-	var d := taille / 2.0
-	var r := 0.035
-	var haut := [Vector3(-d.x + r, d.y, -d.z + r), Vector3(d.x - r, d.y, -d.z + r), Vector3(d.x - r, d.y, d.z - r), Vector3(-d.x + r, d.y, d.z - r)]
-	var milieu := [Vector3(-d.x, d.y - r, -d.z), Vector3(d.x, d.y - r, -d.z), Vector3(d.x, d.y - r, d.z), Vector3(-d.x, d.y - r, d.z)]
-	_a._quad(m, [t * haut[0], t * haut[1], t * haut[2], t * haut[3]], t.basis.y)
-	for i in 4:
-		var j := (i + 1) % 4
-		var dehors: Vector3 = t.basis * ((milieu[i] + milieu[j]) * Vector3(1, 0, 1)).normalized()
-		_a._quad(m, [t * milieu[i], t * milieu[j], t * haut[j], t * haut[i]], dehors + t.basis.y)
-		var chute := Vector3.DOWN * (taille.y - r)
-		_a._quad(m, [t * (milieu[i] + chute), t * (milieu[j] + chute), t * milieu[j], t * milieu[i]], dehors)
-
-
-func _anneau(m: Material, c: Vector3, r: float, gros: float) -> void:
-	for k in 12:
-		var a := TAU * k / 12.0
-		var b := TAU * (k + 1) / 12.0
-		_a._tube(m, c + Vector3(cos(a), sin(a) - 1.0, 0) * r, c + Vector3(cos(b), sin(b) - 1.0, 0) * r, gros, gros, 5)
 
 
 func _ponton() -> void:
@@ -204,17 +130,6 @@ func _ponton() -> void:
 			if cote > 0.0 and i == 0:
 				continue  # place libre pour monter à bord
 			_a._cordage(Vector3(cote, 1.42, c), Vector3(cote, 1.42, c + 4.5), 0.024, 0.3)
-
-
-## Tours de cordage autour d'un poteau.
-func _enrouler(p: Vector3, r: float, tours: int) -> void:
-	var chanvre := Atelier._unie(Color(0.55, 0.42, 0.25), 0.95, 0.0)
-	for k in tours:
-		for i in 10:
-			var a := TAU * i / 10.0
-			var b := TAU * (i + 1) / 10.0
-			var y := p + Vector3.UP * 0.045 * k
-			_a._tube(chanvre, y + Vector3(cos(a), 0, sin(a)) * (r + 0.012), y + Vector3(cos(b), 0, sin(b)) * (r + 0.012), 0.024, 0.024, 5)
 
 
 func _amarres() -> void:
@@ -293,14 +208,6 @@ func _grue() -> void:
 		var coin := charge + Vector3(cos(a) * 0.5, 0.0, sin(a) * 0.5)
 		_a._cordage(croc + Vector3(0, -0.24, 0), coin + Vector3(0, 0.56, 0), 0.016)
 		_a._cordage(coin + Vector3(0, 0.56, 0), charge, 0.016)
-
-
-func _enrouler_x(p: Vector3, r: float) -> void:
-	var chanvre := Atelier._unie(Color(0.55, 0.42, 0.25), 0.95, 0.0)
-	for i in 10:
-		var a := TAU * i / 10.0
-		var b := TAU * (i + 1) / 10.0
-		_a._tube(chanvre, p + Vector3(0, cos(a), sin(a)) * (r + 0.01), p + Vector3(0, cos(b), sin(b)) * (r + 0.01), 0.024, 0.024, 5)
 
 
 ## Mailles d'un filet de pêche, dessinées une fois (losanges, transparent entre les fils).
@@ -411,34 +318,9 @@ func _chantier() -> void:
 		_a._boite(clair, Vector3(_hasard.randf_range(0.04, 0.2), 0.012, 0.04), Transform3D(Basis.from_euler(Vector3(0, _hasard.randf() * TAU, 0)), p))
 
 
-func _poteaux() -> void:
-	var bois := _bois(0.62)
-	var fer := Atelier._unie(Color(0.13, 0.11, 0.1), 0.6, 0.6)
-	var flamme := Atelier._unie(Color(1.0, 0.62, 0.22), 1.0, 0.0, 2.6)
-	for l in LANTERNES:
-		var p := Vector3(l.x, 0.9, l.y)
-		_a._poutre(bois, p, p + Vector3.UP * 2.75, 0.15, 0.15)
-		_a._boite(bois, Vector3(0.21, 0.06, 0.21), Transform3D(Basis.IDENTITY, p + Vector3.UP * 2.8))
-		var bout := p + Vector3(l.z * 0.62, 2.62, 0)
-		_a._tube(fer, p + Vector3(0, 2.62, 0), bout + Vector3(l.z * 0.06, 0, 0), 0.02, 0.016, 6)
-		_a._tube(fer, p + Vector3(0, 2.25, 0), p + Vector3(l.z * 0.36, 2.62, 0), 0.014, 0.014, 6)
-		_poser("wooden_lantern_01", 0, bout + Vector3(0, -0.72, 0), 45.0, 1.35)
-		_a._tour(flamme, [Vector2(0, 0), Vector2(0.028, 0.03), Vector2(0.02, 0.08), Vector2(0, 0.14)], Transform3D(Basis.IDENTITY, bout + Vector3(0, -0.6, 0)), 7)
-
-
 ## Sacs de grain empilés et tonneaux couchés, calés par des coins de bois.
 func _sacs() -> void:
-	var toiles: Array[StandardMaterial3D] = []
-	for c in [Color(0.56, 0.45, 0.3), Color(0.48, 0.38, 0.25), Color(0.62, 0.52, 0.37)]:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.roughness = 0.97
-		m.normal_enabled = true
-		m.normal_texture = Atelier.TISSU
-		m.normal_scale = 1.5
-		m.uv1_triplanar = true
-		m.uv1_scale = Vector3.ONE * 5.0
-		toiles.append(m)
+	var toiles := _toiles()
 	for g in [Vector3(-12.0, HAUT, 57.9), Vector3(8.4, HAUT, 56.4), Vector3(-1.05, 0.995, 68.4)]:
 		for s in [Vector3(0, 0, 0), Vector3(0.05, 0, 0.52), Vector3(0.02, 0, -0.5), Vector3(0.02, 0.25, 0.25), Vector3(-0.02, 0.25, -0.27), Vector3(0, 0.49, 0.02)]:
 			if g.z > Z_MER and (s.y > 0.3 or s.z < -0.3):
@@ -459,40 +341,6 @@ func _sacs() -> void:
 	_bloc(Vector3(-5.04, HAUT + 0.7, 57.4), Vector3(2.7, 1.4, 1.0))
 
 
-## Un sac couché, ventru, avec son col noué.
-func _sac(m: Material, t: Transform3D) -> void:
-	var nu := 14
-	var nv := 10
-	var point := func(i: int, j: int) -> Vector3:
-		var a := TAU * i / nu
-		var x := lerpf(-1.0, 1.0, float(j) / nv)
-		var r := pow(1.0 - pow(absf(x), 3.4), 0.42) * (1.0 + 0.05 * sin(a * 3.0 + x * 5.0))
-		var haut := sin(a) * r * 0.155
-		return Vector3(x * 0.4, maxf(haut, -0.12) + 0.012 * sin(x * 9.0 + a * 2.0), cos(a) * r * 0.27)
-	for i in nu:
-		for j in nv:
-			var p := [t * point.call(i, j), t * point.call(i + 1, j), t * point.call(i + 1, j + 1), t * point.call(i, j + 1)]
-			var a := TAU * (i + 0.5) / nu
-			_a._quad(m, p, t.basis * Vector3((j + 0.5 - nv / 2.0) * 0.12, sin(a), cos(a)), [], [], true)
-	_a._tube(m, t * Vector3(0.38, 0, 0), t * Vector3(0.5, 0.03, 0.02), 0.045, 0.075, 8)
-
-
-func _poser(nom: String, variante: int, p: Vector3, tour: float, taille: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.name = "Marchandise"
-	m.mesh = Nature.variantes(nom)[variante]
-	m.position = p
-	m.rotation_degrees.y = tour
-	m.scale = Vector3.ONE * taille
-	m.visibility_range_end = 75.0
-	add_child(m, true)
-	return m
-
-
-func _poser_marchandises() -> void:
-	for f in MARCHANDISES:
-		var p := Vector3(f[2], HAUT + f[4], f[3])
-		var m := _poser(f[0], f[1], p, f[5], f[6])
-		var boite: AABB = m.mesh.get_aabb()
-		if boite.size.y * float(f[6]) > 0.3:
-			_bloc(p + Vector3.UP * boite.size.y * f[6] / 2.0, boite.size * float(f[6]), "Bois", f[5])
+func _poteaux() -> void:
+	for l in LANTERNES:
+		_poteau(l)
