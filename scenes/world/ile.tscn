@@ -125,6 +125,7 @@ nombre = 16
 rayon_min = 12.0
 rayon_max = 56.0
 graine = 7
+suit_le_plan = true
 
 [node name="DecorPalmiers" type="Node3D" parent="."]
 script = ExtResource("dec_script")

@@ -3,6 +3,9 @@ extends Node3D
 ## Il n'est ramassable que si une mission en cours utilise son « compteur » ;
 ## sinon, on peut seulement l'examiner. Une fois ramassé, il ne revient plus.
 
+const Modeles = preload("res://scripts/ressources_modeles.gd")
+const Nature = preload("res://scripts/nature.gd")
+
 enum Apparence { PLANTE, CAISSE, COQUILLAGE, MODELE }
 
 @export var compteur := "herbes_de_lune"
@@ -19,6 +22,7 @@ enum Apparence { PLANTE, CAISSE, COQUILLAGE, MODELE }
 
 var temps := 0.0
 var visuel: Node3D
+var _eclat: MeshInstance3D
 
 
 func _ready() -> void:
@@ -27,9 +31,9 @@ func _ready() -> void:
 	visuel = Node3D.new()
 	add_child(visuel)
 	match apparence:
-		Apparence.PLANTE: _construire_plante()
+		Apparence.PLANTE: _dessiner("herbe_lune", 1.15)
 		Apparence.CAISSE: _construire_caisse()
-		Apparence.COQUILLAGE: _construire_coquillage()
+		Apparence.COQUILLAGE: _dessiner("coquillage", 1.4)
 		Apparence.MODELE:
 			var m := Node3D.new()
 			m.set_script(preload("res://scripts/modele_importe.gd"))
@@ -43,6 +47,9 @@ func _ready() -> void:
 			lueur.omni_range = 3.0
 			lueur.position.y = 0.8
 			visuel.add_child(lueur)
+	_eclat = Modeles.eclat(0.75)
+	_eclat.visible = false
+	add_child(_eclat)
 	_appliquer_sauvegarde()
 	GameState.partie_chargee.connect(_appliquer_sauvegarde)
 
@@ -75,10 +82,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	temps += delta
-	# Il brille doucement quand la mission est en cours.
-	var actif := _mission_active()
-	visuel.scale = Vector3.ONE * (1.0 + (sin(temps * 4.0) * 0.08 if actif else 0.0))
+	temps -= delta
+	if temps < 0.0:  # l'éclat le signale tant que la mission est en cours
+		temps = 0.5
+		_eclat.visible = _mission_active()
 
 
 func _mission_active() -> bool:
@@ -111,59 +118,18 @@ func interagir(_joueur: Node3D) -> void:
 
 # --- Apparences --------------------------------------------------------------
 
-func _matiere(couleur: Color, lumineuse := false) -> StandardMaterial3D:
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = couleur
-	matiere.roughness = 0.8
-	if lumineuse:
-		matiere.emission_enabled = true
-		matiere.emission = couleur
-		matiere.emission_energy_multiplier = 0.8
-	return matiere
+func _dessiner(nom: String, echelle := 1.0) -> void:
+	var tirage := hash(position.snappedf(0.1))
+	var m := MeshInstance3D.new()
+	m.mesh = Modeles.modele(nom, tirage)
+	m.scale = Vector3.ONE * echelle
+	m.rotation.y = tirage % 628 / 100.0
+	visuel.add_child(m)
 
 
-func _maille(forme: Mesh, position_locale: Vector3, rotation_locale := Vector3.ZERO) -> void:
-	var instance := MeshInstance3D.new()
-	instance.mesh = forme
-	instance.position = position_locale
-	instance.rotation = rotation_locale
-	visuel.add_child(instance)
-
-
-func _construire_plante() -> void:
-	var tige := CylinderMesh.new()
-	tige.top_radius = 0.03
-	tige.bottom_radius = 0.04
-	tige.height = 0.6
-	tige.material = _matiere(Color(0.25, 0.55, 0.3))
-	for i in 5:
-		var angle := TAU * i / 5.0
-		var penche := Vector3(cos(angle), 0, sin(angle)) * 0.12
-		_maille(tige, Vector3(0, 0.3, 0) + penche, Vector3(sin(angle) * 0.3, 0, -cos(angle) * 0.3))
-	var fleur := SphereMesh.new()
-	fleur.radius = 0.12
-	fleur.height = 0.2
-	fleur.material = _matiere(Color(0.75, 0.85, 1.0), true)
-	for i in 3:
-		var angle := TAU * i / 3.0
-		_maille(fleur, Vector3(cos(angle) * 0.15, 0.62, sin(angle) * 0.15))
-
-
+## Une caisse échouée, un peu penchée, à moitié prise dans le sol.
 func _construire_caisse() -> void:
-	var boite := BoxMesh.new()
-	boite.size = Vector3(0.8, 0.6, 0.6)
-	boite.material = _matiere(Color(0.55, 0.38, 0.2))
-	_maille(boite, Vector3(0, 0.3, 0), Vector3(0, 0.4, 0.08))
-	var cercle := BoxMesh.new()
-	cercle.size = Vector3(0.84, 0.08, 0.64)
-	cercle.material = _matiere(Color(0.3, 0.3, 0.32))
-	_maille(cercle, Vector3(0, 0.45, 0), Vector3(0, 0.4, 0.08))
-
-
-func _construire_coquillage() -> void:
-	var coquille := SphereMesh.new()
-	coquille.radius = 0.22
-	coquille.height = 0.2
-	coquille.is_hemisphere = true
-	coquille.material = _matiere(Color(1.0, 0.7, 0.75), true)
-	_maille(coquille, Vector3(0, 0.05, 0))
+	var caisse := Nature.poser(visuel, "wooden_crate_01", Vector3(0, -0.05, 0), 25.0)
+	caisse.rotation.z = 0.09
+	caisse.scale = Vector3.ONE * 0.75 / maxf(caisse.mesh.get_aabb().size.x, 0.1)
+	caisse.visibility_range_end = 90.0

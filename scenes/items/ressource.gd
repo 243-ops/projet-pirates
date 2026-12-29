@@ -3,12 +3,14 @@ extends Node3D
 ## Il repousse au bout d'un moment. La compétence de récolte donne parfois le double.
 
 const Objets = preload("res://scripts/objets.gd")
+const Modeles = preload("res://scripts/ressources_modeles.gd")
 const DELAI_REPOUSSE := 150.0
 
 @export var materiau := "lin"
 @export var distance_interaction := 2.4
 
-var temps := 0.0
+## Pente du sol à cet endroit.
+var normale := Vector3.UP
 var visuel: Node3D
 
 
@@ -17,11 +19,6 @@ func _ready() -> void:
 	visuel = Node3D.new()
 	add_child(visuel)
 	_construire()
-
-
-func _process(delta: float) -> void:
-	temps += delta
-	visuel.rotation.y = temps * 0.6
 
 
 func texte_invite() -> String:
@@ -44,33 +41,16 @@ func interagir(_joueur: Node3D) -> void:
 		add_to_group("interactif")
 
 
-## Une petite touffe de la couleur du matériau, qui brille un peu pour se voir de loin.
+## Le modèle du matériau, posé sur la pente, et l'éclat qui le signale de temps en temps.
 func _construire() -> void:
-	var couleur: Color = Objets.MATERIAUX.get(materiau, {"couleur": Color.WHITE})["couleur"]
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = couleur
-	matiere.emission_enabled = true
-	matiere.emission = couleur
-	matiere.emission_energy_multiplier = 0.35
-	var tige := StandardMaterial3D.new()
-	tige.albedo_color = Color(0.3, 0.45, 0.25)
-	for i in 4:
-		var angle := TAU * i / 4.0
-		var brin := MeshInstance3D.new()
-		var cylindre := CylinderMesh.new()
-		cylindre.top_radius = 0.02
-		cylindre.bottom_radius = 0.035
-		cylindre.height = 0.45
-		cylindre.material = tige
-		brin.mesh = cylindre
-		brin.position = Vector3(cos(angle) * 0.1, 0.22, sin(angle) * 0.1)
-		brin.rotation = Vector3(sin(angle) * 0.35, 0, -cos(angle) * 0.35)
-		visuel.add_child(brin)
-		var bout := MeshInstance3D.new()
-		var boule := SphereMesh.new()
-		boule.radius = 0.09
-		boule.height = 0.16
-		boule.material = matiere
-		bout.mesh = boule
-		bout.position = Vector3(cos(angle) * 0.2, 0.45, sin(angle) * 0.2)
-		visuel.add_child(bout)
+	var tirage := RandomNumberGenerator.new()
+	tirage.seed = hash(position.snappedf(0.1))
+	var vue := MeshInstance3D.new()
+	vue.mesh = Modeles.modele(materiau, tirage.randi() % Modeles.VARIANTES)
+	vue.rotation.y = tirage.randf() * TAU
+	vue.scale = Vector3.ONE * tirage.randf_range(1.05, 1.35) * (1.15 if materiau in Modeles.PLANTES else 1.0)
+	vue.visibility_range_end = 60.0
+	visuel.add_child(vue)
+	if not materiau in Modeles.PLANTES:
+		visuel.quaternion = Quaternion(Vector3.UP, normale.normalized())
+	add_child(Modeles.eclat(minf(vue.mesh.get_aabb().end.y * vue.scale.y * 0.85, 0.6)))

@@ -266,6 +266,9 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   (`_objet`, `_disposer([[nom, x, y, z, angle, échelle, variante]])`), les fenêtres et rais de lumière (`_eclairer_piece`, `_rai`, `_lucarne`, `rayon.gdshader`).
   `scripts/clarte.gd` : jour / nuit de la pièce et sonde de reflets, allumée seulement à moins de 24 m (il lui faut une quinzaine d'images pour se calculer :
   attendre 32 images avant une photo). Sa boîte doit déborder dans les murs, sinon le ciel s'y reflète. `style["clarte"]` = lumière ambiante, `force` = lampes.
+- Ressources à ramasser : `scripts/ressources_modeles.gd` dessine un vrai objet par matériau (`modele(id, k)`, 3 variantes partagées ; en ajouter un = une
+  fonction `_<id>()`), plus `herbe_lune` et `coquillage` pour `objet_mission.gd`. Matière `scenes/items/glane.gdshader` (deux teintes, grain, nacre, vent),
+  repérage par `eclat()` (étoile qui scintille par moments, pas de lueur permanente). `recolte.gd` `suit_le_plan` = seulement dans les prés de l'Île du Départ.
 
 ## Enchaînement des quêtes
 
