@@ -191,7 +191,7 @@ func _semer_sous_bois() -> void:
 				elif de < 0.175:
 					_planter("dry_branches_medium_01", gx, gz, taille * 0.62, 40.0)
 				elif de < 0.26:
-					_planter("nettle_plant", gx, gz, taille * 3.2, 30.0)
+					_herbe_folle(gx, gz, taille)
 				elif de < 0.36:
 					_planter("moss_01", gx, gz, taille * 13.0, 26.0, false, "", 1.0)
 				elif de > 0.955 and c.r < 0.02:
@@ -213,6 +213,11 @@ func _semer_sous_bois() -> void:
 					_grandir(p, int(absf(tache) * 40.0))
 				elif de > 0.93:
 					_planter("grass_medium_01", gx, gz, taille * 1.4, 36.0, false, "tall")
+
+
+## Plante haute des clairières (chaque île a la sienne).
+func _herbe_folle(x: float, z: float, taille: float) -> void:
+	_planter("nettle_plant", x, z, taille * 3.2, 30.0)
 
 
 ## Mousse et fougères serrées au pied des géants ; joncs autour de l'étang.

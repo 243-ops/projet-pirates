@@ -681,151 +681,57 @@ func _plancher(decor: Node3D) -> void:
 			decor.bords.append([c[0].lerp(c[1], k / 6.0), c[0].lerp(c[1], (k + 1) / 6.0), false])
 
 
-## Marais des Lanternes : eau noire, vieil arbre moussu, roseaux, lucioles et passerelles.
+## Vieux arbres du marais : x, z, hauteur, espèce (scripts/arbre_marais.gd). outils/masque_marais.py les recopie. Le premier est l'Ancien.
+const ARBRES_MARAIS := [[4.4, -12.2, 23.0, 0], [9.2, -4.4, 10.5, 1], [-24.7, -8.0, 9.5, 2], [-5.1, -24.6, 12.0, 3], [-4.7, 27.9, 12.0, 1], [18.3, 20.9, 10.5, 2],
+	[-14.6, -9.0, 9.5, 3], [16.9, -25.4, 10.5, 1], [29.4, -3.7, 8.5, 2], [-11.4, -2.7, 8.5, 1], [8.5, -22.7, 9.5, 3], [-12.7, 22.6, 12.0, 3], [23.4, 15.0, 10.5, 1],
+	[21.4, -18.1, 9.5, 2], [-30.0, 8.0, 8.5, 2], [-24.0, 24.0, 9.5, 1], [28.0, -12.0, 8.5, 1]]
+## Bouts des passerelles du marais (x, z).
+const PASSERELLES := [[Vector2(4.75, 17.35), Vector2(3.2, 2.3)], [Vector2(-13.9, -13.7), Vector2(3.2, 2.3)], [Vector2(-16.0, 9.35), Vector2(3.2, 2.3)]]
+
+
+## Marais des Lanternes : eau noire, vieux arbres drapés de mousse, joncs, nénuphars, lucioles et passerelles.
 func _marais() -> void:
-	roche_teinte = Color(0.42, 0.42, 0.36)
-	roche_dessus = Color(0.17, 0.22, 0.07)
-	roche_part = 1.0
-	feuilles_teinte = Color(0.27, 0.32, 0.11, 1.0)
-	_relief("herbe", {"teinte_sable": Color(0.6, 0.54, 0.42), "teinte_couche": Color(0.52, 0.6, 0.28),
-		"teinte_roche": Color(0.52, 0.52, 0.44), "couche_taches": 1.0, "couche_bas": 0.5, "eclat_sable": 1.2})
-	_tapis(Color(0.07, 0.09, 0.03), Color(0.36, 0.4, 0.16), 6.0, 1.3)
-	_tapis(Color(0.12, 0.14, 0.05), Color(0.5, 0.48, 0.24), 2.6, 3.1, Vector2(0.4, 0.98), 0.72)
-	_eau(Vector3.ZERO, rayon * 0.74, Color(0.02, 0.045, 0.04), 0.12)
-	_nenuphars()
-	# L'Ancien : un arbre immense, drapé de mousse, avec des lanternes dans les branches.
-	var ancien := sol.point(275.0, 13.0)
-	occupes.append(Vector3(ancien.x, ancien.z, 4.5))
-	_arbre(ancien + Vector3.DOWN * 0.5, 23.0, "TwistedTree_3", 1.2)
-	for i in 9:
-		var a := TAU * i / 9.0
-		var p := ancien + Vector3(cos(a), 0, sin(a)) * hasard.randf_range(3.5, 7.5) + Vector3.UP * hasard.randf_range(5.0, 9.5)
-		Ouvrages.charpente(self, [[p, p + Vector3.UP * 4.5, 0.03, 0.03]], _unie(Color(0.1, 0.09, 0.07)))
-		_lanterne(p, i % 3 == 0)
-	for i in 13:
-		var p := _place(9.0, 31.0, 2.5, 0.8, 0.5)
-		if p == Vector3.INF:
-			continue
-		occupes.append(Vector3(p.x, p.z, 2.6))
-		_arbre(p + Vector3.DOWN * 0.3, hasard.randf_range(8.0, 14.0), "TwistedTree_%d" % [[1, 2, 3, 4, 5][i % 5]], hasard.randf() * TAU)
-	# Passerelles branlantes au-dessus de l'eau, bordées de lanternes.
-	var sombre := Ouvrages.planches(Color(0.42, 0.38, 0.3))
-	var bouts := [sol.point(60.0, 18.0), sol.point(20.0, 4.0), sol.point(210.0, 19.5), sol.point(135.0, 18.5)]
-	for k in [0, 2, 3]:
-		Ouvrages.pont(self, bouts[k] + Vector3.UP * 0.03, bouts[1] + Vector3.UP * 0.03, 1.7, 0.45, sombre)
-		var milieu: Vector3 = (bouts[k] + bouts[1]) * 0.5
-		var cote: Vector3 = (bouts[k] - bouts[1]).cross(Vector3.UP).normalized() * 1.3
-		_poteau_lanterne(_pose(milieu + cote), 3.2)
-	for i in 9:
-		var p := _place(7.0, 33.0, 0.5, 0.8, 0.5)
-		if p != Vector3.INF:
-			_poteau_lanterne(p, hasard.randf_range(2.4, 3.6))
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/sous_bois.gdshader")
+	for paire: Array in [["sable", "sable"], ["mousse", "rocher_moussu"], ["humus", "humus"], ["boue", "terre"], ["roche", "falaise"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("pierre", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("plan", load("res://assets/textures/marais_sol.png"))
+	m.set_shader_parameter("bruit", BRUIT)
+	_relief("herbe", {}, [], m)
+	_eau(Vector3.ZERO, rayon * 0.74, Color(0.02, 0.045, 0.04), 0.14)
+	var arbres := preload("res://scripts/arbre_marais.gd")
+	var ancien := Vector3.ZERO
+	for a: Array in ARBRES_MARAIS:
+		var p := _pose(Vector3(a[0], 0, a[1]))
+		occupes.append(Vector3(a[0], a[1], 4.5 if a[3] == 0 else 2.4))
+		arbres.poser(self, p, a[2], a[3], 0.0 if a[3] == 0 else a[0] * 1.7)
+		if a[3] == 0:
+			ancien = p
+	var nature: Node3D = load("res://scripts/decor_marais.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	add_child(nature)
+	var zones := Lieux.zones(id)
+	var ouvrages: Node3D = load("res://scripts/passerelles_marais.gd").new()
+	ouvrages.name = "Passerelles"
+	ouvrages.relief = sol
+	ouvrages.ancien = ancien
+	ouvrages.camp = _pose(Vector3(zones[1].x, 0, zones[1].y))
+	for l: Array in PASSERELLES:
+		ouvrages.passerelles.append([_pose(Vector3(l[0].x, 0, l[0].y)), _pose(Vector3(l[1].x, 0, l[1].y))])
+	add_child(ouvrages)
+	var hameau: Node3D = load("res://scripts/hameau_marais.gd").new()
+	hameau.name = "Hameau"
+	hameau.position = _pose(Vector3(zones[0].x, 0, zones[0].y))
+	hameau.rotation.y = atan2(-zones[0].x, -zones[0].y)
+	add_child(hameau)
 	# Brume basse, et lucioles.
 	_particules(Vector3(0, 1.4, 0), 34, Vector3(26, 0.4, 26), Color(0.62, 0.68, 0.6, 0.13), 8.0,
 		Vector3(0.35, 0, 0.1), 14.0)
-	_particules(Vector3(0, 2.4, 0), 90, Vector3(28, 1.6, 28), Color(0.85, 1.0, 0.35, 1.0), 0.09,
+	_particules(Vector3(0, 2.4, 0), 90, Vector3(28, 1.6, 28), Color(0.85, 1.0, 0.35, 1.0), 0.07,
 		Vector3(0.25, 0.15, 0.2), 6.0, 5.0)
-	_decor(["DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5"], 12, 4.0, 9.0, 5.0, 34.0, 0.4)
-	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 10, 0.6, 1.8, 6.0, 35.0, 0.6)
-	_decor(["Fern_1", "Fern_1", "Mushroom_Common", "Bush_Common"], 80, 0.4, 1.2, 3.0, 35.0)
-
-
-## Arbre du marais avec ses rideaux de mousse.
-func _arbre(p: Vector3, h: float, nom: String, tourne: float) -> void:
-	var arbre: Node3D = load(NATURE + nom + ".gltf").instantiate()
-	var outil := Decor.new()
-	Decor.Matieres.decor(arbre, NATURE + nom)
-	_retoucher(arbre, nom)
-	add_child(arbre)
-	var boite: AABB = outil._boite(arbre)
-	outil.free()
-	var k := h / boite.size.y
-	arbre.scale = Vector3.ONE * k
-	arbre.position = p - Vector3.UP * boite.position.y * k
-	arbre.rotation.y = tourne
-	var tronc := StaticBody3D.new()
-	var f := CollisionShape3D.new()
-	var c := CylinderShape3D.new()
-	c.radius = h * 0.045
-	c.height = h * 0.6
-	f.shape = c
-	f.position.y = h * 0.3
-	tronc.add_child(f)
-	tronc.position = p
-	add_child(tronc)
-	for i in 5 + int(h * 0.35):
-		var a := hasard.randf() * TAU
-		var r := h * hasard.randf_range(0.1, 0.3)
-		var long := h * hasard.randf_range(0.13, 0.24)
-		var toile := MeshInstance3D.new()
-		var plan := PlaneMesh.new()
-		plan.size = Vector2(long * 0.55, long)
-		plan.subdivide_depth = 6
-		plan.subdivide_width = 4
-		plan.orientation = PlaneMesh.FACE_Z
-		toile.mesh = plan
-		if not _retouches.has("mousse"):
-			var m := ShaderMaterial.new()
-			m.shader = preload("res://scenes/world/lambeaux.gdshader")
-			m.set_shader_parameter("bruit", BRUIT)
-			m.set_shader_parameter("teinte", Color(0.3, 0.34, 0.19))
-			m.set_shader_parameter("franges", 1.0)
-			_retouches["mousse"] = m
-		toile.material_override = _retouches["mousse"]
-		toile.position = p + Vector3(cos(a) * r, h * hasard.randf_range(0.58, 0.72) - long * 0.5, sin(a) * r)
-		toile.rotation.y = hasard.randf() * TAU
-		toile.visibility_range_end = 130.0
-		add_child(toile)
-
-
-func _lanterne(p: Vector3, avec_lumiere: bool) -> void:
-	var tourneur := preload("res://scripts/tourneur.gd")
-	if not _retouches.has("lanterne"):
-		_retouches["lanterne"] = _unie(Color(1.0, 0.6, 0.22), 4.0)
-		_retouches["fer"] = _unie(Color(0.07, 0.07, 0.07))
-	tourneur.objet(self, [Vector2(0.12, -0.42), Vector2(0.17, -0.3), Vector2(0.15, -0.08)], _retouches["lanterne"], p, 6)
-	tourneur.objet(self, [Vector2(0.18, -0.46), Vector2(0.18, -0.42), Vector2(0.02, -0.42)], _retouches["fer"], p, 6)
-	tourneur.objet(self, [Vector2(0.22, -0.1), Vector2(0.18, -0.03), Vector2(0.03, 0.12)], _retouches["fer"], p, 6)
-	if avec_lumiere:
-		_lumiere(p, Color(1.0, 0.6, 0.25), 1.8, 10.0)
-
-
-func _poteau_lanterne(p: Vector3, h: float) -> void:
-	var t := Vector3(hasard.randf_range(-0.25, 0.25), h, hasard.randf_range(-0.25, 0.25))
-	Ouvrages.charpente(self, [[p + Vector3.DOWN * 0.5, p + t, 0.17, 0.17], [p + t * 0.95 + Vector3(-0.15, 0, 0), p + t * 0.97 + Vector3(0.75, 0.12, 0), 0.1, 0.1],
-		[p + t * 0.8, p + t * 0.96 + Vector3(0.45, 0, 0), 0.07, 0.07]], Ouvrages.BOIS)
-	_lanterne(p + t * 0.97 + Vector3(0.68, -0.05, 0), true)
-
-
-func _nenuphars() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 15:
-		# Une feuille ronde, fendue, au bord relevé.
-		for q in [Vector2.ZERO, Vector2.from_angle(TAU * (k + 0.6) / 16.0), Vector2.from_angle(TAU * (k + 1.6) / 16.0)]:
-			st.set_normal(Vector3(-q.x * 0.2, 1, -q.y * 0.2).normalized())
-			st.add_vertex(Vector3(q.x, 0.06 * q.length(), q.y))
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.45
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = st.commit()
-	var liste := []
-	for essai in 900:
-		var p := _point_au_hasard(3.0, rayon * 0.66)
-		if _hauteur(p.x, p.z) < Relief.EAU - 0.18 and Herbe.verdure(p.x * 5.0, p.z * 5.0) > -0.1 and liste.size() < 170:
-			liste.append(Transform3D(Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3.ONE * hasard.randf_range(0.2, 0.55)), Vector3(p.x, Relief.EAU + 0.015, p.z)))
-	mm.instance_count = liste.size()
-	for i in liste.size():
-		mm.set_instance_transform(i, liste[i])
-		mm.set_instance_color(i, Color(0.1, 0.19, 0.05).lerp(Color(0.26, 0.3, 0.09), hasard.randf()))
-	var n := MultiMeshInstance3D.new()
-	n.multimesh = mm
-	n.material_override = m
-	add_child(n)
 
 
 ## Braisebec : cendre noire, cône fendu de coulées, orgues de basalte, vapeur sur la mer.

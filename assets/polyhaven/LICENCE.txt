@@ -10,6 +10,9 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - forrest_ground_01 : https://polyhaven.com/a/forrest_ground_01
 - rock_boulder_dry : https://polyhaven.com/a/rock_boulder_dry
 - coast_land_rocks_01 : https://polyhaven.com/a/coast_land_rocks_01
+- mud_forest : https://polyhaven.com/a/mud_forest
+- mossy_rock : https://polyhaven.com/a/mossy_rock
+- bark_willow_02 : https://polyhaven.com/a/bark_willow_02
 - cobblestone_floor_08 : https://polyhaven.com/a/cobblestone_floor_08
 - old_stone_wall : https://polyhaven.com/a/old_stone_wall
 - red_plaster_weathered : https://polyhaven.com/a/red_plaster_weathered

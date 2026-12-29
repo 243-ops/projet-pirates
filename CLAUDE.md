@@ -1,7 +1,8 @@
 # Projet Pirates – notes pour Claude Code
 
 Jeu de pirates en monde ouvert, en 3D, avec **Godot 4.7.2** (la version de Momo : tester avec celle-ci).
-Univers **100 % original** : ne rien reprendre d'un manga, d'un film ou d'un autre jeu (noms, personnages, lieux, monnaie, style).
+Univers **inventé** : Momo veut l'ampleur, la variété d'îles et les mystères des grandes sagas de pirates (inspiration permise), mais rien n'est repris
+tel quel : noms, personnages, lieux, monnaie, textes et style restent les nôtres.
 Licence du code : GNU GPL v3. Dépôt public : https://github.com/243-ops/projet-pirates
 Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **en français**.
 
@@ -289,6 +290,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   port, canal, marché, chantier, terrasse, façades (tables `FANAUX`, `BARQUES`, `AU_PORT`, `AU_MARCHE`, `AU_CHANTIER`, `TABLES`). Plancher : `plancher_quai.gdshader`.
   `scripts/decor_quais.gd` = outillage commun aux ports (grue, bornes, ancre, séchoir, chantier), hérité par `port_depart.gd`, `village_depart.gd` et `decor_escale.gd` ;
   `_dessiner(partie, portee, ou)` redessine une partie ailleurs (tout y passe par `_ou`). Barque sans mât : `Navire.construire("canot")`.
+- Marais des Lanternes réaliste : plan du sol `outils/masque_marais.py` → `marais_sol.png`, feuillage et mousse pendante `outils/textures_marais.py`.
+  `ile_thematique.gd` `_marais()` avec `ARBRES_MARAIS` (le premier = l'Ancien) et `PASSERELLES` ; `scripts/arbre_marais.gd` (arbres à contreforts, version proche / lointaine,
+  `crochets` = où pendre une lanterne, écorce `ecorce_moussue.gdshader`), `scripts/decor_marais.gd` (nœud « Nature » : joncs, massettes, nénuphars),
+  `scripts/passerelles_marais.gd` (pontons, lanternes, camp des ossements), `scripts/hameau_marais.gd` (cabane de Firmin). `plante.gdshader` `regonfle` : peu pour un feuillage serré.
 - Coffres au trésor : `scripts/coffre_modele.gd` dessine tous les coffres (`habiller()`), le couvercle tourne sur le nœud « Couvercle ».
 
 ## Enchaînement des quêtes

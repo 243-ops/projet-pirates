@@ -13,7 +13,7 @@ const FEUILLES := {
 	"tree_small_02_leaves": Color(1.5, 1.7, 1.1), "searsia_lucida": Color.WHITE, "shrub_02": Color(1.5, 1.7, 1.3), "wild_rooibos_bush": Color(1.35, 1.6, 1.25),
 	"fern_02": Color.WHITE, "grass_medium_01": Color.WHITE, "grass_medium_02": Color.WHITE, "celandine_01": Color.WHITE,
 	"flower_empodium": Color.WHITE, "flower_gazania": Color.WHITE, "weed_plant_02": Color.WHITE, "periwinkle_plant": Color.WHITE,
-	"moss_01": Color(0.85, 0.95, 0.6), "shrub_sorrel_01": Color(0.95, 1.05, 0.85), "nettle_plant": Color(1.0, 1.1, 0.9),
+	"moss_01": Color(1.3, 1.45, 0.9), "shrub_sorrel_01": Color(1.7, 1.95, 1.3), "nettle_plant": Color(1.0, 1.1, 0.9),
 }
 ## Matières dont le nom diffère de celui de la texture.
 const ALIAS := {"boulder_02": "namaqualand_boulder_02", "boulder_04": "namaqualand_boulder_04"}

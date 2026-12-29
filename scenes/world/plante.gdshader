@@ -11,6 +11,8 @@ uniform bool feuille = true;
 // Amplitude du balancement (m par mètre de haut).
 uniform float souple = 0.016;
 uniform float seuil = 0.4;
+// De combien la découpe regonfle de loin (feuillages serrés : peu, sinon la carte devient un rectangle).
+uniform float regonfle = 0.55;
 uniform vec3 joueur = vec3(0.0, -100.0, 0.0);
 varying float nuance;
 
@@ -45,7 +47,7 @@ void fragment() {
 		vec2 dx = dFdx(UV * taille);
 		vec2 dy = dFdy(UV * taille);
 		float niveau = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
-		ALPHA = t.a * (1.0 + min(niveau, 5.0) * 0.55);
+		ALPHA = t.a * (1.0 + min(niveau, 5.0) * regonfle);
 		ALPHA_SCISSOR_THRESHOLD = seuil;
 		c *= mix(vec3(0.84, 0.94, 0.86), vec3(1.12, 1.03, 0.88), nuance);
 		BACKLIGHT = c * 0.5;

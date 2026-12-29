@@ -37,13 +37,9 @@ const LIEUX := {
 			{"nom": "Un matelot", "tenue": "hommes/Beach", "x": -3.0, "z": 4.0, "marche": [[0, 0], [8, 3], [-4, 8]], "lignes": ["Trois mers en deux mois. J'ai les jambes qui tanguent encore."]}]},
 	],
 	"marais": [
-		{"angle": 60.0, "r": 27.0, "rayon": 9.0, "elements": [
-			["k:structure-platform", -3.0, -3.0, 2.2, 0], ["q:Environment_House2", 2.6, -4.0, 5.0, 0], ["n:canoe", 5.6, 2.4, -3.4, 35], ["n:canoe_paddle", 4.0, 3.4, -1.4, 80],
-			["feu", -1.0, 1.4, 0.7, 0], ["lampe", -4.5, 3.0, 3.0, 0], ["lampe", 1.8, 4.8, 3.0, 0], ["lampe", 6.0, -1.5, 3.0, 0], ["lampe", -6.0, -0.5, 3.0, 0],
-			["n:pot_large", 0.0, -1.8, 0.8, 0], ["n:log_stack", -5.0, 0.8, 0.9, 70], ["n:lily_large", 7.5, 4.0, 0.2, 0]],
+		{"angle": 60.0, "r": 27.0, "rayon": 9.0, "elements": [],
 		 "pnj": [{"nom": "Firmin l'allumeur", "tenue": "hommes/Casual_Hoodie", "x": -2.4, "z": 2.6, "rot": 150, "mission": "fioles_huile"}]},
-		{"angle": 210.0, "r": 27.0, "rayon": 7.5, "elements": [
-			["q:Environment_LargeBones", 0, 0, 4.5, 20], ["q:Environment_Dock_Broken", -4.0, -4.0, -5.0, 15], ["q:Environment_Skulls", 3.2, 2.0, 1.0, 0], ["m:DeadTree_3", 4.6, -3.0, 6.0, 0], ["lampe", -3.0, 3.4, 2.6, 0]],
+		{"angle": 210.0, "r": 27.0, "rayon": 7.5, "elements": [],
 		 "coffre": [0.0, 3.0, 220]},
 	],
 	"braisebec": [
@@ -94,7 +90,7 @@ const MISSIONS := {
 		"proposition": ["Oh, un visage neuf ! Tu tombes bien.", "Il me faut %d morilles bleues pour l'antidote du hameau, mais les bandits rôdent.", "Rapporte-les-moi, et tu ne le regretteras pas."],
 		"en_cours": ["Il en faut %d. Cherche autour de la colline, elles aiment l'ombre du grand chapeau."], "reussite": ["Quel parfum ! L'antidote sera prêt ce soir."],
 		"apres": ["Grâce à toi, plus personne ne tousse ici.", "La stèle, sur la plage, réagit aux pouvoirs lents et larges… enfin, c'est ce que disait ma grand-mère."]},
-	"fioles_huile": {"titre": "L'huile des lanternes", "nombre": 4, "or": 220, "modele": "q:Prop_Bottle_1", "objet": "fiole d'huile", "taille": 0.6,
+	"fioles_huile": {"titre": "L'huile des lanternes", "nombre": 4, "or": 220, "modele": "fiole_huile", "objet": "fiole d'huile", "taille": 0.6,
 		"description": "Une fiole d'huile de lampe, encore pleine.",
 		"proposition": ["Chut… Tu entends ? C'est lui. Le Veilleur.", "Tant que mes lanternes brûlent, il n'approche pas. Mais j'ai perdu %d fioles d'huile dans la vase.", "Tu irais les chercher ? Moi, je garde le feu."],
 		"en_cours": ["Encore de l'huile… il m'en faut %d. Vite, la mèche fume."], "reussite": ["De la lumière pour tout l'hiver ! Tiens, c'est mérité."],

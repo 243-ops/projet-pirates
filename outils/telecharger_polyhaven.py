@@ -30,6 +30,8 @@ TEXTURES = {
     # Mycélia : terre noire de sous-bois et rocher couvert de lichens.
     "mud_forest": "humus",
     "mossy_rock": "rocher_moussu",
+    # Marais des Lanternes : écorce des vieux arbres.
+    "bark_willow_02": "ecorce",
     # Bâtiments (scripts/batisseur.gd) et rues.
     "cobblestone_floor_08": "paves",
     "old_stone_wall": "pierre",

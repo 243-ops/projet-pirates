@@ -482,6 +482,34 @@ func _herbe_lune() -> void:
 			_motte(coeur, q + bas * 0.036 * e, Vector3(0.0035, 0.007, 0.0035), 0.0, 6, 4)
 
 
+## Fiole d'huile de lampe à demi enfoncée dans la vase : verre ambré, bouchon ciré, étiquette, cordelette.
+func _fiole_huile() -> void:
+	var verre := StandardMaterial3D.new()
+	verre.albedo_color = Color(0.5, 0.27, 0.05, 0.8)
+	verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	verre.roughness = 0.07
+	verre.metallic_specular = 0.75
+	verre.emission_enabled = true
+	verre.emission = Color(0.4, 0.18, 0.02)
+	verre.emission_energy_multiplier = 0.25
+	var huile := _unie(Color(0.5, 0.26, 0.04), 0.25, 0.0)
+	var cire := _unie(Color(0.32, 0.05, 0.03), 0.45, 0.0)
+	var papier := _unie(Color(0.55, 0.46, 0.31), 0.95, 0.0)
+	var corde := _unie(Color(0.5, 0.39, 0.23), 0.95, 0.0)
+	var vase_ := _glane("fiole_vase", Color(0.035, 0.03, 0.02), Color(0.14, 0.12, 0.08), {"taches": 0.6, "relief": 0.8, "rugueux": 0.4})
+	_motte(vase_, Vector3(0, -0.02, 0), Vector3(0.2, 0.06, 0.18), 0.3, 16, 8)
+	var t := Transform3D(Basis.from_euler(Vector3(_h(-0.25, 0.25), _h(0, TAU), _h(-0.35, 0.35))), Vector3(0, -0.02, 0))
+	_vase(huile, [Vector2(0, 0.012), Vector2(0.088, 0.02), Vector2(0.092, 0.16), Vector2(0, 0.162)], t, 20)
+	_vase(verre, [Vector2(0, 0), Vector2(0.09, 0.004), Vector2(0.1, 0.03), Vector2(0.1, 0.19), Vector2(0.075, 0.245), Vector2(0.034, 0.285), Vector2(0.032, 0.35), Vector2(0.043, 0.36), Vector2(0.03, 0.368)], t, 22)
+	_vase(cire, [Vector2(0.04, 0.335), Vector2(0.045, 0.37), Vector2(0.034, 0.4), Vector2(0, 0.405)], t, 14)
+	for i in 3:
+		_vase(corde, [Vector2(0.033, 0.292 + 0.011 * i), Vector2(0.041, 0.297 + 0.011 * i), Vector2(0.033, 0.302 + 0.011 * i)], t, 14)
+	for i in 6:
+		var a := 0.22 * i
+		var b := 0.22 * (i + 1)
+		_quad(papier, [t * Vector3(cos(a) * 0.1025, 0.07, sin(a) * 0.1025), t * Vector3(cos(b) * 0.1025, 0.07, sin(b) * 0.1025), t * Vector3(cos(b) * 0.1025, 0.155, sin(b) * 0.1025), t * Vector3(cos(a) * 0.1025, 0.155, sin(a) * 0.1025)], t.basis * Vector3(cos(a), 0, sin(a)), [], [], true)
+
+
 ## Morille bleue : chapeau creusé d'alvéoles, pied blanc bleuté, un peu de mousse.
 func _morille() -> void:
 	var chapeau := _glane("morille", Color(0.035, 0.055, 0.085), Color(0.3, 0.42, 0.5), {"taches": 0.25, "relief": 0.6, "rugueux": 0.7, "bascule": 0.5, "fondu": 0.7})
