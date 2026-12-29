@@ -14,6 +14,7 @@ const FEUILLES := {
 	"fern_02": Color.WHITE, "grass_medium_01": Color.WHITE, "grass_medium_02": Color.WHITE, "celandine_01": Color.WHITE,
 	"flower_empodium": Color.WHITE, "flower_gazania": Color.WHITE, "weed_plant_02": Color.WHITE, "periwinkle_plant": Color.WHITE,
 	"moss_01": Color(1.3, 1.45, 0.9), "shrub_sorrel_01": Color(1.7, 1.95, 1.3), "nettle_plant": Color(1.0, 1.1, 0.9),
+	"sapin_branches": Color(1.25, 1.35, 1.2), "sapin_neige": Color(1.1, 1.1, 1.1),
 }
 ## Matières dont le nom diffère de celui de la texture.
 const ALIAS := {"boulder_02": "namaqualand_boulder_02", "boulder_04": "namaqualand_boulder_04"}
@@ -55,13 +56,16 @@ static func matiere(nom: String) -> Material:
 	var couleur: Texture2D = load(dossier + nom + "_couleur.webp")
 	var relief: Texture2D = load(dossier + nom + "_normale.webp") if ResourceLoader.exists(dossier + nom + "_normale.webp") else null
 	var m: Material
-	if FEUILLES.has(nom) or nom.contains("tree_") and not (nom.contains("stump") or nom.contains("dead_")):
+	if FEUILLES.has(nom) or nom == "sapin_tronc" or nom.contains("tree_") and not (nom.contains("stump") or nom.contains("dead_")):
 		m = ShaderMaterial.new()
 		m.shader = load(PLANTE)
 		m.set_shader_parameter("couleur", couleur)
 		m.set_shader_parameter("relief", relief)
 		m.set_shader_parameter("feuille", FEUILLES.has(nom))
 		m.set_shader_parameter("teinte", FEUILLES.get(nom, Color.WHITE))
+		if nom.begins_with("sapin"):
+			m.set_shader_parameter("regonfle", 0.3)
+			m.set_shader_parameter("souple", 0.006)
 	else:
 		m = StandardMaterial3D.new()
 		m.albedo_texture = couleur

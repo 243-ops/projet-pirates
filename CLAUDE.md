@@ -297,6 +297,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Braisebec réaliste : plan du sol `outils/masque_braisebec.py` → `braisebec_sol.png`, matière `volcan_sol.gdshader` (cendre, scories, soufre, ravines), orgues `scripts/basalte.gd`,
   `scripts/decor_braisebec.gd` (nœud « Nature » : blocs de lave, bosquets calcinés, obsidienne), `scripts/hameau_braisebec.gd` (nœud « Hameau » : forge, maison, étal, porche).
   `decor_code.gd` `_pierre()` partage ses matières : ne jamais modifier une matière rendue (une surface par matière, 256 au plus par maillage).
+- Dent-de-Givre réaliste : plan du sol `outils/masque_givre.py` → `givre_sol.png` (rouge neige piétinée, vert sapins, bleu neige maigre), matière `glacier_sol.gdshader`.
+  `scripts/glaces.gd` = toute la glace (`bloc`, `serac`, `cascade`, `matiere(lac, neige, coulee)`, et `neige()` : neige posée sur n'importe quel objet par `material_overlay`),
+  `scripts/banquise.gd` (glaces à la dérive), `scripts/decor_givre.gd` (nœud « Nature » : sapins `sapin_1..3` montés par `outils/sapins.py`, matières `sapin_branches` / `sapin_neige`),
+  `scripts/hameau_givre.gd` (nœud « Hameau » : tentes de peaux, traîneau, claie, mur de neige, trou de pêche, navire de Siv = type « captif » de `navire.gd`).
 - Minerais : `scripts/minerais.gd` (`MINERAIS` : 16, dureté et coups ; `LINGOTS` : acier, bronze ; `PIOCHES` 1 à 4 = `drapeaux["pioche"]` ; `CHEFS_D_OEUVRE`), rocher à la
   pioche `scenes/items/filon.gd`, matière `gemme.gdshader`. Les forgerons (`marchand.gd`) fondent, forgent les pioches, rachètent le minerai. `Objets.materiaux()` = tout réuni.
 - Récolte : `scripts/recolte.gd` (`materiaux`, `filons`, `bois_flottes`, `libre`), réglée dans `iles.gd` (`materiaux`, `filons`, `nombre_filons`, `bois`) ou dans la scène de l'île ;

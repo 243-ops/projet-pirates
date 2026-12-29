@@ -34,6 +34,10 @@ TEXTURES = {
     "bark_willow_02": "ecorce",
     # Braisebec : dalles de lave.
     "volcanic_rock_tiles": "dalles_lave",
+    # Dent-de-Givre : neige soufflée, neige piétinée, neige fondue sur l'herbe rase.
+    "snow_02": "neige",
+    "snow_01": "neige_pas",
+    "snow_03": "neige_maigre",
     # Bâtiments (scripts/batisseur.gd) et rues.
     "cobblestone_floor_08": "paves",
     "old_stone_wall": "pierre",

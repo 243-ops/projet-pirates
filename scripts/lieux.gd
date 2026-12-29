@@ -52,13 +52,10 @@ const LIEUX := {
 		 "coffre": [0.0, -3.6, 300]},
 	],
 	"givre": [
-		{"angle": 50.0, "r": 28.0, "rayon": 8.5, "elements": [
-			["n:tent_detailedOpen", -4.0, -2.8, 2.6, 30], ["n:tent_detailedClosed", 0.4, -4.6, 2.6, 0], ["n:tent_smallOpen", 4.6, -2.4, 1.9, -40], ["feu", 0, 1.0, 0.8, 0],
-			["n:log", -2.2, 1.4, -1.8, 90], ["n:log", 1.4, 3.0, -1.8, 20], ["n:log_stackLarge", 5.0, 1.8, 1.1, 90], ["k:structure-fence", -5.6, 1.8, 1.2, 80], ["q:Prop_Barrel", 2.8, -4.4, 1.1, 0], ["lampe", 3.4, 4.8, 2.8, 0], ["lampe", -4.6, 4.4, 2.8, 0]],
+		{"angle": 50.0, "r": 28.0, "rayon": 8.5, "elements": [],
 		 "pnj": [{"nom": "Siv la trappeuse", "tenue": "femmes/Soldier", "x": 1.8, "z": 0.2, "rot": 210, "mission": "vivres_glace"},
 			{"nom": "Vieux Torv", "tenue": "hommes/King,Farmer,Farmer,King", "x": -1.8, "z": 0.0, "rot": 140, "lignes": ["Mordgel était un roi, avant. Il a demandé à l'hiver de ne jamais finir. L'hiver a dit oui.", "Quand il lève sa hache, ne reste pas dans l'axe : la glace sort en ligne droite."]}]},
-		{"angle": 205.0, "r": 31.0, "rayon": 10.0, "elements": [
-			["k:ship-wreck", 0, 0, -13.0, 35], ["q:Prop_Anchor", 6.0, 3.0, -2.2, 50], ["k:crate", 4.6, 5.0, 1.0, 20], ["q:Prop_Barrel", 5.8, 5.4, 1.1, 0], ["lampe", 3.0, 7.0, 2.6, 0]],
+		{"angle": 205.0, "r": 31.0, "rayon": 10.0, "elements": [],
 		 "coffre": [2.6, 5.6, 320]},
 	],
 	"coques": [
@@ -98,7 +95,7 @@ const MISSIONS := {
 		"proposition": ["Henrik était mon maître. Le volcan lui a pris le cœur, et il en a mis un autre à la place.", "J'ai fui avec le minerai, mais j'ai lâché %d sacs dans la pente.", "Ramène-les et je te paie au prix du métal."],
 		"en_cours": ["%d sacs, tout autour du cône. Ne traîne pas près de la lave."], "reussite": ["Tout y est. Avec ça, je rallume ma propre forge."],
 		"apres": ["Quand Henrik frappe le sol, regarde en l'air : ce qui monte redescend."]},
-	"vivres_glace": {"titre": "Vivres sous la neige", "nombre": 4, "or": 260, "modele": "k:crate", "objet": "caisse de vivres", "taille": 0.8,
+	"vivres_glace": {"titre": "Vivres sous la neige", "nombre": 4, "or": 260, "modele": "vivres", "objet": "caisse de vivres", "taille": 0.8,
 		"description": "Une caisse de vivres prise dans le givre.",
 		"proposition": ["Notre navire est pris dans la glace depuis deux lunes.", "La tempête a dispersé %d caisses de vivres. Sans elles, on ne passera pas la semaine.", "Tu nous aides ?"],
 		"en_cours": ["Il manque des caisses : %d en tout, éparpillées dans la neige."], "reussite": ["Du lard ! Des biscuits ! Tu nous sauves la vie."],

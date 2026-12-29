@@ -710,3 +710,27 @@ func _bois_flotte() -> void:
 			points.append(d * l * u + Vector3(-d.z, 0, d.x) * 0.05 * sin(u * 3.0 + i) + Vector3.UP * (0.03 + i * 0.035 + 0.02 * u * u))
 		_tige(gris, points, r, r * 0.55, 9)
 		_tige(gris, [points[3], points[3] + d.rotated(Vector3.UP, 0.8) * 0.09 + Vector3.UP * 0.03, points[3] + d.rotated(Vector3.UP, 0.6) * 0.17 + Vector3.UP * 0.05], r * 0.5, r * 0.2, 6)
+
+
+## Caisse de vivres à demi prise dans le givre : lattes clouées, corde, neige sur le couvercle.
+func _vivres() -> void:
+	var bois := _glane("caisse_bois", Color(0.2, 0.13, 0.075), Color(0.42, 0.31, 0.2), {"taches": 0.4, "relief": 0.7, "rugueux": 0.88, "stries": 0.8})
+	var corde := _unie(Color(0.5, 0.39, 0.23), 0.95, 0.0)
+	var blanc := _glane("caisse_neige", Color(0.62, 0.7, 0.8), Color(0.84, 0.89, 0.95), {"taches": 0.3, "relief": 0.4, "rugueux": 0.75})
+	var t := Transform3D(Basis.from_euler(Vector3(_h(-0.14, 0.14), _h(0, TAU), _h(-0.18, 0.18))), Vector3(0, 0.12, 0))
+	var l := Vector3(0.56, 0.36, 0.38)
+	for i in 3:
+		var y := -l.y / 2.0 + (i + 0.5) * l.y / 3.0
+		for s in [-1.0, 1.0]:
+			_boite(bois, Vector3(l.x, l.y / 3.0 - 0.008, 0.02), t * Transform3D(Basis(Vector3.BACK, _h(-0.008, 0.008)), Vector3(0, y, s * l.z / 2.0)))
+			_boite(bois, Vector3(0.02, l.y / 3.0 - 0.008, l.z), t * Transform3D(Basis.IDENTITY, Vector3(s * l.x / 2.0, y, 0)))
+		_boite(bois, Vector3(l.x + 0.03, 0.02, l.z / 3.0 - 0.008), t * Transform3D(Basis.IDENTITY, Vector3(0, l.y / 2.0, (i - 1) * l.z / 3.0)))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_boite(bois, Vector3(0.05, l.y + 0.01, 0.024), t * Transform3D(Basis.IDENTITY, Vector3(sx * (l.x / 2.0 - 0.03), 0, sz * (l.z / 2.0 + 0.014))))
+	for x in [-0.12, 0.12]:
+		for i in 4:
+			var c := [Vector3(x, 0.196, -0.21), Vector3(x, 0.196, 0.21), Vector3(x, -0.18, 0.21), Vector3(x, -0.18, -0.21)]
+			_tube(corde, t * c[i], t * c[(i + 1) % 4], 0.011, 0.011, 6)
+	_motte(blanc, t * Vector3(_h(-0.06, 0.06), 0.195, 0.02), Vector3(0.25, 0.055, 0.17), 0.25, 18, 9)
+	_motte(blanc, Vector3(_h(-0.1, 0.1), -0.02, _h(-0.1, 0.1)), Vector3(0.44, 0.1, 0.36), 0.3, 20, 9)

@@ -823,18 +823,27 @@ func _brulures(centre: Vector3) -> void:
 			joueur.subir_degats(8, joueur.global_position + Vector3.DOWN))
 
 
-## Dent-de-Givre : la dent de roche et de glace, un lac gelé, des cristaux et des pins enneigés.
+## Dent-de-Givre : la dent de roche et de glace, un lac gelé, des séracs, la banquise et des sapins enneigés.
+const SERACS := [[236.0, 12.0, 6.0], [296.0, 15.0, 7.5], [336.0, 26.0, 4.5], [75.0, 14.5, 3.4], [205.0, 20.0, 4.0]]
+## Cascades gelées : x, z du haut, direction de la pente (degrés), largeur.
+const CASCADES := [[9.0, -5.5, 172.0, 3.4], [7.5, -19.0, 200.0, 2.2], [16.0, 16.5, 120.0, 2.0]]
+
+
 func _glacier() -> void:
 	roche_teinte = Color(0.55, 0.62, 0.72)
 	roche_dessus = Color(0.86, 0.92, 1.0)
 	roche_part = 1.0
-	roche_gris = 0.9
 	neige = 0.55
-	_relief("sable", {"teinte_sable": Color(0.8, 0.88, 1.0), "teinte_couche": Color(0.7, 0.78, 0.9), "teinte_roche": Color(0.55, 0.62, 0.74), "accroche": 0.22, "gris_sable": 0.8,
-		"couche_unie": 1.0, "couche_bas": 0.6, "eclat_sable": 2.0, "brillance": 1.0})
-	var glace := ShaderMaterial.new()
-	glace.shader = preload("res://scenes/world/glace.gdshader")
-	glace.set_shader_parameter("bruit", BRUIT)
+	var Glaces := load("res://scripts/glaces.gd")
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/glacier_sol.gdshader")
+	for paire: Array in [["greve", "sable"], ["neige", "neige"], ["pas", "neige_pas"], ["maigre", "neige_maigre"], ["roche", "falaise"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("pierre", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("plan", load("res://assets/textures/givre_sol.png"))
+	m.set_shader_parameter("bruit", BRUIT)
+	_relief("sable", {}, [], m)
 	# Lac gelé : on y marche.
 	var lac := sol.point(92.0, 24.0)
 	var plaque := StaticBody3D.new()
@@ -850,47 +859,69 @@ func _glacier() -> void:
 	disque.bottom_radius = 9.0
 	disque.height = 0.3
 	vue.mesh = disque
-	var miroir: ShaderMaterial = glace.duplicate()
-	miroir.set_shader_parameter("neige", 0.12)
-	vue.material_override = miroir
+	vue.material_override = Glaces.matiere(1.0)
 	plaque.add_child(vue)
 	plaque.position = Vector3(lac.x, 0.57, lac.z)
 	add_child(plaque)
-	occupes.append(Vector3(lac.x, lac.z, 7.0))
-	# Grandes gerbes de cristaux au pied de la Dent, plus petites ailleurs.
-	for d in [[236.0, 11.0, 9.0], [296.0, 15.0, 11.0], [330.0, 24.0, 7.0], [180.0, 11.0, 6.5], [75.0, 14.0, 5.0], [112.0, 33.0, 5.5]]:
+	occupes.append(Vector3(lac.x, lac.z, 8.6))
+	var h := RandomNumberGenerator.new()
+	h.seed = 90
+	for d: Array in SERACS:
 		var p := sol.point(d[0], d[1])
 		if not _libre(p, 1.5):
 			continue
-		occupes.append(Vector3(p.x, p.z, d[2] * 0.35))
-		var g := Pierres.gerbe(11, d[2], glace, int(d[0]))
-		g.position = p
-		add_child(g)
-		_lumiere(p + Vector3.UP * d[2] * 0.4, Color(0.4, 0.75, 1.0), 0.9, d[2] * 1.3)
-	for i in 14:
-		var p := _place(6.0, 35.0, 1.0, 0.7)
-		if p == Vector3.INF:
+		occupes.append(Vector3(p.x, p.z, d[2] * 0.45))
+		_glacon(Glaces.serac(h, d[2], Glaces.matiere(0.0, 1.0, 0.6)), p, 0.0, 1.0)
+	var pente := func(x: float, z: float) -> float: return sol.altitude(x, z)
+	for d: Array in CASCADES:
+		var gelee := MeshInstance3D.new()
+		gelee.name = "Cascade"
+		gelee.mesh = Glaces.cascade(h, pente, Vector2(d[0], d[1]), Vector2.from_angle(deg_to_rad(d[2])), d[3], Glaces.matiere(0.0, 0.8, 1.0))
+		add_child(gelee, true)
+	# Plaques échouées sur la grève ; les autres dérivent (banquise.gd).
+	var arrivee := Lieux._direction(id, 0.0).angle()
+	var blocs := []
+	for i in 6:
+		blocs.append(Glaces.bloc(h, h.randf_range(0.7, 1.6), h.randf_range(0.5, 1.1), 0.12, Glaces.matiere()))
+	for i in 46:
+		var a := TAU * i / 46.0 + h.randf_range(-0.06, 0.06)
+		var p := Vector3(cos(a), 0, sin(a)) * (rayon - h.randf_range(-0.5, 4.0))
+		if absf(angle_difference(a, arrivee)) < 0.3 or not _libre(p, -1.0):
 			continue
-		occupes.append(Vector3(p.x, p.z, 1.2))
-		var g := Pierres.gerbe(6, hasard.randf_range(1.0, 3.2), glace, 40 + i)
-		g.position = p
-		add_child(g)
-	# Blocs de banquise le long de la côte.
-	for i in 16:
-		var a := TAU * i / 16.0 + hasard.randf_range(-0.1, 0.1)
-		if absf(angle_difference(a, Lieux._direction(id, 0.0).angle())) < 0.35:
-			continue
-		var h := hasard.randf_range(0.8, 2.6)
-		var g := Pierres.orgues(h * 1.1, h, glace, 70 + i)
-		g.position = Vector3(cos(a), 0, sin(a)) * (rayon - hasard.randf_range(0.0, 3.0)) + Vector3.DOWN * 0.5
-		g.rotation = Vector3(hasard.randf_range(-0.2, 0.2), a, hasard.randf_range(-0.2, 0.2))
-		add_child(g)
-	_particules(Vector3(0, 25, 0), 420, Vector3(45, 3, 45), Color(1, 1, 1, 0.9), 0.12,
-		Vector3(0.6, -2.0, 0.2), 12.0, 0.5)
-	_particules(Vector3(0, 1.6, 0), 14, Vector3(28, 0.5, 28), Color(0.85, 0.92, 1.0, 0.12), 9.0,
-		Vector3(1.6, 0, 0.4), 10.0)
-	_decor(["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5"], 34, 5.0, 12.0, 6.0, 34.0, 0.5)
-	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 18, 0.8, 3.0, 6.0, 36.0, 0.8)
+		p.y = maxf(sol.altitude(p.x, p.z), -0.4) - 0.15
+		if p.y < 1.6:
+			_glacon(blocs[i % 6], p, 0.22, h.randf_range(0.6, 1.3))
+	var banquise: Node3D = load("res://scripts/banquise.gd").new()
+	banquise.name = "Banquise"
+	banquise.rayon = rayon
+	banquise.libres = [[arrivee, 0.32], [Vector2(6.0, -34.0).angle(), 0.2]]
+	add_child(banquise)
+	var nature: Node3D = load("res://scripts/decor_givre.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	add_child(nature)
+	var camp := Lieux.zones(id)[0]
+	var hameau: Node3D = load("res://scripts/hameau_givre.gd").new()
+	hameau.name = "Hameau"
+	hameau.position = _pose(Vector3(camp.x, 0, camp.y))
+	hameau.rotation.y = atan2(-camp.x, -camp.y)
+	add_child(hameau)
+	_particules(Vector3(0, 25, 0), 420, Vector3(45, 3, 45), Color(1, 1, 1, 0.9), 0.05,
+		Vector3(0.9, -2.0, 0.3), 12.0, 0.5)
+	# Neige chassée au ras du sol, panache au sommet de la Dent.
+	_particules(Vector3(-6, 1.3, 4), 16, Vector3(26, 0.3, 26), Color(0.85, 0.92, 1.0, 0.08), 7.0,
+		Vector3(2.6, 0, 0.7), 7.0)
+	_particules(_pose(Vector3(12.7, 0, -6.0), 0.5), 12, Vector3(1.5, 0.6, 1.5), Color(0.9, 0.95, 1.0, 0.16), 4.5,
+		Vector3(3.2, 0.3, 0.9), 4.0)
+
+
+## Un bloc de glace solide, tourné et penché au hasard.
+func _glacon(maille: Mesh, p: Vector3, penche: float, taille: float) -> void:
+	var corps: StaticBody3D = load("res://scripts/nature.gd").rocher(maille)
+	corps.name = "Glace"
+	corps.add_to_group("modele_solide")
+	corps.transform = Transform3D(Basis.from_euler(Vector3(hasard.randfn(0, 1) * penche, hasard.randf() * TAU, hasard.randfn(0, 1) * penche)).scaled(Vector3.ONE * taille), p)
+	add_child(corps, true)
 
 
 ## Cimetière des Coques : des carcasses à demi ensablées, des aiguilles de roche et des dunes.
