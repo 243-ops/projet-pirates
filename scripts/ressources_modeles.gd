@@ -734,3 +734,28 @@ func _vivres() -> void:
 			_tube(corde, t * c[i], t * c[(i + 1) % 4], 0.011, 0.011, 6)
 	_motte(blanc, t * Vector3(_h(-0.06, 0.06), 0.195, 0.02), Vector3(0.25, 0.055, 0.17), 0.25, 18, 9)
 	_motte(blanc, Vector3(_h(-0.1, 0.1), -0.02, _h(-0.1, 0.1)), Vector3(0.44, 0.1, 0.36), 0.3, 20, 9)
+
+
+## Un médaillon de marin, à demi pris dans le sable contre un galet, sa chaîne étalée devant lui.
+func _medaillon() -> void:
+	var laiton := _glane("medaillon", Color(0.2, 0.2, 0.1), Color(0.72, 0.52, 0.22), {"relief": 0.5, "taches": 0.35, "rugueux": 0.32, "metal": 0.75, "bascule": 0.4})
+	var creux := _glane("medaillon_creux", Color(0.07, 0.08, 0.045), Color(0.14, 0.13, 0.07), {"rugueux": 0.8, "metal": 0.3})
+	var galet := _glane("medaillon_galet", Color(0.16, 0.16, 0.15), Color(0.3, 0.29, 0.26), {"relief": 0.8, "rugueux": 0.6})
+	_motte(galet, Vector3(0, 0.05, -0.1), Vector3(0.19, 0.12, 0.12), 0.18, 16, 9)
+	# Le disque, face vers +Z, légèrement renversé : bord perlé, ancre gravée.
+	var t := _tourne(Vector3(0, 0.115, 0.045), 68, 0, _h(-14, 14))
+	_vase(laiton, [Vector2(0.0, -0.012), Vector2(0.1, -0.012), Vector2(0.118, -0.004), Vector2(0.118, 0.01), Vector2(0.105, 0.016), Vector2(0.097, 0.007), Vector2(0.0, 0.009)], t, 40)
+	for k in 26:
+		var a := TAU * k / 26.0
+		_motte(laiton, t * Vector3(cos(a) * 0.107, 0.014, sin(a) * 0.107), Vector3.ONE * 0.0075, 0.0, 7, 5)
+	_tige(creux, [t * Vector3(0, 0.01, -0.05), t * Vector3(0, 0.01, 0.05)], 0.006, 0.006)
+	_tige(creux, [t * Vector3(-0.026, 0.01, -0.03), t * Vector3(0.026, 0.01, -0.03)], 0.005, 0.005)
+	_tige(creux, [t * Vector3(-0.045, 0.01, 0.018), t * Vector3(-0.032, 0.01, 0.042), t * Vector3(0, 0.01, 0.054), t * Vector3(0.032, 0.01, 0.042), t * Vector3(0.045, 0.01, 0.018)], 0.005, 0.005)
+	# La chaîne : maillons alternés, de l'anneau jusqu'au sable.
+	var depart: Vector3 = t * Vector3(0, 0.0, -0.13)
+	_motte(laiton, depart, Vector3(0.016, 0.016, 0.012), 0.0, 9, 6)
+	for k in 30:
+		var u := k / 29.0
+		var p := Vector3(0.03 + 0.2 * sin(u * 2.6), lerpf(depart.y, 0.0, smoothstep(0.0, 0.3, u)) + 0.007, lerpf(depart.z, 0.24, u) + 0.05 * sin(u * 7.0))
+		p.x = lerpf(depart.x, p.x, smoothstep(0.0, 0.2, u))
+		_motte(laiton, p, Vector3(0.011, 0.005, 0.008) if k % 2 else Vector3(0.007, 0.007, 0.011), 0.0, 7, 5)

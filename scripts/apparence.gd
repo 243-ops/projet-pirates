@@ -559,3 +559,32 @@ static func _marque(sq: Skeleton3D, n: int) -> void:
 			var o := Habillage.liaison(sq, "Head").origin
 			for s in [-1.0, 1.0]:
 				Habillage._poser(sq, "Head", Habillage._anneau(0.0085, 0.0108), dore, Transform3D(Basis.from_euler(Vector3(0, 0, PI / 2.0)), o + Habillage.LOBE * Vector3(s, 1, 1) + Vector3(0, -0.008, 0)), true)
+
+
+## Un marin noyé qui marche encore : chair verdâtre, cheveux trempés, yeux laiteux, algues en travers des épaules, bernacles.
+static func noyer(perso: Node3D, graine: int) -> void:
+	if not perso.modulaire:
+		return
+	var g := RandomNumberGenerator.new()
+	g.seed = graine
+	perso.teindre([Color(0.2, 0.25, 0.22), Color(0.27, 0.26, 0.2), Color(0.17, 0.2, 0.24)][g.randi() % 3])
+	colorer(perso, Color(0.6, 0.66, 0.58).lerp(Color(0.62, 0.65, 0.68), g.randf()), Color(0.05, 0.07, 0.05), Color(0.82, 0.92, 0.88), false)
+	var sq: Skeleton3D = perso.squelette
+	if sq == null:
+		return
+	var algues := [_mat(Color(0.06, 0.1, 0.035), 0.35), _mat(Color(0.13, 0.12, 0.04), 0.35)]
+	var croute := _mat(Color(0.55, 0.55, 0.47), 0.9)
+	# Mèches d'algues sur la tête, puis sur les épaules.
+	for k in 13:
+		var a := g.randf_range(-2.5, 2.5) + PI
+		var d := Vector3(sin(a), 0, cos(a))
+		var haut := Vector3(0, 0.2, -0.01) + d * 0.03
+		_tige(sq, "Head", algues[k % 2], [haut, Vector3(0, 0.15, -0.01) + d * 0.1, Vector3(0, 0.04, -0.01) + d * 0.125, Vector3(0, -g.randf_range(0.04, 0.16), 0) + d * g.randf_range(0.12, 0.15)], 0.011, 0.004, 5)
+	for s in [["UpperArm.L", 1.0], ["UpperArm.R", -1.0]]:
+		for k in 5:
+			var z := g.randf_range(-0.07, 0.07)
+			var x: float = s[1] * g.randf_range(-0.04, 0.09)
+			_tige(sq, s[0], algues[k % 2], [Vector3(x, 0.075, z * 0.4), Vector3(x, 0.05, z + 0.03 * signf(z)), Vector3(x, -g.randf_range(0.08, 0.2), z + 0.05 * signf(z))], 0.012, 0.005, 5)
+		for k in 7:
+			var a := g.randf() * TAU
+			_forme(sq, s[0], Habillage._cylindre(0.35, 1.0, 1.0, 7), croute, Vector3(s[1] * g.randf_range(0.0, 0.1), 0.062 + 0.012 * cos(a), 0.05 * sin(a)), Vector3(g.randf_range(-25, 25), 0, g.randf_range(-25, 25)), Vector3(0.012, 0.016, 0.012) * g.randf_range(0.7, 1.5))

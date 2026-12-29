@@ -17,9 +17,9 @@ const DELAI_ROUTE := 0.35
 ## « bretteur » frappe vite de près ; « brute » (grande hache) frappe lentement tout autour et
 ## ne se laisse pas interrompre ; « tireur » (pistolet) garde ses distances.
 @export_enum("bretteur", "brute", "tireur") var role := "bretteur"
-## Autre apparence (ex. squelettes du Cimetière des Coques), vide = bandit.
+## Autre apparence (une scène de personnage), vide = bandit.
 @export var apparence: PackedScene
-## Peuple du bandit (voir scripts/peuples.gd), vide = Alizéen.
+## Peuple du bandit (voir scripts/peuples.gd), vide = Alizéen ; « noye » = marin noyé (Cimetière des Coques).
 @export var peuple := ""
 @export var vie_max := 50
 @export var vitesse := 4.5
@@ -83,7 +83,9 @@ func _ready() -> void:
 		modele.changer_apparence(apparence)
 	else:
 		modele.teindre(CHEMISES[absi(str(get_path()).hash()) % CHEMISES.size()])
-	if not apparence and peuple != "":
+	if peuple == "noye":
+		preload("res://scripts/apparence.gd").noyer(modele, str(get_path()).hash())
+	elif not apparence and peuple != "":
 		preload("res://scripts/apparence.gd").peupler(modele, peuple, str(get_path()).hash())
 	_appliquer_role()
 	if modele.vivant:

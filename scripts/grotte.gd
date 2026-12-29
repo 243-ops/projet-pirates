@@ -581,7 +581,7 @@ func _un_garde(role: String, i: int) -> Node3D:
 	b.distance_detection = 12.0
 	b.distance_abandon = 24.0
 	if fiche["peuple"] == "os":
-		b.apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % ["Characters_Skeleton", "Characters_Skeleton_Headless"][i % 2])
+		b.peuple = "noye"
 	return b
 
 

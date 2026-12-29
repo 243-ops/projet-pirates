@@ -91,7 +91,9 @@ func _semer() -> void:
 				y = relief.altitude(x, z)
 				if y < bande.x or y > bande.y or relief.normale(x, z).y < 0.8:
 					continue
-				if allonge < 2.0 and relief.couche(x, z, y) < hasard.randf_range(0.0, 0.3):
+				if plan_sol and hasard.randf() > smoothstep(0.35, 0.85, DecorDepart.plan(_plan, x, z, cote_plan).g):
+					continue
+				if not plan_sol and allonge < 2.0 and relief.couche(x, z, y) < hasard.randf_range(0.0, 0.3):
 					continue
 			elif _plan:
 				var c := DecorDepart.plan(_plan, x, z, cote_plan) if plan_sol else DecorDepart.plan(_plan, gx, gz)

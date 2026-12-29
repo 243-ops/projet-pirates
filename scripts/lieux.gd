@@ -59,12 +59,9 @@ const LIEUX := {
 		 "coffre": [2.6, 5.6, 320]},
 	],
 	"coques": [
-		{"angle": 60.0, "r": 24.0, "rayon": 8.0, "elements": [
-			["n:tent_smallOpen", -3.6, -2.8, 1.9, 30], ["n:tent_smallClosed", 3.4, -3.0, 1.9, -30], ["feu", 0, 0.8, 0.7, 0], ["k:boat-row-large", 5.2, 1.6, -4.0, 70], ["k:crate", -4.8, 1.0, 1.0, 10], ["k:crate-bottles", -4.6, 2.4, 0.9, 40],
-			["q:Prop_Anchor", 0.4, -4.8, -2.2, 0], ["lampe", 2.6, 4.2, 2.8, 0], ["lampe", -3.0, 4.6, 2.8, 0]],
+		{"angle": 60.0, "r": 24.0, "rayon": 8.0, "elements": [],
 		 "pnj": [{"nom": "Octave le récupérateur", "tenue": "hommes/Worker,Adventurer,Adventurer,Farmer", "x": -1.6, "z": 0.4, "rot": 150, "mission": "medaillons_marins"}]},
-		{"angle": 205.0, "r": 24.0, "rayon": 8.0, "elements": [
-			["q:Environment_LargeBones", 0, -1.0, 5.0, 0], ["q:Environment_Skulls", -4.2, 2.4, 1.2, 0], ["q:Environment_Dock_Broken", 4.6, -4.0, -5.5, -20], ["q:Prop_Cannon", -3.6, -3.6, 1.1, 60], ["k:flag-pirate", 3.8, 2.0, 4.0, 0], ["lampe", 0, 5.0, 2.6, 0]],
+		{"angle": 205.0, "r": 24.0, "rayon": 8.0, "elements": [],
 		 "coffre": [0.0, 2.6, 260]},
 	],
 	"recif": [
@@ -100,7 +97,7 @@ const MISSIONS := {
 		"proposition": ["Notre navire est pris dans la glace depuis deux lunes.", "La tempête a dispersé %d caisses de vivres. Sans elles, on ne passera pas la semaine.", "Tu nous aides ?"],
 		"en_cours": ["Il manque des caisses : %d en tout, éparpillées dans la neige."], "reussite": ["Du lard ! Des biscuits ! Tu nous sauves la vie."],
 		"apres": ["Au printemps, on repart. S'il y a un printemps."]},
-	"medaillons_marins": {"titre": "Les médaillons des marins", "nombre": 5, "or": 320, "modele": "q:UI_Gold", "objet": "médaillon de marin", "taille": 0.45,
+	"medaillons_marins": {"titre": "Les médaillons des marins", "nombre": 5, "or": 320, "modele": "medaillon", "objet": "médaillon de marin", "taille": 1.0,
 		"description": "Un médaillon gravé d'un prénom, à moitié effacé.",
 		"proposition": ["Je ne pille pas les morts, moi. Je rends leurs affaires aux familles.", "Il reste %d médaillons quelque part entre les coques.", "Trouve-les, et ces marins-là rentreront un peu chez eux."],
 		"en_cours": ["%d médaillons. Ils brillent faiblement, la nuit."], "reussite": ["Merci. Vraiment. Je connais cinq portes où l'on attendait ça."],

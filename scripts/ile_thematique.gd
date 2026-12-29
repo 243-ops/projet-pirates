@@ -34,7 +34,6 @@ const Faune = preload("res://scripts/faune.gd")
 const Relief = preload("res://scripts/relief.gd")
 const Champignon = preload("res://scripts/champignon.gd")
 const Pierres = preload("res://scripts/pierres.gd")
-const Carcasse = preload("res://scripts/carcasse.gd")
 const Ouvrages = preload("res://scripts/ouvrages.gd")
 const BRUIT = preload("res://assets/textures/ecume.png")
 const TEXTURES := "res://assets/polyhaven/textures/"
@@ -160,7 +159,7 @@ func _relief(couche: String, reglages: Dictionary, plats: Array[Vector3] = [], a
 
 
 ## Brins d'herbe sur la couche verte du relief.
-func _tapis(pied: Color, pointe: Color, densite := 6.0, allonge := 1.0, bande := Vector2(1.0, 60.0), part := 1.0) -> void:
+func _tapis(pied: Color, pointe: Color, densite := 6.0, allonge := 1.0, bande := Vector2(1.0, 60.0), part := 1.0, plan: Texture2D = null, cote := 80.0) -> void:
 	var tapis := Herbe.new()
 	tapis.relief = sol
 	tapis.rayon_vert = rayon * part
@@ -169,6 +168,8 @@ func _tapis(pied: Color, pointe: Color, densite := 6.0, allonge := 1.0, bande :=
 	tapis.densite = densite
 	tapis.allonge = allonge
 	tapis.bande = bande
+	tapis.plan_sol = plan
+	tapis.cote_plan = cote
 	for z in Lieux.zones(id):
 		tapis.zones_libres.append(Vector3(global_position.x + z.x, global_position.z + z.y, z.z * 0.8))
 	add_child(tapis)
@@ -923,72 +924,57 @@ func _glacon(maille: Mesh, p: Vector3, penche: float, taille: float) -> void:
 	corps.transform = Transform3D(Basis.from_euler(Vector3(hasard.randfn(0, 1) * penche, hasard.randf() * TAU, hasard.randfn(0, 1) * penche)).scaled(Vector3.ONE * taille), p)
 	add_child(corps, true)
 
+## Coques échouées : type, x, z, cap (degrés), gîte, tangage, hauteur de la flottaison au-dessus du sol. Les reporter dans outils/masque_coques.py.
+const EPAVES := [["galion", -8.5, -6.1, 118.6, 9.0, 2.0, 0.2], ["brick", 20.0, 25.8, -52.3, -15.0, 3.0, 0.25], ["squelette", 15.5, -28.0, 68.0, 11.0, -3.0, 0.35],
+	["cotre", -25.0, 21.0, 40.0, 24.0, 4.0, 0.2], ["chaloupe", 29.5, -13.5, 20.0, 32.0, 0.0, 0.3]]
 
-## Cimetière des Coques : des carcasses à demi ensablées, des aiguilles de roche et des dunes.
+
+## Cimetière des Coques : des navires échoués à demi ensablés, le plus grand ouvert sur son trésor, des aiguilles de roche et des dunes.
 func _epaves() -> void:
 	roche_gris = 0.85
-	roche_teinte = Color(0.6, 0.6, 0.6)
-	roche_dessus = Color(0.5, 0.46, 0.4)
+	roche_teinte = Color(0.42, 0.42, 0.42)
+	roche_dessus = Color(0.45, 0.42, 0.37)
 	roche_part = 0.5
 	var geante := Lieux._direction(id, 265.0) * 10.0
-	_relief("herbe", {"teinte_sable": Color(0.68, 0.65, 0.62), "teinte_couche": Color(0.46, 0.45, 0.32), "teinte_roche": Color(0.62, 0.6, 0.57),
-		"couche_taches": 0.8, "couche_bas": 3.0, "eclat_sable": 1.5}, [Vector3(geante.x, geante.y, 9.5)])
-	_tapis(Color(0.16, 0.15, 0.08), Color(0.56, 0.52, 0.34), 4.0, 1.6)
-	var bois := StandardMaterial3D.new()
-	bois.albedo_texture = load(TEXTURES + "bois_couleur.jpg")
-	bois.normal_enabled = true
-	bois.normal_texture = load(TEXTURES + "bois_normale.jpg")
-	bois.uv1_triplanar = true
-	bois.uv1_scale = Vector3.ONE * 0.5
-	bois.albedo_color = Color(1.2, 1.2, 1.16)
-	bois.roughness = 0.9
-	# [angle, distance, longueur, largeur, creux, lacet, gîte, mât]
-	for d in [[265.0, 10.0, 28.0, 8.5, 6.0, 0.5, 0.16, true], [96.0, 27.0, 17.0, 5.5, 4.0, 1.9, -0.35, true],
-			[335.0, 27.0, 15.0, 5.0, 3.6, 0.2, 0.42, false], [182.0, 27.0, 12.0, 4.2, 3.0, 2.6, 0.3, true], [30.0, 31.0, 11.0, 4.0, 2.8, 1.2, -0.5, false]]:
-		var p := sol.point(d[0], d[1])
-		if not _libre(p, 1.0):
-			continue
-		# Posée sur le point le plus bas de sa longueur : une coque ne flotte pas en l'air.
-		var axe := Vector3.RIGHT.rotated(Vector3.UP, d[5])
-		for bout in [-0.4, -0.2, 0.2, 0.4]:
-			p.y = minf(p.y, _hauteur(p.x + axe.x * d[2] * bout, p.z + axe.z * d[2] * bout))
-		var k := Carcasse.creer(d[2], d[3], d[4], bois, int(d[0]))
-		var t := Transform3D(Basis(Vector3.UP, d[5]) * Basis(Vector3.RIGHT, d[6]), Vector3(p.x, p.y - d[4] * 0.2, p.z))
-		k.transform = t
-		add_child(k)
-		occupes.append(Vector3(p.x, p.z, d[2] * 0.4))
-		if d[7]:
-			Carcasse.mat(self, t * Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.RIGHT, 0.12), Vector3(d[2] * 0.2, 0.4, 0)), d[2] * 0.62, bois, Color(0.62, 0.58, 0.5), int(d[0]))
-			if d[2] > 20.0:
-				Carcasse.mat(self, t * Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.BACK, 0.35), Vector3(-d[2] * 0.26, 0.4, 0)), d[2] * 0.45, bois, Color(0.5, 0.47, 0.43), int(d[0]) + 3)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/coques_sol.gdshader")
+	for paire: Array in [["sable", "sable"], ["herbe", "lande"], ["vase", "humus"], ["roche", "falaise"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("pierre", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("plan", load("res://assets/textures/coques_sol.png"))
+	m.set_shader_parameter("bruit", load("res://scripts/atelier.gd")._nuages())
+	_relief("sable", {}, [Vector3(geante.x, geante.y, 9.5)], m)
+	# Oyats des dunes, là où le plan est vert.
+	_tapis(Color(0.12, 0.12, 0.07), Color(0.46, 0.45, 0.31), 9.0, 1.45, Vector2(0.5, 14.0), 1.0, load("res://assets/textures/coques_sol.png"), 92.0)
+	var Epave := load("res://scripts/epave.gd")
+	for d: Array in EPAVES:
+		var corps: StaticBody3D = Epave.echouer(d[0])
+		var tour := Basis(Vector3.UP, deg_to_rad(d[3]))
+		corps.transform = Transform3D(tour * Basis(Vector3.RIGHT, deg_to_rad(d[5])) * Basis(Vector3.BACK, deg_to_rad(d[4])), Vector3(d[1], maxf(_hauteur(d[1], d[2]), 0.1) + d[6], d[2]))
+		add_child(corps, true)
+		var infos: Dictionary = Epave.TYPES_EPAVES[d[0]]
+		for k in 5:
+			var q: Vector3 = corps.position + tour.z * infos["L"] * 0.22 * (k - 2.0)
+			occupes.append(Vector3(q.x, q.z, infos["B"] + 0.3))
 	var coffre := COFFRE.instantiate()
 	coffre.recompense_or = 600
 	coffre.drapeau = "coffre_coques"
 	coffre.position = _pose(Vector3(geante.x, 0, geante.y), 0.05)
 	add_child(coffre)
 	_lumiere(coffre.position + Vector3.UP * 2.0, Color(0.5, 0.9, 0.8), 1.4, 9.0)
-	# Mâts plantés dans le sable, bois flotté, tonneaux.
-	for i in 7:
-		var p := _place(6.0, 32.0, 1.0, 0.8, 0.6)
-		if p == Vector3.INF:
-			continue
-		Carcasse.mat(self, Transform3D(Basis(Vector3.UP, hasard.randf() * TAU) * Basis(Vector3.RIGHT, hasard.randf_range(0.2, 0.6)), p + Vector3.DOWN * 0.8), hasard.randf_range(6.0, 10.0), bois, Color(0.55, 0.52, 0.46), i)
-	for i in 20:
-		var p := _place(5.0, 33.0, 0.5, 0.8, 0.5)
-		if p == Vector3.INF:
-			continue
-		if i % 2:
-			var u := Vector3.RIGHT.rotated(Vector3.UP, hasard.randf() * TAU)
-			Ouvrages.charpente(self, [[p - u * 1.6, p + u * 1.4 + Vector3.UP * 0.5, 0.35, 0.12], [p + u, p + u.rotated(Vector3.UP, 1.2) * 1.8 + Vector3.UP * 0.1, 0.3, 0.1]], bois)
-		else:
-			var f: String = ["barrel.glb", "crate.glb"][(i / 2) % 2]
-			var o := _modele(PIRATE + f, p + Vector3.DOWN * 0.2, 1.0, true, true, hasard.randf() * TAU)
-			o.rotation.x = hasard.randf_range(-0.5, 0.5)
+	var nature: Node3D = load("res://scripts/decor_coques.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	add_child(nature)
+	var camp := Lieux.zones(id)[0]
+	var hameau: Node3D = load("res://scripts/hameau_coques.gd").new()
+	hameau.name = "Hameau"
+	hameau.position = _pose(Vector3(camp.x, 0, camp.y))
+	hameau.rotation.y = atan2(-camp.x, -camp.y)
+	add_child(hameau)
 	_particules(Vector3(0, 1.6, 0), 26, Vector3(30, 0.6, 30), Color(0.72, 0.77, 0.82, 0.12), 9.0,
 		Vector3(0.5, 0, 0.1), 13.0)
-	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 18, 0.8, 3.0, 6.0, 34.0, 0.7)
-	_decor(["DeadTree_1", "DeadTree_3"], 7, 3.0, 6.0, 6.0, 32.0, 0.3)
-	_decor(["Pebble_Round_3", "Pebble_Square_4", "Pebble_Square_2"], 30, 0.2, 0.6, 5.0, 34.0)
 
 
 # --- Ressources et ennemis -------------------------------------------------------
@@ -1045,7 +1031,7 @@ func _un_bandit(i: int, n: int) -> Node3D:
 	if i % 3 != 2:
 		b.peuple = preload("res://scripts/peuples.gd").BANDITS.get(fiche["theme"], "")
 	if fiche["theme"] == "epaves":
-		b.apparence = load("res://assets/quaternius/pirate-kit/%s.gltf" % ["Characters_Skeleton", "Characters_Skeleton_Headless"][i % 2])
+		b.peuple = "noye"
 	return b
 
 

@@ -301,6 +301,10 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   `scripts/glaces.gd` = toute la glace (`bloc`, `serac`, `cascade`, `matiere(lac, neige, coulee)`, et `neige()` : neige posée sur n'importe quel objet par `material_overlay`),
   `scripts/banquise.gd` (glaces à la dérive), `scripts/decor_givre.gd` (nœud « Nature » : sapins `sapin_1..3` montés par `outils/sapins.py`, matières `sapin_branches` / `sapin_neige`),
   `scripts/hameau_givre.gd` (nœud « Hameau » : tentes de peaux, traîneau, claie, mur de neige, trou de pêche, navire de Siv = type « captif » de `navire.gd`).
+- Cimetière des Coques réaliste : plan du sol `outils/masque_coques.py` → `coques_sol.png` (rouge sentiers, vert oyats, bleu vase), matière `coques_sol.gdshader`.
+  `scripts/epave.gd` dessine les coques éventrées (`EPAVES` d'`ile_thematique.gd` : type, position, cap, gîte, tangage ; recopiée dans `COQUES` du plan ; `espar()` = mât planté) avec
+  `epave.gdshader` ; `scripts/decor_coques.gd` (nœud « Nature »), `scripts/hameau_coques.gd` (nœud « Hameau » : abri sous une coque retournée, tombes de marins).
+  Marins noyés = `peuple = "noye"` du bandit (`apparence.gd` `noyer()`). `herbe.gd` : `relief` + `plan_sol` ensemble = brins seulement là où le plan est vert.
 - Minerais : `scripts/minerais.gd` (`MINERAIS` : 16, dureté et coups ; `LINGOTS` : acier, bronze ; `PIOCHES` 1 à 4 = `drapeaux["pioche"]` ; `CHEFS_D_OEUVRE`), rocher à la
   pioche `scenes/items/filon.gd`, matière `gemme.gdshader`. Les forgerons (`marchand.gd`) fondent, forgent les pioches, rachètent le minerai. `Objets.materiaux()` = tout réuni.
 - Récolte : `scripts/recolte.gd` (`materiaux`, `filons`, `bois_flottes`, `libre`), réglée dans `iles.gd` (`materiaux`, `filons`, `nombre_filons`, `bois`) ou dans la scène de l'île ;
