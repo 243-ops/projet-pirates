@@ -59,21 +59,3 @@ func _on_coffre_ouvert() -> void:
 	var capitaine := get_tree().get_first_node_in_group("capitaine_port") as Node3D
 	GameState.definir_quete("Trésor trouvé ! Le capitaine Mérou vend un plus gros navire, au port… (400 or)",
 		capitaine.global_position if capitaine else null)
-
-
-## On descend sur le sable, jamais dans un rocher : on cherche la place libre la plus proche le long de la rive.
-func point_de_debarquement(p: Vector3) -> Variant:
-	var ou = super(p)
-	if ou == null:
-		return null
-	for ecart in [0.0, 0.12, -0.12, 0.24, -0.24, 0.4, -0.4, 0.6, -0.6]:
-		var g: Vector3 = global_position + (ou - global_position).rotated(Vector3.UP, ecart)
-		var forme := SphereShape3D.new()
-		forme.radius = 0.55
-		var requete := PhysicsShapeQueryParameters3D.new()
-		requete.shape = forme
-		requete.collision_mask = 1
-		requete.transform.origin = Vector3(g.x, global_position.y + 1.9, g.z)
-		if get_world_3d().direct_space_state.intersect_shape(requete, 1).is_empty():
-			return g
-	return ou

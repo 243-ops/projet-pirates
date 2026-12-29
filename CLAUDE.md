@@ -274,7 +274,11 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   (nœud `Solide` = collision ; effet `aiguille.gdshader`), plan du sol `outils/masque_recif.py` → `assets/textures/recif_sol.png` (rouge sentiers, vert herbe sèche,
   bleu lande ; matière `recif.tres`, `herbe.gd` `plan_sol` / `cote_plan`). `scripts/decor_recif.gd` (nœud « Nature » : rochers, arbres couchés par le vent, lande),
   `scripts/camp_recif.gd` (nœud « Camp » : feu, tente, vigie, butin, épave, canot), `scripts/mouettes.gd` (en vol, posées, elles s'envolent quand on approche).
-  Toile usée et pavillon : `toile_usee.gdshader` ; flammes : `feu.gdshader`. Débarquement : `ile_recif.gd` cherche un endroit sans rocher.
+  Toile usée et pavillon : `toile_usee.gdshader` ; flammes : `feu.gdshader`.
+- Îlot du Naufragé réaliste : `outils/masque_ilot.py` → `ilot_sol.png` (28 m, matière `ilot.tres`), `scripts/decor_ilot.gd` (nœud « Nature » : `PIERRES`, `BUISSONS`),
+  `scripts/camp_ilot.gd` (nœud « Camp » : abri en voile, feu et poissons, planche des jours, toile à eau, mât de détresse, bûcher, radeau, épave ; tables `AFFAIRES`, `EPAVES`).
+  Outils communs aux campements : `scripts/camp_code.gd` (`_braises`, `_flammes`, `_voile`, `_tendre` = toile tendue par une fonction). Débarquer sans tomber dans un rocher :
+  `ile.gd` `_place_libre()` (toutes les îles sans ponton). `mouettes.gd` se règle dans l'inspecteur (nombre, rive).
 - Coffres au trésor : `scripts/coffre_modele.gd` dessine tous les coffres (`habiller()`), le couvercle tourne sur le nœud « Couvercle ».
 
 ## Enchaînement des quêtes

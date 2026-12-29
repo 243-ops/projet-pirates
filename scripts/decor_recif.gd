@@ -29,6 +29,8 @@ const PENCHES := [["island_tree_03", -1.5, -9.5, 4.4, 40.0, 19.0], ["island_tree
 var _ile := Vector3.ZERO
 var _plage: Node3D
 var _gris := {}
+## Teinte des pierres rousses, puis des autres.
+var _teintes := [Color(0.58, 0.74, 0.9), Color(0.85, 0.85, 0.85)]
 
 
 func _ready() -> void:
@@ -43,7 +45,7 @@ func _ready() -> void:
 	_hasard.seed = 404
 	# Les pierres tout de suite : la récolte et les ennemis cherchent leur place juste après.
 	_dresser_aiguille()
-	_poser_rochers()
+	_poser_rochers(ROCHERS)
 	for i in 2:
 		await get_tree().process_frame
 		await get_tree().physics_frame
@@ -89,8 +91,8 @@ func _dresser_aiguille() -> void:
 	modele.free()
 
 
-func _poser_rochers() -> void:
-	for b in ROCHERS:
+func _poser_rochers(liste: Array) -> void:
+	for b in liste:
 		var maille := Nature.variantes(b[0])[b[1]]
 		var r := Nature.rocher(maille)
 		r.add_to_group("modele_solide")
@@ -108,7 +110,7 @@ func _griser(vue: MeshInstance3D) -> void:
 		if m:
 			if not _gris.has(m):
 				_gris[m] = m.duplicate()
-				_gris[m].albedo_color = m.albedo_color * (Color(0.58, 0.74, 0.9) if vue.get_meta("roux") else Color(0.85, 0.85, 0.85))
+				_gris[m].albedo_color = m.albedo_color * (_teintes[0] if vue.get_meta("roux") else _teintes[1])
 			vue.set_surface_override_material(k, _gris[m])
 
 

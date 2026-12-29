@@ -1,19 +1,22 @@
 extends Node3D
-## Les mouettes du Récif : une bande qui tourne autour de l'aiguille, d'autres posées sur les corniches, les rochers et le
+## Les mouettes (réglées d'origine pour le Récif) : une bande qui tourne autour de l'aiguille, d'autres posées sur les corniches, les rochers et le
 ## sable, qui s'envolent quand on approche et reviennent plus tard ; et leurs nids. Tout est dessiné en code.
 
 const EFFET := "res://scenes/world/mouette.gdshader"
-const AXE := Vector3(-12, 0, -14)
-const EN_VOL := 16
-const POSEES := 15
 const ENVERGURE := 0.62
 const BLANC := Color(0.82, 0.82, 0.8)
 const GRIS := Color(0.36, 0.4, 0.45)
 const NOIR := Color(0.03, 0.03, 0.035)
 const JAUNE := Color(0.85, 0.5, 0.06)
 const PATTE := Color(0.7, 0.36, 0.3)
+## La bande tourne autour de `axe`. Les `perchees` premières se posent en hauteur près de lui, les autres entre `rive.x` et `rive.y`.
+@export var axe := Vector3(-12, 0, -14)
+@export var en_vol := 16
+@export var posees := 15
+@export var perchees := 7
+@export var rive := Vector2(18, 34)
 ## Nids au sol : x, z.
-const NIDS := [Vector2(-19.4, -11.2), Vector2(-10.6, -20.2), Vector2(-17.6, -5.2), Vector2(-4.4, -16.6), Vector2(6.6, -12.4)]
+@export var nids: Array[Vector2] = [Vector2(-19.4, -11.2), Vector2(-10.6, -20.2), Vector2(-17.6, -5.2), Vector2(-4.4, -16.6), Vector2(6.6, -12.4)]
 
 var oiseaux: Array = []
 var _hasard := RandomNumberGenerator.new()
@@ -26,13 +29,13 @@ func _ready() -> void:
 	for i in 4:
 		await get_tree().physics_frame
 	for essai in 220:
-		if oiseaux.size() >= POSEES:
+		if oiseaux.size() >= posees:
 			break
 		var ou := Vector2.from_angle(_hasard.randf() * TAU)
 		# D'abord les corniches, puis n'importe où sur l'île.
-		var p := Vector3(AXE.x, 0, AXE.z) + Vector3(ou.x, 0, ou.y) * _hasard.randf_range(0.0, 7.5) if oiseaux.size() < 7 else Vector3(ou.x, 0, ou.y) * _hasard.randf_range(18.0, 34.0)
+		var p := Vector3(axe.x, 0, axe.z) + Vector3(ou.x, 0, ou.y) * _hasard.randf_range(0.0, 7.5) if oiseaux.size() < perchees else Vector3(ou.x, 0, ou.y) * _hasard.randf_range(rive.x, rive.y)
 		var sol := _sol(p)
-		if sol.is_empty() or sol.normal.y < 0.72 or sol.position.y < 0.25 or oiseaux.size() < 7 and sol.position.y < 3.0:
+		if sol.is_empty() or sol.normal.y < 0.72 or sol.position.y < 0.25 or oiseaux.size() < perchees and sol.position.y < 3.0:
 			continue
 		var m := MeshInstance3D.new()
 		m.mesh = forme(false)
@@ -42,7 +45,7 @@ func _ready() -> void:
 		m.rotation.y = _hasard.randf() * TAU
 		add_child(m)
 		oiseaux.append({"vue": m, "nid": m.position, "etat": "posee", "temps": _hasard.randf_range(1.0, 5.0), "cap": Vector3.ZERO})
-	for n in NIDS:
+	for n in nids:
 		var sol := _sol(Vector3(n.x, 0, n.y))
 		if not sol.is_empty():
 			var nid := MeshInstance3D.new()
@@ -74,15 +77,15 @@ func _lancer_la_bande() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = forme(true)
-	mm.instance_count = EN_VOL
-	for i in EN_VOL:
+	mm.instance_count = en_vol
+	for i in en_vol:
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * _hasard.randf_range(0.92, 1.12)), Vector3.ZERO))
 		mm.set_instance_custom_data(i, Color(_hasard.randf_range(8.0, 21.0), _hasard.randf(), float(i % 3 > 0), _hasard.randf_range(9.0, 29.0)))
 	var vue := MultiMeshInstance3D.new()
 	vue.name = "Bande"
 	vue.multimesh = mm
 	vue.material_override = _matiere(0.0, true)
-	vue.position = AXE
+	vue.position = axe
 	vue.custom_aabb = AABB(Vector3(-26, 0, -26), Vector3(52, 34, 52))
 	vue.visibility_range_end = 260.0
 	add_child(vue)
