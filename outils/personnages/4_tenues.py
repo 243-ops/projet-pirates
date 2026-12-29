@@ -442,12 +442,12 @@ def F_Casual_Body(A, p): A.chemise(p, "Lin_Ecru", manche=.40, v=.10, vl=.05, col
 def F_Casual_Legs(A, p): A.pantalon(p, "Toile_Brune", bas=.20, ample=.07, serre=False)
 def F_Casual_Feet(A, p): A.soulier(p, "Cuir_Brun")
 def F_Formal_Body(A, p):
-    A.chemise(p, "Lin_Blanc", manche=.40, v=.08, vl=.06, col=.065, bas=.95, images=28); q = p.peau; k = A.veste(p, "Laine_Bleue", bas=.92, ouvert=.004, sol=.006, evase=.012, ourlet="Laine_Marine", haut=lambda y: 1.30 + .02 * rampe(y, 0, -.1), serre=.005); A.lacer(p, "Corde", 1.0, 1.28, .014, 8); p.peau = q
+    A.chemise(p, "Lin_Blanc", manche=.40, v=.08, vl=.06, col=.065, bas=.99, images=28); q = p.peau; k = A.veste(p, "Laine_Bleue", bas=.92, ouvert=.004, sol=.006, evase=.012, ourlet="Laine_Marine", haut=lambda y: 1.30 + .02 * rampe(y, 0, -.1), serre=.005); A.lacer(p, "Corde", 1.0, 1.28, .014, 8); p.peau = q
 def F_Formal_Legs(A, p): A.jupe(p, "Laine_Bleue", bas=.30, evase=.17)
 def F_Formal_Feet(A, p): A.pieds_nus(p)
 def F_Medieval_Body(A, p):
     k = A.veste(p, "Velours_Ivoire", bas=.93, ouvert=.004, col=.045, ourlet="Gold", sol=.006, evase=.01, serre=.004); A.lacer(p, "Gold", 1.02, 1.40, .014, 11); m = A.main - .03
-    k = A.veste(p, "Velours_Rouge", manche=m, bas=lambda d: .42 - .05 * rampe(d[:, 1], -.5, 1), ouvert=MARGE(.05, .10), ourlet="Gold", evase=lambda t, d: .15 * t * (1 + .28 * np.sin(np.arctan2(d[:, 0], -d[:, 1]) * 7) * t), images=26, ample=.03, col=.05); A.galon(p, k, "Gold", lambda r: np.abs(r[:, 0]) < .2, .012, .018); q = A.tronc(.9, m, .045)
+    k = A.veste(p, "Velours_Rouge", manche=m, bas=lambda d: .42 - .05 * rampe(d[:, 1], -.5, 1), ouvert=MARGE(.05, .10), ourlet="Gold", evase=lambda t, d: .15 * t * (1 + .28 * np.sin(np.arctan2(d[:, 0], -d[:, 1]) * 7) * t), images=26, ample=.03, col=.05); A.galon(p, k, "Gold", lambda r: (np.abs(r[:, 0]) < .2) & (r[:, 2] < 1.17), .012, .018); q = A.tronc(.9, m, .045)
     A.dentelle(p, k); A.manchette(p, k, "Velours_Rouge", .11, .03, "Gold", .016); A.col(p, k, "Velours_Noir", .045, .035); A.ceinture(p, A.taille, .05, "Cuir_Noir", "Gold"); A.nu(p, q, A.buste())
 def F_Medieval_Legs(A, p): A.pantalon(p, "Velours_Noir", bas=.36, ample=.05, large=.012)
 def F_Medieval_Feet(A, p): A.botte(p, "Cuir_Noir", .48, talon=.03, revers=(.09, .032, "Cuir_Noir", "Gold")); A.sangle(p, .13, "Cuir_Noir", "Gold")

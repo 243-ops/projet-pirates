@@ -68,7 +68,8 @@ func _costume_royal() -> void:
 	if perso == null or perso.squelette == null:
 		return
 	for maillage in perso.modele.find_children("*", "MeshInstance3D", true, false):
-		Costumes._recolorer(maillage, {"Laine_Bleue": Color(0.07, 0.13, 0.3), "Laine_Marine": Color(0.07, 0.13, 0.3), "Corde": Color(0.85, 0.6, 0.22)})
+		Costumes._recolorer(maillage, {"Laine_Bleue": Color(0.07, 0.13, 0.3), "Laine_Marine": Color(0.72, 0.50, 0.18),
+			"Lin_Blanc": Color(0.10, 0.18, 0.40), "Lin": Color(0.72, 0.50, 0.18), "Corde": Color(0.85, 0.6, 0.22)})
 	var sq: Skeleton3D = perso.squelette
 	H._cape(sq, 5, Color(0.36, 0.04, 0.08))
 	H.accessoire(sq, "femmes", "Chapeau_6")

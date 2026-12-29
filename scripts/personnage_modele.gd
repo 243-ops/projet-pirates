@@ -37,6 +37,7 @@ const PARTIES := ["Body", "Legs", "Feet", "Head"]
 
 ## Personnages réalistes : une tenue par fichier, même squelette (fabriqués par outils/personnages).
 const DOSSIER_CORPS := "res://assets/corps/"
+const Armes = preload("res://scripts/armes.gd")
 const DOSSIER_ARMES := "res://assets/quaternius/pirate-kit/"
 ## Ancien modèle KayKit → tenues possibles (choisie selon le chemin du nœud).
 const KAYKIT_VERS_TENUES := {
@@ -45,6 +46,12 @@ const KAYKIT_VERS_TENUES := {
 	"Rogue": ["hommes/Beach,Farmer,Farmer", "femmes/Adventurer", "hommes/Casual_2,Adventurer,Adventurer"],
 	"Barbarian": ["hommes/Beach,Adventurer,Adventurer", "hommes/Farmer,Adventurer,Adventurer,Adventurer",
 		"hommes/Adventurer,Beach,Farmer", "hommes/Beach,Farmer,Farmer,Adventurer"],
+}
+const VISAGES := {
+	"hommes": ["Beach", "Casual_2", "Casual_Hoodie", "Suit", "Adventurer", "Punk", "Worker", "Suit_catogan", "Casual_2_nattes",
+		"Adventurer_barbe_tressee", "Swat"],
+	"femmes": ["Casual", "Formal", "Soldier", "Adventurer", "Punk", "Worker", "Adventurer_queue", "Soldier_tresse",
+		"Adventurer_couettes", "Casual_cascade"],
 }
 ## Accessoire KayKit tenu en main → arme du pack pirate.
 ## Les personnages du Pirate Kit (squelettes, hommes-requins…) ont d'autres noms d'animations.
@@ -84,6 +91,12 @@ func charger(scene: PackedScene) -> void:
 			var possibles: Array = KAYKIT_VERS_TENUES.get(scene.resource_path.get_file().get_basename(), ["hommes/Farmer"])
 			var h: int = str(get_path()).hash() if is_inside_tree() else randi()
 			t = possibles[absi(h) % possibles.size()]
+			# Un visage et une coupe tirés au sort : on ne croise pas trois fois la même tête.
+			var parts := Array(t.get_slice("/", 1).split(","))
+			while parts.size() < 3:
+				parts.append(parts[0])
+			var visages: Array = VISAGES[t.get_slice("/", 0)]
+			t = "%s/%s,%s,%s,%s" % [t.get_slice("/", 0), parts[0], parts[1], parts[2], visages[absi(h / 7) % visages.size()]]
 		var dossier := DOSSIER_CORPS + t.get_slice("/", 0) + "/"
 		parties_tenue = t.get_slice("/", 1).split(",")
 		for i in parties_tenue.size():
@@ -358,21 +371,15 @@ func _teindre_buste(couleur: Color) -> void:
 			continue
 		for i in maillage.mesh.get_surface_count():
 			var matiere := maillage.mesh.surface_get_material(i) as StandardMaterial3D
-			if matiere == null or matiere.resource_name.to_lower().contains("skin"):
+			if matiere == null or ["Skin", "Cuir", "Gold", "Metal", "Corde"].any(func(m): return matiere.resource_name.begins_with(m)):
 				continue
 			var copie: StandardMaterial3D = matiere.duplicate()
 			copie.albedo_color = matiere.albedo_color * couleur.lightened(0.25)
 			maillage.set_surface_override_material(i, copie)
 
 
-## Comment chaque arme se tient : « prise » = hauteur du poing sur le manche (unités du modèle),
+## Réglages de tenir_objet : « prise » = hauteur du poing sur le manche (unités du modèle),
 ## « incline » = degrés vers le prolongement du bras, « tourne » = lame retournée (garde du côté des doigts).
-const PRISES := {
-	"Weapon_Cutlass": {"tourne": true, "prise": 0.02}, "Weapon_Dagger": {"prise": 0.0},
-	"Weapon_Sword_1": {"prise": 0.0}, "Weapon_Sword_2": {"prise": 0.0},
-	"Weapon_Axe": {"prise": -0.1}, "Weapon_DoubleAxe": {"prise": -0.1},
-	"Weapon_Pistol": {"prise": -0.08, "incline": 0.0},
-}
 ## Creux de la main droite, dans les axes du poignet (Y = doigts, -X = pouce, -Z = paume).
 const PAUME := Vector3(0.0, 0.112, -0.022)
 
@@ -384,7 +391,11 @@ func tenir(scene: PackedScene, longueur := 0.8) -> void:
 	if scene == null:
 		_lacher()
 		return
-	tenir_objet(scene.instantiate(), longueur, PRISES.get(scene.resource_path.get_file().get_basename(), {}))
+	var nom := scene.resource_path.get_file().get_basename()
+	if Armes.connait(nom):
+		tenir_objet(Armes.forger(nom), longueur, {"incline": 0.0, "prise": 0.0} if nom == "Weapon_Pistol" else {})
+		return
+	tenir_objet(scene.instantiate(), longueur, {})
 
 
 func _lacher() -> void:
@@ -397,7 +408,7 @@ func _lacher() -> void:
 
 
 ## Comme tenir(), avec un objet déjà construit (ex. bâton fait en code) : le manche suit +Y, le bout qui
-## frappe est en haut, l'origine est l'endroit où on le serre (sauf « prise », voir PRISES).
+## frappe est en haut, l'origine est l'endroit où on le serre (sauf « prise » du réglage).
 func tenir_objet(objet: Node3D, longueur := 0.8, reglage := {}) -> void:
 	if not modulaire or squelette == null:
 		return

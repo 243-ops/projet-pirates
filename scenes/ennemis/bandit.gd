@@ -57,6 +57,8 @@ var _poison_accumule := 0.0
 
 var vie := 0
 var mort := false
+## Chemises des bandits : tons sourds et salis, tirés au sort.
+const CHEMISES := [Color(0.30, 0.10, 0.08), Color(0.20, 0.19, 0.18), Color(0.34, 0.27, 0.17), Color(0.12, 0.17, 0.24), Color(0.19, 0.22, 0.12)]
 var en_chasse := false
 var recharge := 0.0
 var temps_action := 0.0
@@ -79,7 +81,9 @@ func _ready() -> void:
 	modele.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if apparence:
 		modele.changer_apparence(apparence)
-	elif peuple != "":
+	else:
+		modele.teindre(CHEMISES[absi(str(get_path()).hash()) % CHEMISES.size()])
+	if not apparence and peuple != "":
 		preload("res://scripts/apparence.gd").peupler(modele, peuple, str(get_path()).hash())
 	_appliquer_role()
 	if modele.vivant:

@@ -108,8 +108,9 @@ func _habiller(n: CSGShape3D, genre: String) -> void:
 		"Lame":
 			var o := _cacher(n)
 			var armes := ["Weapon_Cutlass", "Weapon_Sword_1", "Weapon_DoubleAxe", "Weapon_Axe"]
-			var arme: Node3D = load(PIRATE + armes[n.get_index() % 4] + ".gltf").instantiate()
-			arme.position.y = -0.4
+			var arme: Node3D = preload("res://scripts/armes.gd").forger(armes[n.get_index() % 4])
+			arme.position.y = -0.35
+			arme.scale = Vector3.ONE * 1.1
 			o.add_child(arme)
 		"Comptoir", "Etabli", "EtalTissus":
 			var t: Vector3 = n.size

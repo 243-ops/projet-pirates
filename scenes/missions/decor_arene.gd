@@ -3,7 +3,7 @@ extends Node3D
 ## fanions, tonneaux et caisses. Rien ne gêne le centre ni l'arrivée des bandits.
 
 const BOIS := preload("res://assets/materiaux/bois.tres")
-const ARMES := "res://assets/quaternius/pirate-kit/"
+const Armes = preload("res://scripts/armes.gd")
 const VILLAGE := "res://assets/quaternius/village-megakit/"
 const Importe := preload("res://scripts/modele_importe.gd")
 
@@ -125,7 +125,7 @@ func _ratelier(p: Vector3, angle: float) -> void:
 		_poutre(p - x * 1.1 + Vector3.UP * h, p + x * 1.1 + Vector3.UP * h, 0.045)
 	var armes := ["Weapon_Cutlass", "Weapon_Axe", "Weapon_Sword_1", "Weapon_DoubleAxe"]
 	for i in armes.size():
-		var a: Node3D = load(ARMES + armes[i] + ".gltf").instantiate()
+		var a: Node3D = Armes.forger(armes[i])
 		add_child(a)
 		a.position = p + x * (-0.75 + 0.5 * i) + z * 0.1 + Vector3.UP * 0.62
 		a.rotation = Vector3(-0.12, angle, 0)

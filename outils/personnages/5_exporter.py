@@ -176,13 +176,13 @@ class Tetes:
         self.bord(pc, "Laine_Chapeau", R[0], W, lambda a: .135 + .01 * np.sin(a * 3 + 1), lambda a, s: -.030 * s * s + .014 * np.sin(a * 3 + .6) * s * s, .005); self.ruban_(pc, "Gold_Chapeau", R, W, .3, 2.6); return self.plan(1.766, 1.722)
     def couronne(self, pc, p, f):
         n = 128; a = np.arange(n) * 2 * np.pi / n; z = 1.785 - .018 * np.cos(a) * -1 - .02; L = []
-        D = np.stack([np.sin(a), -np.cos(a), np.full(n, .28)], 1); D /= np.linalg.norm(D, axis=1, keepdims=True); r = self.enveloppe(D, np.stack([np.arange(n), (np.arange(n) + 1) % n], 1), .010, None, None, 12); base = self.CENTRE + D * r[:, None]; base[:, 2] = 1.772 + .012 * np.cos(a) ; d = D * [1, 1, 0]; d /= np.linalg.norm(d, axis=1, keepdims=True); base = base + d * .004
+        D = np.stack([np.sin(a), -np.cos(a), np.full(n, .28)], 1); D /= np.linalg.norm(D, axis=1, keepdims=True); r = self.enveloppe(D, np.stack([np.arange(n), (np.arange(n) + 1) % n], 1), .010, None, None, 12); base = self.CENTRE + D * r[:, None]; base[:, 2] = 1.752 + .012 * np.cos(a) ; d = D * [1, 1, 0]; d /= np.linalg.norm(d, axis=1, keepdims=True); base = base + d * .006
         t = (a * 8 / (2 * np.pi) + .5) % 1; fleur = np.where(np.abs(t - .5) < .26, np.cos((t - .5) / .26 * np.pi / 2) ** .55 * .040, .0) + .003 * np.cos(t * 4 * np.pi)
         lig = lambda e, h, k=0: base + d * (e + .012 * np.asarray(h)[..., None] / .06 if np.ndim(h) else e + .012 * h / .06) + np.stack([a * 0, a * 0, np.broadcast_to(h, n) * 1.], 1)
         W = np.zeros((n, len(self.C.P.os))); W[:, 0] = 1; E = .0022; R = [lig(-E, 0.), lig(E * 1.9, 0.), lig(E * 1.9, .005), lig(E, .007), lig(E, .018), lig(E * 1.9, .020), lig(E * 1.9, .024), lig(E, .026)] + [lig(E, .026 + fleur * s + .002) for s in (.35, .7, 1)] + [lig(-E, .026 + fleur * s + .002) for s in (1, .7, .35)] + [lig(-E, .026), lig(-E, .0)]
         anneau(pc, "Gold_Chapeau", R, True, W, np.array([.6, .9, 1, .8, .95, 1, 1, .85, 1, 1, 1, .8, .7, .65, .6, .55])); self.droit(pc)
         for k in range(8):
-            i = int((k + .0) * 16 + 0) % n; bloc(pc, "Velours_Chapeau", [(.006, 0), (.0055, .003), (.003, .0052), (.0004, .0058)], (lig(E, .0125))[(i + 8) % n], d[(i + 8) % n], (0, 0, 1), W[:1]); bloc(pc, "Gold_Chapeau", [(.004, -.003), (.0055, 0), (.004, .004), (.0004, .0055)], (lig(E * .3, .026 + .041))[(i + 8) % n] + [0, 0, .004], d[(i + 8) % n], (0, 0, 1), W[:1])
+            i = int((k + .0) * 16 + 0) % n; bloc(pc, "Velours_Chapeau", [(.006, 0), (.0055, .003), (.003, .0052), (.0004, .0058)], (lig(E, .0125))[i], d[i], (0, 0, 1), W[:1]); bloc(pc, "Gold_Chapeau", [(.004, -.003), (.0055, 0), (.004, .004), (.0004, .0055)], (lig(E * .3, .026 + .041))[i] + [0, 0, .004], d[i], (0, 0, 1), W[:1])
         return None
     def lisere(self, pc, matiere, base, W, large, onde, e=.0028):
         """Galon cousu sur le tranchant d'un bord (mêmes formules que « bord »)."""

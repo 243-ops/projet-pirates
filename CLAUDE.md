@@ -197,8 +197,8 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   ajoutés à chaque modèle Quaternius modulaire : `modele.jouer("Nage_Crawl")`. En ajouter un = une entrée dans `_clips()` (+ `BOUCLES`).
   `scripts/vivant.gd` (`modele.vivant`, null pour KayKit et Pirate Kit) : respiration, penché en course, `regarder(noeud)`, gestes du haut du
   corps en marchant (`jouer_haut`, `tenir_haut`, `torsion`), cape (`cape.gdshader`). Ennemis : `Sabre_Arme`/`Hache_Arme` annoncent le coup.
-- Armes en main : `personnage_modele.gd` `tenir()` / `tenir_objet(objet, longueur, reglage)`, table `PRISES` (hauteur du poing, lame
-  retournée, inclinaison) ; un objet fait en code a son manche selon +Y et l'origine à la poignée. `vivant.serrer_le_poing()` ferme les doigts.
+- Armes : `scripts/armes.gd` `forger(nom)` (sabre, dague, rapière, épée, haches, pistolet faits en code, remplacent les modèles du même nom du
+  Pirate Kit). En main : `personnage_modele.gd` `tenir()` / `tenir_objet(objet, longueur, reglage)` ; un objet fait en code a son manche selon +Y et l'origine à la poignée. `vivant.serrer_le_poing()` ferme les doigts.
   Pantalon trop court : `_completer_jambes()` ajoute la peau des mollets (`Nu_Legs`). Bâton et gourdin : `habillage.gd` `_baton`, `_gourdin`.
 - Sexe : boutons Homme / Femme en haut de la création (`Apparence.SEXES`), coupes propres à chacun (`TETES`, `ajout` = coiffure en code
   dans `_coiffure`). Ajouter une coupe : toujours à la fin de la liste (les sauvegardes gardent le numéro).
@@ -245,6 +245,7 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   `6_animations.gd` → `animations_<sexe>.res`. La matière d'un tissu vient du préfixe du nom (`Lin_`, `Laine_`, `Cuir_`, `Velours_`…, `matieres.gd`).
   Les maillages sont dessinés bras écartés : pour coudre au millimètre, `Habillage._poser(…, true)` + `liaison()` + `_dessus()` (rayon sur le corps).
   Rayons : toujours `Habillage.toucher()` (les triangles sont trop petits pour `TriangleMesh.intersect_ray` en mètres).
+- Bandits et habitants sans tenue précise : tête tirée au sort (`personnage_modele.gd` `VISAGES`), chemise des bandits `bandit.gd` `CHEMISES`.
 - Pièces de costume en code : `scripts/parures.gd` (tiges, pointes, fourrure, cristaux, épaulières, rubans, rose, profils tournés), utilisées par `costumes_chefs.gd`.
 
 ## Enchaînement des quêtes
