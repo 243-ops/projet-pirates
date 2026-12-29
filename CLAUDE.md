@@ -279,6 +279,11 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
   `scripts/camp_ilot.gd` (nœud « Camp » : abri en voile, feu et poissons, planche des jours, toile à eau, mât de détresse, bûcher, radeau, épave ; tables `AFFAIRES`, `EPAVES`).
   Outils communs aux campements : `scripts/camp_code.gd` (`_braises`, `_flammes`, `_voile`, `_tendre` = toile tendue par une fonction). Débarquer sans tomber dans un rocher :
   `ile.gd` `_place_libre()` (toutes les îles sans ponton). `mouettes.gd` se règle dans l'inspecteur (nombre, rive).
+- Mycélia réaliste : géants, petits et chapeaux de maison sortent de `scripts/champignon.gd` (`FORMES` × `PALETTES`, `creer`, `poser`, `maillage` ; lamelles, jupe, verrues ;
+  `champignon.gdshader` ; `regler_nuit()` appelé par `cycle_jour.gd` = lamelles qui luisent la nuit). Plan du sol `outils/masque_mycelia.py` → `mycelia_sol.png`
+  (rouge sentiers de boue, vert mousse, bleu terre noire ; la table `GEANTS` y recopie les positions tirées par `_champignons()`), lu par `sous_bois.gdshader`.
+  `scripts/decor_mycelia.gd` (nœud « Nature » : rochers, troncs, mousses, fougères, `PETITS`, `MOYENS`), `scripts/hameau_mycelia.gd` (nœud « Hameau » : `MAISONS`, foyer, étal, séchoirs).
+  Mission à ramasser avec un modèle de `ressources_modeles.gd` : `"modele": "morille"` dans `lieux.gd` (sans « : »), passé à `objet_mission.gd` `dessin`.
 - Coffres au trésor : `scripts/coffre_modele.gd` dessine tous les coffres (`habiller()`), le couvercle tourne sur le nœud « Couvercle ».
 
 ## Enchaînement des quêtes

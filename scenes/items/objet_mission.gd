@@ -20,6 +20,8 @@ enum Apparence { PLANTE, CAISSE, COQUILLAGE, MODELE }
 ## Au lancement, l'objet se pose tout seul sur le sol (colline, plage…).
 @export var coller_au_sol := true
 
+## Objet dessiné par ressources_modeles.gd (remplace l'apparence).
+var dessin := ""
 var temps := 0.0
 var visuel: Node3D
 var _eclat: MeshInstance3D
@@ -30,7 +32,8 @@ func _ready() -> void:
 	add_to_group("objet_mission")
 	visuel = Node3D.new()
 	add_child(visuel)
-	match apparence:
+	match apparence if dessin == "" else -1:
+		-1: _dessiner(dessin, 1.0)
 		Apparence.PLANTE: _dessiner("herbe_lune", 1.15)
 		Apparence.CAISSE: _construire_caisse()
 		Apparence.COQUILLAGE: _dessiner("coquillage", 1.4)

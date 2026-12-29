@@ -5,13 +5,12 @@ extends Node3D
 ## Un élément = [modèle ou genre, x, z, taille, rotation en degrés] :
 ## - modèle : « q: » Quaternius pirate, « k: » Kenney pirate, « n: » Kenney nature, « m: » MegaKit ;
 ##   taille > 0 = hauteur, < 0 = longueur au sol ;
-## - genre : « feu », « lampe » (la taille est la hauteur), « etal », « lave », « champignon ».
+## - genre : « feu », « lampe » (la taille est la hauteur), « etal », « lave ».
 ## Tout est posé sur le sol par un rayon, une fois les collisions prêtes.
 
 const ModeleImporte = preload("res://scripts/modele_importe.gd")
 const Epreuve = preload("res://scenes/world/epreuve.gd")
 const Effets = preload("res://scripts/effets.gd")
-const Champignon = preload("res://scripts/champignon.gd")
 const PNJ_SCENE = "res://scenes/pnj/pnj.tscn"
 const COFFRE_SCENE = "res://scenes/items/coffre.tscn"
 const DOSSIERS := {"q": ["res://assets/quaternius/pirate-kit/", ".gltf"], "k": ["res://assets/kenney/pirate-kit/", ".glb"],
@@ -23,11 +22,7 @@ const SANS_COLLISION := ["m:Mushroom_Common", "n:lily_large", "n:lily_small", "n
 
 const LIEUX := {
 	"mycelia": [
-		{"angle": 55.0, "r": 28.0, "rayon": 10.0, "elements": [
-			["champignon", -5.0, -2.5, 6.0, 25.0], ["champignon", 5.0, -2.5, 5.2, -25.0], ["champignon", 0.5, -6.5, 7.0, 0.0],
-			["feu", 0, 1.5, 0.7, 0], ["n:log", -2.2, 1.8, -1.8, 90], ["n:log", 2.2, 1.8, -1.8, 90], ["n:log", 0, 4.0, -1.8, 0],
-			["etal", -5.5, 3.5, 2.6, 60], ["n:pot_large", -3.6, 0.2, 0.7, 0], ["n:pot_small", -3.0, -0.4, 0.4, 0], ["q:Prop_Barrel", 3.4, -4.6, 1.1, 0],
-			["n:mushroom_redGroup", 6.8, 1.0, 0.9, 0], ["n:mushroom_tanGroup", -7.6, 0.5, 0.9, 40], ["lampe", 3.5, 4.8, 2.6, 0], ["lampe", -3.0, 6.0, 2.6, 0]],
+		{"angle": 55.0, "r": 28.0, "rayon": 10.0, "elements": [],  # dessiné par hameau_mycelia.gd
 		 "pnj": [{"nom": "Oriane la cueilleuse", "tenue": "femmes/Medieval", "x": 1.4, "z": -0.8, "mission": "morilles_bleues"},
 			{"nom": "Tobie", "tenue": "hommes/Farmer", "x": -4.4, "z": 5.0, "rot": 40, "lignes": ["On vit dans les vieux chapeaux creux. L'hiver, ça sent un peu la soupe.", "Ne respire pas trop près de Dame Amanite : ses spores restent par terre, et elles piquent."]}]},
 	],
@@ -96,7 +91,7 @@ const STELES := {
 }
 
 const MISSIONS := {
-	"morilles_bleues": {"titre": "Morilles bleues", "nombre": 5, "or": 180, "modele": "n:mushroom_tanTall", "objet": "morille bleue", "taille": 0.7,
+	"morilles_bleues": {"titre": "Morilles bleues", "nombre": 5, "or": 180, "modele": "morille", "objet": "morille bleue", "taille": 0.7,
 		"description": "Une morille au pied bleuté. Quelqu'un la cuisine sûrement.",
 		"proposition": ["Oh, un visage neuf ! Tu tombes bien.", "Il me faut %d morilles bleues pour l'antidote du hameau, mais les bandits rôdent.", "Rapporte-les-moi, et tu ne le regretteras pas."],
 		"en_cours": ["Il en faut %d. Cherche autour de la colline, elles aiment l'ombre du grand chapeau."], "reussite": ["Quel parfum ! L'antidote sera prêt ce soir."],
@@ -212,7 +207,6 @@ func _element(e: Array, lieu: Vector3, lacet: float) -> void:
 		"lampe": _lampe(lieu, e[3])
 		"lave": _lave(lieu, e[3])
 		"etal": _etal(lieu, e[3], tourne)
-		"champignon": _maison_champignon(lieu, e[3], tourne)
 		_: _modele(e[0], lieu, e[3], tourne, not SANS_COLLISION.has(e[0]))
 
 
@@ -379,37 +373,6 @@ func _etal(lieu: Vector3, h: float, tourne: float) -> void:
 			t * Transform3D(Basis(), Vector3(-1.05 + 0.19 * i, 1.04, 0.38 + 0.22 * (i % 2))))
 
 
-## Une maison creusée dans un champignon géant : pied, porte ronde, fenêtres allumées, chapeau.
-func _maison_champignon(lieu: Vector3, h: float, tourne: float) -> void:
-	var t := Transform3D(Basis(Vector3.UP, tourne), lieu)
-	var r := h * 0.27
-	var pied := CylinderMesh.new()
-	pied.top_radius = r * 0.8
-	pied.bottom_radius = r * 1.1
-	pied.height = h * 0.65
-	pied.radial_segments = 24
-	var crepi := _couleur(Color(1.9, 1.75, 1.5))
-	crepi.albedo_texture = preload("res://assets/polyhaven/textures/sable_couleur.jpg")
-	crepi.uv1_triplanar = true
-	crepi.uv1_scale = Vector3.ONE * 0.4
-	crepi.roughness = 0.95
-	_maille(pied, crepi, t * Transform3D(Basis(), Vector3(0, h * 0.3, 0)), true)
-	var graine := absi(int(h * 31.0 + tourne * 57.0))
-	var chapeau := Champignon.creer(h * 1.02, r * 2.25, "dome", ["pourpre", "rouille", "violet"][graine % 3], graine, false)
-	chapeau.transform = t
-	add_child(chapeau)
-	var bois: Material = load("res://assets/materiaux/bois.tres")
-	var porte := CapsuleMesh.new()
-	porte.radius = 0.5
-	porte.height = 2.1
-	_maille(porte, bois, t * Transform3D(Basis.from_scale(Vector3(1, 1, 0.3)), Vector3(0, 0.95, r * 1.0)))
-	var vitre := SphereMesh.new()
-	vitre.radius = 0.24
-	vitre.height = 0.48
-	for x in [-0.62, 0.62]:
-		_maille(vitre, _couleur(Color(1.0, 0.75, 0.35), 2.0), t * Transform3D(Basis.from_scale(Vector3(1, 1, 0.5)), Vector3(sin(x) * r * 0.95, h * 0.36, cos(x) * r * 0.95)))
-	_lumiere(t * Vector3(0, h * 0.4, r * 1.7), Color(1.0, 0.75, 0.4), 1.0, 6.0)
-
 
 func _habitant(p: Dictionary, lieu: Vector3, lacet: float, repere: Transform3D) -> void:
 	var pnj: Node3D = load(PNJ_SCENE).instantiate()
@@ -478,8 +441,11 @@ func _objet(mission: String, m: Dictionary, i: int, lieu: Vector3) -> void:
 	o.set_script(preload("res://scenes/items/objet_mission.gd"))
 	o.name = "Objet_%s_%d" % [mission, i]
 	o.compteur = mission
-	o.apparence = 3
-	o.modele = load(_chemin(m["modele"]))
+	if String(m["modele"]).contains(":"):
+		o.apparence = 3
+		o.modele = load(_chemin(m["modele"]))
+	else:
+		o.dessin = m["modele"]
 	o.hauteur_modele = m["taille"]
 	o.nom_objet = m["objet"]
 	o.description = m["description"]

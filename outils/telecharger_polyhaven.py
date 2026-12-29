@@ -27,6 +27,9 @@ TEXTURES = {
     # Récif des Mouettes : l'aiguille et la lande.
     "rock_boulder_dry": "falaise",
     "coast_land_rocks_01": "lande",
+    # Mycélia : terre noire de sous-bois et rocher couvert de lichens.
+    "mud_forest": "humus",
+    "mossy_rock": "rocher_moussu",
     # Bâtiments (scripts/batisseur.gd) et rues.
     "cobblestone_floor_08": "paves",
     "old_stone_wall": "pierre",

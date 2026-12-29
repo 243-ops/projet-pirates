@@ -132,7 +132,7 @@ func _unie(couleur: Color, lumiere := 0.0, alpha := 1.0) -> StandardMaterial3D:
 
 
 ## Le sol sculpté de l'île (scripts/relief.gd) avec sa matière : réglages de terrain.gdshader.
-func _relief(couche: String, reglages: Dictionary, plats: Array[Vector3] = []) -> void:
+func _relief(couche: String, reglages: Dictionary, plats: Array[Vector3] = [], autre: Material = null) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://scenes/world/terrain.gdshader")
 	m.set_shader_parameter("sable", load(TEXTURES + "sable_couleur.jpg"))
@@ -149,7 +149,7 @@ func _relief(couche: String, reglages: Dictionary, plats: Array[Vector3] = []) -
 	sol.id = id
 	sol.rayon = rayon
 	sol.graine = hasard.randi() % 50
-	sol.matiere = m
+	sol.matiere = autre if autre else m
 	sol.couche_bas = reglages.get("couche_bas", 1.4)
 	sol.couche_taches = reglages.get("couche_taches", 1.0)
 	# Restent plats : les lieux, l'arène du chef et la grève où l'on accoste.
@@ -387,19 +387,21 @@ func _point_au_hasard(r_min: float, r_max: float) -> Vector3:
 
 # --- Thèmes --------------------------------------------------------------------
 
-## Mycélia : un plateau moussu sous le Grand Chapeau, une forêt de champignons, un étang qui luit.
+## Mycélia : un plateau moussu sous le Grand Chapeau, une forêt de champignons, un étang noir.
+## Le sous-bois est semé par decor_mycelia.gd, le hameau dessiné par hameau_mycelia.gd.
 func _champignons() -> void:
-	roche_teinte = Color(0.5, 0.47, 0.5)
-	roche_dessus = Color(0.2, 0.27, 0.13)
-	roche_part = 0.8
-	feuilles_teinte = Color(0.24, 0.36, 0.15, 0.6)
-	_relief("herbe", {"teinte_sable": Color(0.95, 0.88, 0.84), "teinte_couche": Color(0.5, 0.6, 0.42),
-		"teinte_roche": Color(0.52, 0.48, 0.52), "couche_taches": 1.3})
-	_tapis(Color(0.08, 0.13, 0.08), Color(0.42, 0.52, 0.3), 7.0)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/sous_bois.gdshader")
+	for paire: Array in [["sable", "sable"], ["mousse", "rocher_moussu"], ["humus", "humus"], ["boue", "terre"], ["roche", "falaise"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("pierre", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("plan", load("res://assets/textures/mycelia_sol.png"))
+	m.set_shader_parameter("bruit", BRUIT)
+	_relief("herbe", {"couche_taches": 1.3}, [], m)
 	var roi := sol.point(215.0, 9.0)
 	occupes.append(Vector3(roi.x, roi.z, 4.0))
 	Champignon.poser(self, roi, 27.0, 14.5, "parasol", "pourpre", 5)
-	_lumiere(roi + Vector3(0, 19, 0), Color(1.0, 0.72, 0.4), 4.0, 26.0)
 	# Sa cour : des géants de toutes les formes, serrés sur les hauteurs.
 	var genres := [["dome", "pourpre"], ["cloche", "violet"], ["parasol", "rouille"], ["dome", "rouille"], ["cloche", "ivoire"], ["parasol", "violet"], ["coupe", "azur"]]
 	for i in 26:
@@ -411,32 +413,30 @@ func _champignons() -> void:
 			continue
 		occupes.append(Vector3(p.x, p.z, large * 0.62))
 		Champignon.poser(self, p, h, large, g[0], g[1], i + 11)
-	# Petits champignons en bouquets.
-	for i in 24:
-		var c := _place(6.0, 35.0, 0.5, 0.75, 1.0)
-		if c == Vector3.INF:
-			continue
-		var g: Array = genres[hasard.randi() % genres.size()]
-		for k in hasard.randi_range(2, 5):
-			var h := hasard.randf_range(0.35, 1.4)
-			var q := _pose(c + Vector3(hasard.randf_range(-1, 1), 0, hasard.randf_range(-1, 1)) * 1.1)
-			var m := Champignon.creer(h, h * hasard.randf_range(0.34, 0.5), g[0], g[1], i * 7 + k)
-			m.position = q
-			m.visibility_range_end = 110.0
-			add_child(m)
 	var etang := sol.point(180.0, 28.0)
-	_eau(etang, 9.0, Color(0.01, 0.07, 0.09), 0.0, Color(0.02, 0.32, 0.34))
-	_lumiere(etang + Vector3(0, 1.8, 0), Color(0.3, 0.9, 0.95), 1.6, 12.0)
 	for i in 9:
 		var a := TAU * i / 9.0 + 0.3
 		var q := _pose(etang + Vector3(cos(a), 0, sin(a)) * hasard.randf_range(6.0, 8.0))
 		var h := hasard.randf_range(0.9, 2.6)
 		Champignon.poser(self, q, h, h * 0.42, "coupe" if i % 2 else "cloche", "azur", 80 + i)
-	_tapis(Color(0.05, 0.12, 0.1), Color(0.3, 0.5, 0.38), 1.6, 3.0, Vector2(0.45, 0.95), 0.86)
-	_particules(Vector3(0, 9, 0), 110, Vector3(32, 8, 32), Color(1.0, 0.85, 0.45, 0.8), 0.13,
-		Vector3(0.2, 0.35, 0), 9.0, 2.5)
-	_decor(["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], 14, 0.8, 2.6, 8.0, 36.0, 0.7)
-	_decor(["Fern_1", "Plant_7", "Fern_1", "Clover_1", "Bush_Common"], 90, 0.4, 1.3, 4.0, 36.0)
+		occupes.append(Vector3(q.x, q.z, 0.6))
+	_eau(etang, 9.0, Color(0.012, 0.022, 0.018), 0.22, Color(0.0, 0.02, 0.02))
+	_tapis(Color(0.05, 0.075, 0.03), Color(0.3, 0.34, 0.14), 5.0, 0.8)
+	# Spores dans la lumière, et brume basse entre les pieds.
+	_particules(Vector3(0, 6, 0), 90, Vector3(32, 6, 32), Color(0.95, 0.9, 0.72, 0.5), 0.045,
+		Vector3(0.12, 0.12, 0), 10.0, 0.5)
+	_particules(Vector3(0, 2.2, 0), 16, Vector3(30, 0.8, 30), Color(0.55, 0.6, 0.56, 0.1), 11.0, Vector3(0.18, 0.0, 0.05), 16.0, 0.0)
+	var nature: Node3D = load("res://scripts/decor_mycelia.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	nature.etang = etang
+	add_child(nature)
+	var zone: Vector3 = Lieux.zones(id)[0]
+	var hameau: Node3D = load("res://scripts/hameau_mycelia.gd").new()
+	hameau.name = "Hameau"
+	hameau.position = _pose(Vector3(zone.x, 0, zone.y))
+	hameau.rotation.y = atan2(-zone.x, -zone.y)
+	add_child(hameau)
 
 
 # --- Escale des Mille Quais -----------------------------------------------------

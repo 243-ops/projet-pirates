@@ -143,18 +143,18 @@ func _toile(c: Color) -> StandardMaterial3D:
 ## Lanternes sur poteau : x, z, sens du bras. À appeler dans _ready (cycle_jour.gd cherche les « Lanterne » au départ).
 func _accrocher(lanternes: Array, sol: float) -> void:
 	for l: Vector3 in lanternes:
-		_bloc(Vector3(l.x, 2.0, l.y), Vector3(0.2, 2.0, 0.2))
+		_bloc(Vector3(l.x, sol + 1.0, l.y), Vector3(0.2, 2.0, 0.2))
 		var lanterne := Node3D.new()
 		lanterne.name = "Lanterne"
 		lanterne.position = Vector3(l.x + l.z * 0.62, sol + 2.35, l.y)
 		add_child(lanterne, true)
 
 
-func _poteau(l: Vector3) -> void:
+func _poteau(l: Vector3, sol := 0.9) -> void:
 	var bois := _bois(0.62)
 	var fer := Atelier._unie(Color(0.13, 0.11, 0.1), 0.6, 0.6)
 	var flamme := Atelier._unie(Color(1.0, 0.62, 0.22), 1.0, 0.0, 2.6)
-	var p := Vector3(l.x, 0.9, l.y)
+	var p := Vector3(l.x, sol, l.y)
 	_a._poutre(bois, p, p + Vector3.UP * 2.75, 0.15, 0.15)
 	_a._boite(bois, Vector3(0.21, 0.06, 0.21), Transform3D(Basis.IDENTITY, p + Vector3.UP * 2.8))
 	var bout := p + Vector3(l.z * 0.62, 2.62, 0)

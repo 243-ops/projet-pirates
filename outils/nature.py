@@ -24,6 +24,9 @@ RECETTES = {
     "weed_plant_02": ("touffe", 800, 0), "periwinkle_plant": ("touffe", 1200, 0),
     "boulder_01": ("roche", 3500, 0), "namaqualand_boulder_02": ("roche", 3500, 0), "namaqualand_boulder_04": ("roche", 4000, 0),
     "namaqualand_boulder_05": ("roche", 3000, 0), "rock_moss_set_01": ("roche", 2500, 0), "rock_moss_set_02": ("roche", 2000, 0),
+    # Mycélia : vieux troncs couchés, racines, mousse, sous-bois.
+    "dead_tree_trunk": ("roche", 3500, 0), "dead_tree_trunk_02": ("roche", 3500, 0), "root_cluster_01": ("roche", 3500, 0), "dry_branches_medium_01": ("roche", 700, 0),
+    "moss_01": ("touffe", 700, 0), "shrub_sorrel_01": ("touffe", 900, 0), "nettle_plant": ("touffe", 1200, 0),
     "wooden_barrels_01": ("roche", 1800, 0), "wine_barrel_01": ("objet", 2400, 0), "wooden_crate_01": ("objet", 1200, 0), "wooden_crate_02": ("objet", 1200, 0),
     "wicker_basket_01": ("objet", 3000, 0), "wooden_bucket_01": ("objet", 1200, 0), "wooden_lantern_01": ("objet", 2500, 0),
     # Intérieurs (« roche » = une variante par pièce, « objet » = tout d'un bloc).

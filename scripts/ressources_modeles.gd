@@ -482,6 +482,39 @@ func _herbe_lune() -> void:
 			_motte(coeur, q + bas * 0.036 * e, Vector3(0.0035, 0.007, 0.0035), 0.0, 6, 4)
 
 
+## Morille bleue : chapeau creusé d'alvéoles, pied blanc bleuté, un peu de mousse.
+func _morille() -> void:
+	var chapeau := _glane("morille", Color(0.035, 0.055, 0.085), Color(0.3, 0.42, 0.5), {"taches": 0.25, "relief": 0.6, "rugueux": 0.7, "bascule": 0.5, "fondu": 0.7})
+	var pied := _glane("morille_pied", Color(0.3, 0.42, 0.58), Color(0.72, 0.72, 0.66), {"stries": 0.2, "taches": 0.2, "bascule": 0.4})
+	var mousse := _glane("morille_mousse", Color(0.06, 0.1, 0.025), Color(0.24, 0.31, 0.09), {"taches": 0.5, "relief": 0.9})
+	_motte(mousse, Vector3(0, -0.01, 0), Vector3(0.17, 0.05, 0.15), 0.3, 14, 7)
+	for i in 3:
+		var h := [0.34, 0.24, 0.17][i] * _h(0.9, 1.1) as float
+		var a := _h(0, TAU)
+		var c := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 0.1)
+		var penche := Vector3(cos(a), 0, sin(a)) * 0.12 * h
+		_vase(pied, [Vector2(0.105 * h, 0), Vector2(0.13 * h, 0.06 * h), Vector2(0.095 * h, 0.2 * h), Vector2(0.09 * h, 0.4 * h), Vector2(0.1 * h, 0.5 * h)], Transform3D(Basis.IDENTITY, c), 12)
+		var k := _h(0, 9)
+		# UV2.y = profondeur de l'alvéole : fond sombre, crêtes claires.
+		var nu := 44
+		var nv := 30
+		for u in nu:
+			for v in nv:
+				var p := []
+				var uv := []
+				for q: Vector2 in [Vector2(u, v), Vector2(u + 1, v), Vector2(u + 1, v + 1), Vector2(u, v + 1)]:
+					var y := q.y / nv
+					var b := TAU * q.x / nu
+					var rang := y * 7.0
+					var ligne := absf(sin(b * 4.0 + PI / 2.0 * floorf(rang) + 0.35 * sin(rang * 2.0 + k)))
+					var crete := maxf(1.0 - ligne * 1.9, 1.0 - 2.2 * absf(sin(PI * rang)))
+					crete = clampf(crete, 0.0, 1.0)
+					var r := h * 0.235 * pow(maxf(sin(PI * pow(0.1 + 0.9 * y, 0.62)), 0.0), 0.7) * (0.8 + 0.2 * crete)
+					p.append(c + penche * y + Vector3(cos(b) * r, h * (0.36 + 0.64 * y), sin(b) * r))
+					uv.append(Vector2(0, crete))
+				_quad(chapeau, p, Vector3.ZERO, [], uv, true)
+
+
 ## Grand coquillage en spirale, couché sur le sable, l'ouverture rose tournée vers le haut.
 func _coquillage() -> void:
 	var dehors := _glane("conque", Color(0.6, 0.47, 0.34), Color(0.78, 0.7, 0.58), {"relief": 0.8, "taches": 0.5, "rugueux": 0.6, "fondu": 1.0})
