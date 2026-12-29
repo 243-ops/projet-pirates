@@ -124,21 +124,27 @@ func _plaque(m: Material) -> void:
 		_a._quad(m, [p + Vector3.DOWN * 0.07, p + Vector3.DOWN * 0.4, q + Vector3.DOWN * 0.4, q + Vector3.DOWN * 0.07], dehors)
 
 
-## Pierre des champs, à peu près cubique (demi-côté ≈ 1), arrondie et cabossée.
+## Pierre des champs (demi-côté ≈ 1) : un bloc aux faces de travers, coins et arêtes cassés.
 func _moellon(m: Material) -> void:
-	var nu := 10
-	var nv := 6
-	var bosses: Array[Vector4] = []
-	for k in 5:
-		var v := Vector3(_hasard.randfn(0, 1), _hasard.randfn(0, 1), _hasard.randfn(0, 1)).normalized()
-		bosses.append(Vector4(v.x, v.y, v.z, _hasard.randf_range(-0.22, 0.1)))
+	var nu := 16
+	var nv := 8
+	var coupes: Array[Vector4] = []
+	for n: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var v := (n + Vector3(_hasard.randf_range(-0.16, 0.16), _hasard.randf_range(-0.1, 0.1), _hasard.randf_range(-0.16, 0.16))).normalized()
+		coupes.append(Vector4(v.x, v.y, v.z, _hasard.randf_range(0.9, 1.02)))
+	for k in 12:
+		var v := Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1) * Vector3(_hasard.randf_range(0.3, 1.0), _hasard.randf_range(0.3, 1.0), _hasard.randf_range(0.3, 1.0))
+		v = v.normalized()
+		coupes.append(Vector4(v.x, v.y, v.z, _hasard.randf_range(1.08, 1.3)))
 	var point := func(i: int, j: int) -> Vector3:
 		var a := TAU * i / nu
-		var b := PI * j / nv - PI / 2.0
-		var d := Vector3(cos(a) * cos(b), sin(b), sin(a) * cos(b))
-		var r := 1.0 / pow(pow(absf(d.x), 4.0) + pow(absf(d.y), 4.0) + pow(absf(d.z), 4.0), 0.25)
-		for c in bosses:
-			r += c.w * smoothstep(0.55, 0.95, d.dot(Vector3(c.x, c.y, c.z)))
+		var h := PI * j / nv - PI / 2.0
+		var d := Vector3(cos(a) * cos(h), sin(h), sin(a) * cos(h))
+		var r := 2.0
+		for c in coupes:
+			var face := d.dot(Vector3(c.x, c.y, c.z))
+			if face > 0.05:
+				r = minf(r, c.w / face)
 		return d * r
 	for i in nu:
 		for j in nv:
@@ -157,9 +163,12 @@ func _plaques() -> Array[Mesh]:
 
 func _moellons() -> Array[Mesh]:
 	var liste: Array[Mesh] = []
-	for c in [Color(1.4, 1.32, 1.18), Color(1.05, 1.0, 0.92), Color(1.25, 1.12, 0.95)]:
-		var m := _pierre("roche", c, 0.8, 0.0, 0.7)
-		for k in 3:
+	for c in [Vector3(1.35, 1.3, 1.2), Vector3(1.1, 1.08, 1.04)]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scenes/world/moellon.gdshader")
+		m.set_shader_parameter("couleur", load(TEXTURES + "roche_couleur.jpg"))
+		m.set_shader_parameter("teinte", c)
+		for k in 5:
 			liste.append(_maille(_moellon.bind(m)))
 	return liste
 
