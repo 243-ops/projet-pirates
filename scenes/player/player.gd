@@ -10,7 +10,7 @@ const Fruits = preload("res://scripts/fruits.gd")
 const Manette = preload("res://scripts/manette.gd")
 const Reglages = preload("res://scripts/reglages.gd")
 const Mer = preload("res://scripts/mer.gd")
-const Herbe = preload("res://scripts/herbe.gd")
+const DecorDepart = preload("res://scripts/decor_depart.gd")
 const Sensations = preload("res://scripts/sensations.gd")
 const Effets = preload("res://scripts/effets.gd")
 ## Nombre de techniques qu'on peut enregistrer.
@@ -473,14 +473,16 @@ func _sol_sous_les_pieds() -> String:
 		var c := get_slide_collision(i)
 		if c.get_normal().y > 0.6 and c.get_collider() is Node:
 			nom = String(c.get_collider().name)
-	if nom.begins_with("Colline"):
-		return "herbe"
-	if not nom.begins_with("Plage"):
+	if not nom.begins_with("Colline") and not nom.begins_with("Plage"):
 		return "bois"
 	# Rue et place pavées de l'île du Départ (origines et tailles dans quartier.tscn et village.tscn).
 	if absf(p.z - 30.0) < 3.0 and absf(p.x + 19.0) < 19.0 or Vector2(p.x + 36.0, p.z).length() < 7.0 or absf(p.x + 24.0) < 5.0 and absf(p.z - 28.0) < 5.0:
 		return "pierre"
-	return "herbe" if Herbe.verdure(p.x, p.z) > 0.15 and p.length() < 45.0 else "sable"
+	# Île du Départ : le plan du sol dit où sont les sentiers et les prés.
+	if Vector2(p.x, p.z).length() < 60.0:
+		var c := DecorDepart.plan(DecorDepart.image(), p.x, p.z)
+		return "herbe" if maxf(c.g, c.b) > 0.35 and c.r < 0.4 else "sable"
+	return "herbe" if nom.begins_with("Colline") else "sable"
 
 
 ## Des traces de pieds nus qui s'effacent (les seize dernières).

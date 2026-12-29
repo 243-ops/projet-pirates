@@ -248,6 +248,14 @@ Tout le code, les commentaires, les noms de nœuds et les textes du jeu sont **e
 - Bandits et habitants sans tenue précise : tête tirée au sort (`personnage_modele.gd` `VISAGES`), chemise des bandits `bandit.gd` `CHEMISES`.
 - Pièces de costume en code : `scripts/parures.gd` (tiges, pointes, fourrure, cristaux, épaulières, rubans, rose, profils tournés), utilisées par `costumes_chefs.gd`.
 
+- Décors réalistes (en cours, île par île ; l'Île du Départ d'abord) : plantes, arbres et rochers scannés de Poly Haven dans `assets/polyhaven/nature/`
+  (`outils/nature_textures.py` puis `blender -b -P outils/nature.py -- <sources> <sortie> noms…` ; deux gros travaux Blender à la fois au maximum ;
+  feuillages importés avec `meshes/generate_lods=false`, sinon les arbres perdent leurs feuilles de loin).
+  `scripts/nature.gd` : `variantes(nom)`, `semer()` (MultiMesh), `arbre()` (près/loin), `rocher()` ; effet `scenes/world/plante.gdshader`, à charger avec
+  `load` et non `preload` (sinon le moteur peut se bloquer à la première image). Plan du sol de l'île : `outils/masque_depart.py` → `assets/textures/depart_sol.png`
+  (rouge sentiers, vert prés, bleu bosquets), lu par `sol.gdshader` (`plan`, matière `depart.tres`), `herbe.gd` (`suit_le_plan`),
+  `scripts/decor_depart.gd` (nœud « Nature » d'ile.tscn : arbres, fleurs, herbes au pied des murs, `BLOCS`) et les bruits de pas. Déplacer un bâtiment = revoir ce plan.
+
 ## Enchaînement des quêtes
 
 Fruit (colline) → Maître Gaspard (entraînement) → Capitaine Mérou (barque) → Récif des Mouettes

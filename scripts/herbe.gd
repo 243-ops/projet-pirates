@@ -23,6 +23,12 @@ var bande := Vector2(1.0, 60.0)
 ## À laisser libre, en coordonnées globales : (x, z, rayon). Vide : on reprend celles du décor.
 @export var zones_libres: Array[Vector3] = []
 
+## Plan du sol (Île du Départ, voir scripts/decor_depart.gd) : il décide alors où l'herbe pousse.
+@export var suit_le_plan := false
+const DecorDepart = preload("res://scripts/decor_depart.gd")
+var _plan: Image
+var _murs: Array = []
+
 var matiere: ShaderMaterial
 
 
@@ -37,6 +43,9 @@ func _ready() -> void:
 	matiere.shader = preload("res://scenes/world/herbe.gdshader")
 	matiere.set_shader_parameter("pied", pied)
 	matiere.set_shader_parameter("pointe", pointe)
+	if suit_le_plan:
+		_plan = DecorDepart.image()
+		_murs = DecorDepart.batiments(get_parent().get_parent())
 	_semer()
 
 
@@ -79,6 +88,10 @@ func _semer() -> void:
 					continue
 				if allonge < 2.0 and relief.couche(x, z, y) < hasard.randf_range(0.0, 0.3):
 					continue
+			elif _plan:
+				var c := DecorDepart.plan(_plan, gx, gz)
+				if hasard.randf() > smoothstep(0.2, 0.75, c.g) * (1.0 - 0.6 * c.b) or DecorDepart.dans_un_batiment(_murs, gx, gz, 0.1):
+					continue
 			elif not sur_colline:
 				var v := verdure(gx, gz) - smoothstep(rayon_vert * 0.72, rayon_vert, sqrt(x * x + z * z)) * 1.6
 				if v < 0.12 or hasard.randf() > v * 3.0:
@@ -113,7 +126,7 @@ func _semer() -> void:
 		m.material_override = matiere
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.position = milieu
-		m.visibility_range_end = 85.0
+		m.visibility_range_end = 60.0 if suit_le_plan else 85.0
 		m.visibility_range_end_margin = 12.0
 		add_child(m)
 
@@ -131,18 +144,18 @@ func _libre(x: float, z: float) -> bool:
 	return false
 
 
-## Une touffe : six brins courbés de tailles différentes.
+## Une touffe : dix brins fins, courbés, de tailles différentes.
 static func touffe() -> ArrayMesh:
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for b in 6:
-		var angle := TAU * b / 6.0 + 0.4 * b
+	for b in 10:
+		var angle := TAU * b / 10.0 + 0.7 * b
 		var dehors := Vector3(cos(angle), 0, sin(angle))
-		var cote := Vector3(-dehors.z, 0, dehors.x) * 0.034
-		var base := dehors * (0.04 + 0.05 * (b % 3))
-		var h := 0.26 + 0.075 * ((b * 2) % 5)
+		var cote := Vector3(-dehors.z, 0, dehors.x) * 0.013
+		var base := dehors * (0.03 + 0.055 * (b % 4))
+		var h := 0.2 + 0.06 * ((b * 3) % 7)
 		var milieu := base + dehors * 0.05 + Vector3.UP * h * 0.6
-		var bout := base + dehors * 0.19 + Vector3.UP * h
+		var bout := base + dehors * (0.12 + 0.035 * (b % 4)) + Vector3.UP * h
 		var points := [base - cote, base + cote, milieu + cote * 0.7, milieu - cote * 0.7, bout]
 		var hauts := [0.0, 0.0, 0.6, 0.6, 1.0]
 		for k in [0, 1, 2, 0, 2, 3, 3, 2, 4]:

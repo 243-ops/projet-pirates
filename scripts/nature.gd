@@ -1,0 +1,126 @@
+extends RefCounted
+## Plantes, arbres et rochers scannés de Poly Haven (CC0), allégés par outils/nature.py.
+## `variantes(nom)` donne les maillages prêts à poser (matières partagées) ; `semer()` en pose beaucoup d'un coup.
+
+const DOSSIER := "res://assets/polyhaven/nature/"
+## Chargé au premier besoin, pas en preload : le moteur se bloque s'il compile cet effet pendant qu'il
+## active les effets de lumière avancés (première image du jeu).
+const PLANTE := "res://scenes/world/plante.gdshader"
+## Textures découpées (feuilles, herbes) : teinte. Les autres sont de l'écorce ou de la roche.
+const FEUILLES := {
+	"island_tree_01_leaves": Color(1.35, 1.5, 0.95), "island_tree_02_leaves": Color(1.35, 1.5, 0.95), "island_tree_03_leaves": Color(1.35, 1.5, 0.95),
+	"tree_small_02_leaves": Color(1.5, 1.7, 1.1), "searsia_lucida": Color.WHITE, "shrub_02": Color.WHITE, "wild_rooibos_bush": Color.WHITE,
+	"fern_02": Color.WHITE, "grass_medium_01": Color.WHITE, "grass_medium_02": Color.WHITE, "celandine_01": Color.WHITE,
+	"flower_empodium": Color.WHITE, "flower_gazania": Color.WHITE, "weed_plant_02": Color.WHITE, "periwinkle_plant": Color.WHITE,
+}
+## Matières dont le nom diffère de celui de la texture.
+const ALIAS := {"boulder_02": "namaqualand_boulder_02", "boulder_04": "namaqualand_boulder_04"}
+const CARRE := 14.0
+
+static var _maillages := {}
+static var _matieres := {}
+
+
+static func matiere(nom: String) -> Material:
+	nom = ALIAS.get(nom, nom)
+	if _matieres.has(nom):
+		return _matieres[nom]
+	var couleur: Texture2D = load(DOSSIER + nom + "_couleur.webp")
+	var relief: Texture2D = load(DOSSIER + nom + "_normale.webp")
+	var m: Material
+	if FEUILLES.has(nom) or nom.contains("tree_") and not nom.contains("stump"):
+		m = ShaderMaterial.new()
+		m.shader = load(PLANTE)
+		m.set_shader_parameter("couleur", couleur)
+		m.set_shader_parameter("relief", relief)
+		m.set_shader_parameter("feuille", FEUILLES.has(nom))
+		m.set_shader_parameter("teinte", FEUILLES.get(nom, Color.WHITE))
+	else:
+		m = StandardMaterial3D.new()
+		m.albedo_texture = couleur
+		m.normal_enabled = true
+		m.normal_texture = relief
+		m.roughness = 0.88
+		m.metallic_specular = 0.3
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_matieres[nom] = m
+	return m
+
+
+## Les variantes d'un modèle, pied à l'origine, taille réelle en mètres. `filtre` : morceau de nom à garder.
+static func variantes(nom: String, filtre := "") -> Array[Mesh]:
+	var cle := nom + "|" + filtre
+	if _maillages.has(cle):
+		return _maillages[cle]
+	var liste: Array[Mesh] = []
+	var scene: Node = load(DOSSIER + nom + ".glb").instantiate()
+	for n: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		if filtre != "" and not String(n.name).contains(filtre):
+			continue
+		for i in n.mesh.get_surface_count():
+			var origine := n.mesh.surface_get_material(i)
+			if origine and origine.resource_name.begins_with("T_"):
+				n.mesh.surface_set_material(i, matiere(origine.resource_name.trim_prefix("T_").get_slice(".", 0)))
+		liste.append(n.mesh)
+	scene.free()
+	_maillages[cle] = liste
+	return liste
+
+
+## Pose des exemplaires (repère du parent) regroupés par carrés de 14 m, cachés au-delà de `portee`.
+static func semer(parent: Node3D, maille: Mesh, places: Array, portee: float, ombre := false) -> void:
+	var carres := {}
+	for t: Transform3D in places:
+		var cle := Vector2i(floori(t.origin.x / CARRE), floori(t.origin.z / CARRE))
+		if not carres.has(cle):
+			carres[cle] = []
+		carres[cle].append(t)
+	for cle in carres:
+		var liste: Array = carres[cle]
+		var milieu: Vector3 = liste[0].origin
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = maille
+		mm.instance_count = liste.size()
+		for k in liste.size():
+			var t: Transform3D = liste[k]
+			t.origin -= milieu
+			mm.set_instance_transform(k, t)
+		var m := MultiMeshInstance3D.new()
+		m.multimesh = mm
+		m.position = milieu
+		m.visibility_range_end = portee
+		m.visibility_range_end_margin = portee * 0.12
+		m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(m)
+
+
+## Un arbre : modèle détaillé de près, léger de loin.
+static func arbre(nom: String, hauteur: float) -> Node3D:
+	var pres := variantes(nom)[0]
+	var racine := Node3D.new()
+	var taille := hauteur / pres.get_aabb().end.y
+	for loin in [false, true]:
+		var m := MeshInstance3D.new()
+		m.mesh = variantes(nom + "_loin")[0] if loin else pres
+		m.scale = Vector3.ONE * taille
+		if loin:
+			m.visibility_range_begin = 36.0
+		else:
+			m.visibility_range_end = 36.0
+		racine.add_child(m)
+	return racine
+
+
+## Un rocher (ou une falaise) avec sa collision exacte.
+static func rocher(maille: Mesh) -> StaticBody3D:
+	var corps := StaticBody3D.new()
+	corps.name = "Rocher"
+	var m := MeshInstance3D.new()
+	m.mesh = maille
+	corps.add_child(m)
+	var forme := CollisionShape3D.new()
+	forme.shape = maille.create_trimesh_shape()
+	corps.add_child(forme)
+	return corps

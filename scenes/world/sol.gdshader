@@ -17,6 +17,17 @@ uniform float eclat = 1.0;
 uniform float blancheur = 0.0;
 uniform float force_relief = 1.0;
 
+// Plan du sol vu de dessus (outils/masque_depart.py) : rouge = terre battue, vert = prairie, bleu = sous-bois.
+// cote_plan = largeur couverte (m) ; 0 = pas de plan.
+uniform sampler2D plan : filter_linear, repeat_disable;
+uniform float cote_plan = 0.0;
+uniform vec2 centre_plan = vec2(0.0);
+uniform sampler2D couleur_terre : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief_terre : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D couleur_bois : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief_bois : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief_herbe : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+
 varying vec3 monde;
 varying vec3 normale;
 varying vec2 centre;
@@ -48,7 +59,25 @@ void fragment() {
 	vec3 n = mix(texture(relief, uv).rgb, texture(relief, uv2).rgb, melange);
 	c *= 1.0 + 0.16 * tache;
 	float rugosite = 0.92;
-	if (rayon_vert > 0.0) {
+	if (cote_plan > 0.0) {
+		vec3 m = texture(plan, (monde.xz - centre_plan) / cote_plan + 0.5).rgb;
+		vec2 u = monde.xz;
+		float grain = texture(couleur_terre, u * 0.23).g;
+		// Prairie : deux échelles d'herbe, des nuances sèches et fraîches.
+		vec3 h = mix(texture(couleur_herbe, u * 0.31).rgb, texture(couleur_herbe, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * u * 0.19).rgb, melange);
+		h *= mix(teinte_herbe, teinte_herbe * vec3(1.35, 1.08, 0.8), smoothstep(-0.4, 0.6, tache));
+		float kh = smoothstep(0.25, 0.6, m.g + (h.g - 0.25) * 0.5);
+		c = mix(c, h, kh);
+		n = mix(n, texture(relief_herbe, u * 0.31).rgb, kh);
+		float kb = smoothstep(0.2, 0.7, m.b + (grain - 0.4) * 0.4) * 0.85;
+		c = mix(c, texture(couleur_bois, u * 0.27).rgb * 0.8, kb);
+		n = mix(n, texture(relief_bois, u * 0.27).rgb, kb);
+		// Terre battue : les cailloux dépassent d'abord sur les bords.
+		vec3 terre = mix(texture(couleur_terre, u * 0.23).rgb, texture(couleur_terre, u.yx * 0.11).rgb, 0.4) * vec3(1.28, 1.16, 1.0);
+		float kt = smoothstep(0.3, 0.75, m.r + (grain - 0.35) * 0.9);
+		c = mix(c, terre * (1.0 + 0.14 * tache), kt * 0.92);
+		n = mix(n, texture(relief_terre, u * 0.23).rgb, kt);
+	} else if (rayon_vert > 0.0) {
 		vec2 p = monde.xz - centre;
 		float v = verdure(monde.xz) - smoothstep(rayon_vert * 0.72, rayon_vert, length(p)) * 1.6;
 		vec3 h = texture(couleur_herbe, uv * 1.7).rgb * teinte_herbe * (1.0 + 0.2 * tache);
