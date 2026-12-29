@@ -35,6 +35,7 @@ var _zones: Array[Vector3] = []
 var _murs: Array = []
 var _hasard := RandomNumberGenerator.new()
 var _semis := {}
+var _part := 1.0
 
 
 ## Emprise au sol des maisons et boutiques : [repère inverse, demi-largeur, demi-profondeur, nœud].
@@ -69,6 +70,7 @@ static func plan(image: Image, x: float, z: float) -> Color:
 
 
 func _ready() -> void:
+	add_to_group("herbe")
 	_plan = image()
 	_zones = LIBRES.duplicate()
 	_zones.append_array(Lieux.zones("depart"))
@@ -87,6 +89,17 @@ func _ready() -> void:
 		var v := Nature.variantes(cle[0], cle[1])
 		Nature.semer(self, v[cle[2]], _semis[cle], cle[3], cle[4])
 	_semis.clear()
+	regler_densite(_part)
+
+
+## Réglage des graphismes : portée des petites plantes, et ombre des arbres.
+func regler_densite(part: float) -> void:
+	_part = part
+	for n in get_children():
+		if n is MultiMeshInstance3D:
+			n.visibility_range_end = float(n.get_meta("portee")) * lerpf(0.45, 1.0, part)
+		elif n is Node3D and n.has_node("Ombre"):
+			n.get_node("Ombre").visible = part > 0.45
 
 
 func _process(_delta: float) -> void:
@@ -195,30 +208,30 @@ func _semer_pres() -> void:
 				if de < 0.16:
 					_planter("fern_02", x, z, taille * 1.7, 48.0)
 				elif de < 0.2:
-					_planter("searsia_lucida", x, z, taille * 0.8, 80.0, true)
+					_planter("searsia_lucida", x, z, taille * 0.8, 55.0, true)
 				elif de < 0.33:
 					_planter("celandine_01", x, z, taille * 1.9, 28.0)
 				elif de < 0.42:
 					_planter("periwinkle_plant", x, z, taille * 1.4, 28.0)
 			elif c.g > 0.45:
-				if de < 0.4:
-					_planter("grass_medium_02", x, z, taille * 3.2, 42.0)
-				elif de < 0.62:
-					_planter("grass_medium_01", x, z, taille * 1.9, 42.0, false, "tall")
+				if de < 0.24:
+					_planter("grass_medium_02", x, z, taille * 3.2, 30.0)
+				elif de < 0.44:
+					_planter("grass_medium_01", x, z, taille * 1.9, 36.0, false, "tall")
 				elif tache > 0.2 and de < 0.9:
 					_planter("flower_empodium", x, z, taille * 2.3, 38.0)
 				elif tache < -0.3 and de < 0.85:
 					_planter("flower_gazania", x, z, taille * 3.2, 38.0)
 				elif de > 0.991:
-					_planter("searsia_lucida", x, z, taille, 80.0, true)
+					_planter("searsia_lucida", x, z, taille, 55.0, true)
 				elif de > 0.98:
-					_planter("shrub_02", x, z, taille * 0.8, 70.0, true)
+					_planter("shrub_02", x, z, taille * 0.8, 50.0)
 			elif c.g > 0.03 or c.b > 0.05:
 				# Lisière du sable : touffes sèches et petits buissons.
 				if de < 0.2:
 					_planter("grass_medium_01", x, z, taille * 1.5, 42.0, false, "tall")
 				elif de < 0.26:
-					_planter("wild_rooibos_bush", x, z, taille * 1.7, 50.0, true)
+					_planter("wild_rooibos_bush", x, z, taille * 1.7, 45.0)
 				elif de < 0.3:
 					_planter("flower_gazania", x, z, taille * 3.0, 34.0)
 

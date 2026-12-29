@@ -16,8 +16,8 @@ import numpy as np
 
 # nom : (sorte, triangles visés de près, triangles visés de loin (0 = pas de version))
 RECETTES = {
-    "island_tree_01": ("arbre", 52000, 17000), "island_tree_02": ("arbre", 46000, 15000),
-    "island_tree_03": ("arbre", 36000, 13000), "tree_small_02": ("arbre", 50000, 17000),
+    "island_tree_01": ("arbre", 46000, 12000), "island_tree_02": ("arbre", 42000, 12000),
+    "island_tree_03": ("arbre", 34000, 11000), "tree_small_02": ("arbre", 44000, 12000),
     "searsia_lucida": ("touffe", 5000, 0), "shrub_02": ("touffe", 2600, 0), "wild_rooibos_bush": ("touffe", 2200, 0),
     "fern_02": ("touffe", 1500, 0), "grass_medium_01": ("touffe", 420, 0), "grass_medium_02": ("touffe", 420, 0),
     "celandine_01": ("touffe", 700, 0), "flower_empodium": ("touffe", 600, 0), "flower_gazania": ("touffe", 900, 0),
@@ -80,7 +80,7 @@ def eclaircir(o, part, grandir=1.0):
     ordre = np.lexsort((d, num))
     premier = ordre[np.r_[True, num[ordre][1:] != num[ordre][:-1]]]
     att = co[premier][num]
-    co = att + (co - att) * min(part ** -0.5, 2.6) * grandir
+    co = att + (co - att) * min(part ** -0.5, 3.6) * grandir
     m.vertices.foreach_set("co", co.ravel())
     import bmesh
     b = bmesh.new()

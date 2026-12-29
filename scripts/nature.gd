@@ -90,25 +90,30 @@ static func semer(parent: Node3D, maille: Mesh, places: Array, portee: float, om
 		m.multimesh = mm
 		m.position = milieu
 		m.visibility_range_end = portee
+		m.set_meta("portee", portee)
 		m.visibility_range_end_margin = portee * 0.12
 		m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(m)
 
 
-## Un arbre : modèle détaillé de près, léger de loin.
+## Un arbre : modèle détaillé de près, léger de loin ; les ombres viennent toujours du modèle léger.
 static func arbre(nom: String, hauteur: float) -> Node3D:
 	var pres := variantes(nom)[0]
+	var loin := variantes(nom + "_loin")[0]
 	var racine := Node3D.new()
-	var taille := hauteur / pres.get_aabb().end.y
-	for loin in [false, true]:
+	for i in 3:
 		var m := MeshInstance3D.new()
-		m.mesh = variantes(nom + "_loin")[0] if loin else pres
-		m.scale = Vector3.ONE * taille
-		if loin:
-			m.visibility_range_begin = 36.0
-		else:
-			m.visibility_range_end = 36.0
+		m.mesh = pres if i == 0 else loin
+		m.scale = Vector3.ONE * hauteur / pres.get_aabb().end.y
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		match i:
+			0: m.visibility_range_end = 23.0
+			1: m.visibility_range_begin = 23.0
+			2:
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				m.name = "Ombre"
+				m.visibility_range_end = 48.0
 		racine.add_child(m)
 	return racine
 
