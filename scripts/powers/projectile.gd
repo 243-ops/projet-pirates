@@ -3,6 +3,7 @@ extends RigidBody3D
 
 const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
 const Effets = preload("res://scripts/effets.gd")
+const Caracteres = preload("res://scripts/powers/caracteres.gd")
 
 ## Rayon et durée des tirs en orbite.
 const RAYON_ORBITE := 2.3
@@ -125,7 +126,8 @@ func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0, ecl
 	_ajouter_trainee(t)
 	source = pouvoir.duplicate()
 	force = multiplicateur
-	regles = pouvoir.regles()
+	# Les règles choisies par le joueur, sans ce que la charge, la déferlante ou les points du fruit y ajoutent.
+	regles = pouvoir.get_meta("regles", {}) if pouvoir.has_meta("regles") else pouvoir.regles()
 	trajectoire = pouvoir.trajectoire
 	allure = pouvoir.vitesse
 	largeur = t
@@ -139,6 +141,10 @@ func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0, ecl
 		degats = int(degats * 0.6)
 	elif trajectoire == Pouvoir.Trajectoire.CHERCHEUSE:
 		gravity_scale = 0.0
+	if is_instance_valid(joueur):
+		duree_de_vie *= 1.0 + joueur.essence.bonus("portee")
+		if joueur.essence.stade() >= 2:
+			_ajouter_eclats(t)
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_touche)
@@ -173,6 +179,7 @@ func frapper(corps: Node, montant: int) -> void:
 	if corps.is_in_group("ennemi"):
 		if is_instance_valid(joueur):
 			joueur.progresser_technique(regles)
+			montant = Caracteres.avant_coup(joueur, corps, montant)
 		GameState.coup_porte.emit(1)
 		preload("res://scripts/sensations.gd").arret(get_parent(), 0.04)
 		preload("res://scripts/sensations.gd").secouer(0.22)
@@ -183,6 +190,9 @@ func frapper(corps: Node, montant: int) -> void:
 		corps.subir_degats(montant, global_position)
 	if effets.has("foudre"):
 		_arc_electrique(corps, montant)
+	if corps.is_in_group("ennemi") and is_instance_valid(joueur):
+		Caracteres.apres_coup(joueur, corps, montant, global_position, source)
+		joueur.essence.toucher(regles)
 
 
 ## La foudre saute sur l'ennemi le plus proche de la cible, pour la moitié des dégâts.
@@ -204,6 +214,8 @@ func _arc_electrique(source: Node, montant: int) -> void:
 func _physics_process(delta: float) -> void:
 	duree_de_vie -= delta
 	temps += delta
+	if _eclats:
+		_eclats.rotate_object_local(Vector3.BACK, 9.0 * delta)
 	if termine:
 		return
 	if duree_de_vie <= 0.0:
@@ -345,6 +357,33 @@ func _finir(avec_eclat := true) -> void:
 		Effets.eclat(get_parent(), global_position, couleur, 14)
 		Sons.jouer("impact", global_position, -4.0)
 	queue_free()
+
+
+## Floraison : trois éclats tournent autour du tir (il en vient un de plus à chaque stade).
+var _eclats: Node3D
+
+
+func _ajouter_eclats(t: float) -> void:
+	_eclats = Node3D.new()
+	add_child(_eclats)
+	var pointe := PrismMesh.new()
+	pointe.size = Vector3(0.14, 0.5, 0.1) * (0.6 + 0.4 * t)
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_color = couleur.lightened(0.3)
+	matiere.emission_enabled = true
+	matiere.emission = couleur
+	matiere.emission_energy_multiplier = 1.8
+	pointe.material = matiere
+	var nombre: int = joueur.essence.stade() + 1
+	for i in nombre:
+		var m := MeshInstance3D.new()
+		m.mesh = pointe
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := TAU * i / nombre
+		m.position = Vector3(cos(a), sin(a), 0.0) * (0.35 + 0.45 * t)
+		m.rotation.z = a - PI * 0.5
+		m.rotation.x = -0.9
+		_eclats.add_child(m)
 
 
 ## Traînée de particules de la couleur du pouvoir.

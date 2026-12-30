@@ -6,7 +6,8 @@ const Manette = preload("res://scripts/manette.gd")
 const FICHIER := "user://reglages.cfg"
 const DEFAUTS := {"sensibilite": 1.0, "inverser_y": false, "volume": 0.8, "volume_musique": 0.7,
 	"plein_ecran": false, "vibrations": true, "secousses": true, "noms_boutons": 0,
-	"fluidite_auto": true, "images_par_seconde": false}
+	"fluidite_auto": true, "images_par_seconde": false,
+	"ecran_calme": true, "taille_barres": 1.0}
 static var _valeurs := {}
 
 

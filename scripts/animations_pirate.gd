@@ -17,7 +17,8 @@ const OS_DU_CORPS := {"h": "Body", "eg": "UpperArm.L", "ed": "UpperArm.R", "ag":
 	"tg": "Foot.L", "td": "Foot.R"}
 ## Mouvements en boucle.
 const BOUCLES := ["Saut_Chute", "Nage_Crawl", "Nage_Surplace", "Garde_Haute", "Charge", "Assis", "Assis_Sol", "Bras_Croises",
-	"Mains_Hanches", "Parle_1", "Parle_2", "Marteau", "Pioche", "Coiffe", "Boit", "Hache_Arme", "Sabre_Arme"]
+	"Mains_Hanches", "Parle_1", "Parle_2", "Marteau", "Pioche", "Coiffe", "Boit", "Hache_Arme", "Sabre_Arme",
+	"Vol_File", "Vol_Plane", "Vol_Surplace"]
 
 
 ## Ajoute tous les mouvements au lecteur (partagés par tous les personnages du même pack).
@@ -73,6 +74,22 @@ static func _clips() -> Dictionary:
 			"eg": [-42 + 14 * s, 0, 58 + 14 * k], "ed": [-42 + 14 * s, 0, -58 - 14 * k], "ag": [-38 - 10 * k, 0, 0], "ad": [-38 - 10 * k, 0, 0],
 			"mg": [0, 25 * s, 0], "md": [0, -25 * s, 0],
 			"jg": [-42 + 20 * s, 0, 14], "gg": [62 + 24 * k, 0, 0], "jd": [-42 - 20 * s, 0, -14], "gd": [62 - 24 * k, 0, 0], "tg": [35, 0, 0], "td": [35, 0, 0]})
+	# --- En vol (le corps est couché par vol.gd) ---
+	c["Vol_File"] = _boucle(1.1, 12, false, func(t: float) -> Dictionary:
+		var s := sin(t * TAU)
+		# Un poing devant, l'autre bras le long du corps, jambes serrées qui battent à peine.
+		return {"v": [-10, 5 + 2.0 * s, 0], "c": [-44, 0, 0], "ed": [-164 + 2.0 * s, 0, -10], "ad": [-8, 0, 0], "eg": [16, 0, 13 + 2.0 * s], "ag": [-10, 0, 0],
+			"jg": [6 + 4.0 * s, 0, 2], "gg": [8, 0, 0], "jd": [2 - 4.0 * s, 0, -2], "gd": [24 + 4.0 * s, 0, 0], "tg": [52, 0, 0], "td": [52, 0, 0]})
+	c["Vol_Plane"] = _boucle(1.8, 12, false, func(t: float) -> Dictionary:
+		var s := sin(t * TAU)
+		return {"v": [-8, 0, 3.0 * s], "c": [-26, 0, -3.0 * s], "eg": [-8, 0, 84 + 6.0 * s], "ed": [-8, 0, -84 + 6.0 * s], "ag": [-12, 0, 0], "ad": [-12, 0, 0],
+			"mg": [0, 0, 12.0 * s], "md": [0, 0, 12.0 * s],
+			"jg": [8 + 3.0 * s, 0, 5], "gg": [14, 0, 0], "jd": [4 - 3.0 * s, 0, -5], "gd": [26, 0, 0], "tg": [44, 0, 0], "td": [44, 0, 0]})
+	c["Vol_Surplace"] = _boucle(2.2, 14, false, func(t: float) -> Dictionary:
+		var s := sin(t * TAU)
+		return {"b": [0, 0.04 * s, 0], "v": [-4 + 2.0 * s, 0, 0], "c": [4, 0, 0], "eg": [-14, 0, 40 + 7.0 * s], "ed": [-14, 0, -40 - 7.0 * s],
+			"ag": [-34, 0, 0], "ad": [-34, 0, 0], "jg": [-26 + 5.0 * s, 0, 5], "gg": [52 + 4.0 * s, 0, 0], "jd": [2 + 3.0 * s, 0, -4], "gd": [16, 0, 0],
+			"tg": [36, 0, 0], "td": [42, 0, 0]})
 	# --- Combat ---
 	var garde := {"b": [0, -0.13, 0], "pd": [-0.08, 0, -0.24], "pg": [0.06, 0, 0.2], "v": [8, -18, 0], "c": [-4, 16, 0],
 		"ed": [-68, 28, -6], "ad": [-62, 0, 0], "eg": [-52, -18, 14], "ag": [-88, 0, 0]}

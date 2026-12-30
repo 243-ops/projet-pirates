@@ -195,6 +195,10 @@ static func _direction(ile: String, angle: float) -> Vector2:
 	return base.rotated(deg_to_rad(angle))
 
 
+## Place libre autour des autels du vent (positions dans scenes/world/autel_vent.gd, à changer ensemble).
+const AUTELS_DU_VENT := {"depart": Vector3(19.5, -7, 4), "recif": Vector3(10, 14, 4), "perchoir": Vector3(-3, -26, 3.5)}
+
+
 ## Zones à laisser libres : Vector3(x, z, rayon) dans le repère de l'île.
 ## `grotte` : compter aussi l'entrée de la grotte (scripts/grottes.gd), laissée dans sa pente par le relief.
 static func zones(ile: String, grotte := true) -> Array[Vector3]:
@@ -206,6 +210,8 @@ static func zones(ile: String, grotte := true) -> Array[Vector3]:
 		var s: Array = STELES[ile]
 		var p := _direction(ile, s[1]) * float(s[2])
 		resultat.append(Vector3(p.x, p.y, 9.0))
+	if AUTELS_DU_VENT.has(ile):
+		resultat.append(AUTELS_DU_VENT[ile])
 	var fiche: Dictionary = preload("res://scripts/grottes.gd").GROTTES.get(ile, {})
 	if grotte and fiche and ile != "orvelane":
 		resultat.append(Vector3(fiche["entree"].x, fiche["entree"].y, 7.0))

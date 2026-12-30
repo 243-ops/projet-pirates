@@ -18,6 +18,8 @@ func _ready() -> void:
 	_case("Inverser la caméra (haut / bas)", "inverser_y")
 	_case("Plein écran", "plein_ecran")
 	_case("Secousses de l'écran", "secousses")
+	_case("Écran calme (les barres pleines s'effacent)", "ecran_calme")
+	_curseur("Taille des barres", "taille_barres", 0.7, 1.6)
 	_case("Vibrations de la manette", "vibrations")
 	_case("Alléger si le jeu ralentit", "fluidite_auto")
 	_case("Afficher les images par seconde", "images_par_seconde")

@@ -26,6 +26,7 @@ var viseur := Vector2.ZERO
 
 
 func _ready() -> void:
+	add_to_group("carte")
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	fond = ColorRect.new()

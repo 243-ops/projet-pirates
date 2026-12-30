@@ -595,6 +595,10 @@ func _dans_une_zone(ile: String, p: Vector3, rayon: float) -> bool:
 		var g: Vector3 = grottes[ile]["entree"]
 		if q.distance_to(Vector2(g.x, g.y)) < 7.0 + rayon:
 			return true
+	if Lieux.AUTELS_DU_VENT.has(ile):
+		var a: Vector3 = Lieux.AUTELS_DU_VENT[ile]
+		if q.distance_to(Vector2(a.x, a.y)) < a.z + rayon:
+			return true
 	if Lieux.STELES.has(ile):
 		var s: Array = Lieux.STELES[ile]
 		if q.distance_to(Lieux._direction(ile, s[1]) * float(s[2])) < 7.0 + rayon:

@@ -75,6 +75,14 @@ func _creer_archipel() -> void:
 func _creer_grottes() -> void:
 	var fiches: Dictionary = preload("res://scripts/iles.gd").ILES
 	var grottes: Dictionary = preload("res://scripts/grottes.gd").GROTTES
+	# Les autels du vent, où l'on apprend à voler.
+	var autel := preload("res://scenes/world/autel_vent.gd")
+	for id: String in autel.AUTELS:
+		var a := autel.new()
+		a.name = "AutelVent_" + id
+		a.id = id
+		a.position = Vector3(fiches[id]["position"].x, 0.0, fiches[id]["position"].y)
+		add_child(a)
 	for id: String in grottes:
 		var bouche := preload("res://scripts/bouche_grotte.gd").new()
 		bouche.name = "Bouche_" + id

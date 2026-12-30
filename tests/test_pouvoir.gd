@@ -13,6 +13,9 @@ func vider():
 	for n in tirs(): n.queue_free()
 	for g in ["nappe", "piege_pouvoir"]:
 		for n in get_nodes_in_group(g): n.queue_free()
+	# Le pirate a repris son souffle : chaque essai part avec une barre de pouvoir pleine.
+	var pirate = get_first_node_in_group("joueur")
+	if pirate: pirate.essence.energie = pirate.essence.maximum()
 	await process_frame
 func ennemi(m, lieu):
 	var b = load("res://scenes/ennemis/bandit.tscn").instantiate()

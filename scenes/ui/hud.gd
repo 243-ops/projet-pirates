@@ -32,11 +32,15 @@ var temps_coups := 0.0
 var liste_missions := RichTextLabel.new()
 var choc := 0.0
 var derniere_vie := 0
+## Vie, pouvoir, garde et coque (scenes/ui/jauges.gd) ; les barres de hud.tscn restent cachées et gardent les valeurs.
+var jauges := preload("res://scenes/ui/jauges.gd").new()
 
 
 func _ready() -> void:
 	GameState.vie_change.connect(_on_vie_change)
-	_creer_barre_garde()
+	add_child(jauges)
+	barre_vie.hide()
+	barre_coque.hide()
 	GameState.or_change.connect(_on_or_change)
 	GameState.coque_change.connect(_on_coque_change)
 	GameState.quete_change.connect(func(texte: String): Manette.ecrire(quete, texte))
@@ -84,7 +88,6 @@ func _habiller() -> void:
 	fond_quete.offset_right = 10
 	fond_quete.offset_bottom = 8
 	quete.add_child(fond_quete)
-	barre_vie.add_theme_stylebox_override("fill", _plein(Color(0.86, 0.2, 0.17)))
 	var actions := preload("res://scenes/ui/barre_actions.gd").new()
 	actions.name = "Actions"
 	actions.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -221,6 +224,9 @@ func _process(delta: float) -> void:
 	if temps_coups < 0.0:
 		total_coups = 0
 		coups.modulate.a = move_toward(coups.modulate.a, 0.0, 3.0 * delta)
+	# La quête remonte quand les barres se sont effacées.
+	quete.offset_top = lerpf(quete.offset_top, 18.0 + 66.0 * jauges.scale.y * minf(jauges.modulate.a * 2.0, 1.0), 1.0 - exp(-7.0 * delta))
+	quete.offset_bottom = quete.offset_top + 24.0
 	choc = move_toward(choc, 0.0, 1.8 * delta)
 	var bas := clampf(1.0 - barre_vie.value / (barre_vie.max_value * 0.35), 0.0, 1.0)
 	vignette.set_shader_parameter("danger", maxf(choc, bas * 0.7))
@@ -243,16 +249,14 @@ func _on_vie_change(vie: int, vie_max: int) -> void:
 	var animation := create_tween()
 	animation.tween_property(barre_vie, "value", float(vie), 0.25)
 	texte_vie.text = "Vie %d / %d" % [vie, vie_max]
+	jauges.changer_vie(vie, vie_max)
 
 
 func _on_coque_change(coque: int, coque_max: int, montrer: bool) -> void:
-	barre_coque.visible = montrer
+	jauges.changer_coque(coque, coque_max, montrer)
 	barre_coque.max_value = coque_max
 	barre_coque.value = coque
 	texte_coque.text = "Coque %d / %d" % [coque, coque_max]
-	# La quête descend un peu pour laisser la place à la barre de la coque.
-	quete.offset_top = 96.0 if montrer else 74.0
-	quete.offset_bottom = quete.offset_top + 24.0
 
 
 func _on_or_change(montant: int) -> void:
@@ -319,24 +323,3 @@ func _on_choix_affiches(choix: PackedStringArray) -> void:
 func _on_dialogue_ferme() -> void:
 	dialogue.hide()
 	invite.visible = invite.text != ""
-
-
-## Petite barre bleue sous la vie : l'énergie de garde (clic droit). Visible quand elle n'est pas pleine.
-func _creer_barre_garde() -> void:
-	var barre := ProgressBar.new()
-	barre.name = "Garde"
-	barre.show_percentage = false
-	barre.position = Vector2(20, 46)
-	barre.size = Vector2(280, 6)
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0, 0, 0, 0.5)
-	var plein := StyleBoxFlat.new()
-	plein.bg_color = Color(0.35, 0.65, 1.0)
-	barre.add_theme_stylebox_override("background", fond)
-	barre.add_theme_stylebox_override("fill", plein)
-	barre.visible = false
-	add_child(barre)
-	GameState.garde_change.connect(func(valeur: float, maximum: float):
-		barre.max_value = maximum
-		barre.value = valeur
-		barre.visible = valeur < maximum - 0.5 and not $Coque.visible)

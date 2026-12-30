@@ -368,6 +368,8 @@ func _remplir_pouvoir() -> void:
 		reste.text = "Valeurs à découvrir\n" + "\n".join(inconnues)
 		reste.modulate.a = 0.6
 
+	_remplir_essence(joueur)
+
 	_titre_pouvoir("Techniques (Tab)")
 	for i in joueur.techniques.size():
 		_ligne_technique(joueur, i)
@@ -388,6 +390,85 @@ func _remplir_pouvoir() -> void:
 · Déflagration : feu ou explosion sur un ennemi empoisonné.
 · Vapeur : eau ou glace sur un ennemi en feu.
 · Déferlante (X) : une fois la jauge pleine, tirs plus gros et deux fois plus rapides.""")
+
+
+## Faire grandir son fruit : stade, prouesse en cours, points à placer et, à la Maturité, le chemin choisi.
+func _remplir_essence(joueur: Node) -> void:
+	var e: Node = joueur.essence
+	var Evo = e.Evolutions
+	var stade: int = e.stade()
+	_titre_pouvoir("Ton fruit : niveau %d · %s" % [e.niveau(), Evo.STADES[stade]])
+	var marche := HBoxContainer.new()
+	marche.add_theme_constant_override("separation", 8)
+	liste_techniques.add_child(marche)
+	for i in range(1, 5):
+		var case_ := Label.new()
+		case_.text = Evo.STADES[i]
+		case_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		case_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		case_.add_theme_font_size_override("font_size", 15)
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(joueur.pouvoir.couleur, 0.55) if i <= stade else Color(1, 1, 1, 0.07)
+		s.border_color = Color(1.0, 0.85, 0.45)
+		s.set_border_width_all(2 if i == stade else 0)
+		s.set_corner_radius_all(5)
+		s.set_content_margin_all(5)
+		case_.add_theme_stylebox_override("normal", s)
+		marche.add_child(case_)
+	var p: Dictionary = e.prouesse()
+	var suite := _texte(liste_techniques, 15)
+	if p.is_empty():
+		suite.text = "L'Éveil est atteint : lance ta Déferlante et regarde le décor changer."
+	elif e.niveau() < int(p["niveau"]):
+		suite.text = "Prochain stade, %s : utilise ton pouvoir jusqu'au niveau %d du fruit, une prouesse t'attendra." % [Evo.STADES[stade + 1], p["niveau"]]
+	elif e.prete():
+		suite.text = "Prouesse accomplie !"
+	else:
+		suite.text = "Prouesse pour %s : %s  (%d / %d)" % [Evo.STADES[stade + 1], p["texte"], e.avancement(), p["nombre"]]
+	suite.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	# Les deux chemins de la Maturité : on peut toujours changer d'avis.
+	if stade >= 3 or (stade == 2 and e.prete()):
+		var choix := HBoxContainer.new()
+		choix.add_theme_constant_override("separation", 10)
+		liste_techniques.add_child(choix)
+		for i in 2:
+			var c: Dictionary = Evo.CARACTERES[Evo.branches(GameState.nom_fruit)[i]]
+			var suivi: bool = stade >= 3 and int(e.fiche()["branche"]) == i
+			var b := Button.new()
+			b.text = "%s%s\n%s" % [Evo.nom_branche(GameState.nom_fruit, i), " (suivi)" if suivi else "", c["effet"]]
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size.y = 74
+			b.add_theme_font_size_override("font_size", 15)
+			b.disabled = suivi
+			b.pressed.connect(func(): e.choisir_branche(i); _remplir_pouvoir())
+			choix.add_child(b)
+	var libres: int = e.points_libres()
+	var titre := _texte(liste_techniques, 15)
+	titre.text = "%d point%s à placer" % [libres, "s" if libres > 1 else ""] if libres > 0 else "Un nouveau point à chaque niveau du fruit."
+	var grille := GridContainer.new()
+	grille.columns = 2
+	grille.add_theme_constant_override("h_separation", 18)
+	liste_techniques.add_child(grille)
+	for id: String in e.VOIES:
+		var voie: Dictionary = e.VOIES[id]
+		var ligne := HBoxContainer.new()
+		ligne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grille.add_child(ligne)
+		var nom := _texte(ligne, 15)
+		nom.text = "%s  %s\n%s par point" % [voie["nom"], "●".repeat(e.points(id)) + "○".repeat(e.PAR_POINT - e.points(id)), voie["effet"]]
+		var plus := Button.new()
+		plus.text = "+"
+		plus.custom_minimum_size.x = 42
+		plus.disabled = libres <= 0 or e.points(id) >= e.PAR_POINT
+		plus.pressed.connect(func(): e.placer(id); _remplir_pouvoir())
+		ligne.add_child(plus)
+	var reprendre := Button.new()
+	reprendre.text = "Reprendre tous mes points (gratuit)"
+	reprendre.add_theme_font_size_override("font_size", 15)
+	reprendre.disabled = e.fiche()["points"].is_empty()
+	reprendre.pressed.connect(func(): e.reprendre_points(); _remplir_pouvoir())
+	liste_techniques.add_child(reprendre)
 
 
 func _titre_pouvoir(texte: String) -> void:

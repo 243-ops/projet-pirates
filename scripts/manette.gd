@@ -43,6 +43,7 @@ const AIDE_COURTE := """Stick gauche : marcher · {L3} : courir · {A} : sauter
 {BACK} : carte · {LB} + {L3} : zoom mini-carte · {START} : pause"""
 const AIDE_LONGUE := """Stick gauche : se déplacer (ou naviguer) · Stick droit : caméra
 {L3} : courir · {A} : sauter (ou se hisser hors de l'eau)
+{A} deux fois, rester appuyé : voler (autels du vent)
 {RB} : parler, monter à bord, débarquer, ouvrir
 {Y} ou {RT} : pouvoir (ou canon en bateau) · {LT} : défense du fruit
 {X} : frapper avec son arme · {R3} : suivre un ennemi

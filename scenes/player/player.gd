@@ -118,6 +118,14 @@ var temps_action := 0.0
 var cible_interaction: Node3D = null
 var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
+const Essence := preload("res://scripts/powers/essence.gd")
+const Vol := preload("res://scripts/powers/vol.gd")
+const Caracteres := preload("res://scripts/powers/caracteres.gd")
+const Eveil := preload("res://scripts/powers/eveil.gd")
+## L'énergie et les progrès du fruit, et le vol qu'il permet.
+var essence: Essence
+var vol: Vol
+
 @onready var pivot: Node3D = $Pivot
 @onready var camera: Camera3D = $Pivot/Camera3D
 @onready var corps: Node3D = $Corps
@@ -136,6 +144,12 @@ func _ready() -> void:
 	GameState.tenue_change.connect(_appliquer_tenue)
 	GameState.apparence_change.connect(_appliquer_tenue)
 	_appliquer_tenue.call_deferred()
+	essence = Essence.new()
+	essence.name = "Essence"
+	add_child(essence)
+	vol = Vol.new()
+	vol.name = "Vol"
+	add_child(vol)
 	_creer_bouclier()
 	_boule_charge = _creer_aura(0.5)
 	_aura_deferlante = _creer_aura(1.15)
@@ -156,7 +170,11 @@ func garde_max() -> float:
 
 ## Les ennemis ne voient pas le pirate sous son voile.
 func est_cache() -> bool:
-	return voile > 0.0
+	return voile > 0.0 or vol.fondu()
+
+
+func couleur_du_torse() -> Color:
+	return Objets.infos(GameState.equipes.get("torse", "")).get("couleur", Color.WHITE)
 
 
 func soigner_de(montant: int) -> void:
@@ -307,12 +325,14 @@ func _physics_process(delta: float) -> void:
 	temps_action = maxf(temps_action - delta, 0.0)
 	_ajuster_camera(delta)
 	_gerer_garde(delta)
+	essence.couler(delta, is_on_floor())
+	vol.redresser(delta)
 
 	if _nager(delta):
 		return
 	if not is_on_floor():
 		# On retombe plus vite qu'on ne monte : le saut est plus net.
-		velocity.y -= gravite * delta * (1.6 if velocity.y < 0.0 else 1.15)
+		velocity.y -= (0.0 if vol.actif else gravite) * delta * (1.6 if velocity.y < 0.0 else 1.15)
 	for s in get_tree().get_nodes_in_group("souffle"):
 		velocity.y = s.porter(global_position, velocity.y, delta)
 	_atterrissage()
@@ -343,7 +363,9 @@ func _physics_process(delta: float) -> void:
 			# Le stick à peine penché : on marche doucement.
 			vitesse *= clampf(saisie.length() * 1.1, 0.4, 1.0)
 
-	if esquive > 0.0:
+	if vol.voler(delta):
+		pass  # le fruit porte le pirate (scripts/powers/vol.gd)
+	elif esquive > 0.0:
 		pass  # le bond de l'esquive garde sa vitesse
 	elif temps_action > 0.0 and temps_coup > 0.0:
 		# Pendant un coup d'arme, l'élan s'amortit.
@@ -389,6 +411,7 @@ func _nager(delta: float) -> bool:
 		return false
 	if not nage:
 		nage = true
+		vol.poser()
 		en_garde = false
 		_bouclier.hide()
 		charge = -1.0
@@ -586,7 +609,7 @@ func _suivre_verrou(delta: float) -> void:
 
 
 func _animer(direction: Vector3, vitesse: float) -> void:
-	if mort or temps_action > 0.0:
+	if mort or temps_action > 0.0 or vol.actif:
 		return
 	if en_garde:
 		modele.jouer("Blocking")
@@ -668,8 +691,11 @@ func utiliser_pouvoir() -> void:
 
 ## Fait partir le pouvoir. `retenu` : de 0 à 1, charge accumulée (déclencheur « Charge »), -1 sinon.
 func _tirer_pouvoir(retenu := -1.0) -> void:
+	if not essence.depenser(Essence.COUT_TIR * pouvoir.cout() * (0.6 if deferlante_active > 0.0 else 1.0)):
+		recharge_pouvoir = 0.25
+		return
 	# Niveau 5 : la maîtrise du fruit, le pouvoir se recharge plus vite. La déferlante encore plus.
-	recharge_totale = DELAI_POUVOIR * pouvoir.cout() * (0.75 if GameState.niveau >= 5 else 1.0) * (0.5 if deferlante_active > 0.0 else 1.0)
+	recharge_totale = DELAI_POUVOIR * pouvoir.cout() * (0.75 if GameState.niveau >= 5 else 1.0) * (0.5 if deferlante_active > 0.0 else 1.0) * (1.0 - essence.ivresse)
 	recharge_pouvoir = recharge_totale
 	var depart := global_position + Vector3.UP * 1.3
 	# Le pouvoir part vers ce qui est sous le viseur, au centre de l'écran.
@@ -704,6 +730,7 @@ func _tirer_pouvoir(retenu := -1.0) -> void:
 		multiplicateur *= Pouvoir.BONUS_TECHNIQUE + 0.05 * niveau_maitrise(technique_active)
 	multiplicateur *= _bonus_enchainement()
 	var tir: Pouvoir = pouvoir.duplicate()
+	tir.set_meta("regles", pouvoir.regles())
 	if deferlante_active > 0.0:
 		multiplicateur *= 1.3
 		tir.taille += 0.5
@@ -711,6 +738,11 @@ func _tirer_pouvoir(retenu := -1.0) -> void:
 		multiplicateur *= 0.8 + 1.7 * retenu
 		tir.taille += retenu
 	_annoncer_affinite()
+	# Les points placés dans le fruit, son stade et son caractère.
+	multiplicateur *= (1.0 + essence.bonus("puissance")) * (1.1 if essence.stade() >= 2 else 1.0)
+	tir.taille *= 1.0 + essence.bonus("taille")
+	tir.vitesse *= 1.0 + essence.bonus("vitesse")
+	multiplicateur *= Caracteres.au_tir(self, tir, depart, direction, multiplicateur)
 	if pouvoir.declencheur == Pouvoir.Declencheur.PIEGE:
 		PiegePouvoir.poser(self, tir, _point_au_sol(point_vise, 14.0), multiplicateur)
 	else:
@@ -804,6 +836,25 @@ func declencher_deferlante() -> void:
 	Sons.jouer("explosion", global_position, -2.0)
 	_frapper_autour(6.0, int(20 * GameState.bonus_combat()), true)
 	GameState.afficher_message("DÉFERLANTE ! Tes tirs débordent d'énergie.")
+	essence.rendre(essence.maximum())
+	if essence.stade() >= 4:
+		Eveil.repandre(self, DUREE_DEFERLANTE)
+
+
+## Le fruit vient de changer de stade.
+func fruit_evolue(stade: int) -> void:
+	var nom: String = Essence.Evolutions.STADES[stade]
+	GameState.afficher_message("%s ! %s : %s." % [nom, GameState.nom_fruit, Essence.Evolutions.CADEAUX[stade]])
+	modele.jouer_action("Deferlante", 1.2)
+	temps_action = 0.9
+	Effets.explosion(get_parent(), global_position + Vector3.UP, pouvoir.couleur, 4.0 + stade)
+	for i in 3:
+		Effets.onde(get_parent(), global_position + Vector3.UP * (0.3 + 0.7 * i), pouvoir.couleur, 5.0 + 3.0 * i, 0.7 + 0.25 * i)
+	Sensations.secouer(0.8)
+	Sensations.arret(self, 0.3, 0.5)
+	Sons.jouer("cloche_%d" % (stade + 2), global_position)
+	GameState.gagner_xp(40 * stade)
+	get_tree().call_group("jauges", "reveiller")
 
 
 func _gerer_deferlante(delta: float) -> void:
@@ -914,6 +965,7 @@ func subir_degats(degats: int, origine: Vector3) -> void:
 				degats = int(degats * 0.5)
 				_riposter(degats * 2, origine)
 		GameState.gagner_competence("defense", 1)
+		essence.noter("garder")
 	vie = maxi(vie - degats, 0)
 	remplir_deferlante(4.0)
 	GameState.vie_change.emit(vie, vie_max())
@@ -1014,6 +1066,7 @@ func oublier_technique(index: int) -> void:
 
 func _mourir() -> void:
 	mort = true
+	vol.poser()
 	GameState.reposer(0)
 	modele.jouer_action("Death_A")
 	GameState.afficher_message("Tu es K.O.… Tu te réveilles %s." % _ou_se_reveiller())
@@ -1061,6 +1114,7 @@ func _on_fruit_obtenu(nom: String) -> void:
 	if pouvoir == null:
 		pouvoir = Pouvoir.new()
 	pouvoir.appliquer_fruit(nom)
+	essence.energie = essence.maximum()
 	modele.jouer_action("Cheer")
 	temps_action = 1.5
 	GameState.afficher_message("Tu as mangé le %s : il %s ! Clic gauche pour l'utiliser, 1 à 9 pour ses règles, R pour enregistrer une technique." % [nom, Pouvoir.Fruits.infos(nom)["effet"]])
@@ -1076,6 +1130,7 @@ func changer_de_fruit(nom: String) -> void:
 			technique["nom"] = pouvoir.nom_technique()
 	pouvoir.appliquer_regles(regles_actuelles)
 	_choisir_technique(technique_active)
+	essence.energie = essence.maximum()
 	modele.jouer_action("Cheer")
 	temps_action = 1.5
 	GameState.afficher_message("Tu as mangé le %s : il %s !" % [nom, Pouvoir.Fruits.infos(nom)["effet"]])
@@ -1128,6 +1183,7 @@ func charger_sauvegarde(donnees: Dictionary) -> void:
 # --- Bateau ----------------------------------------------------------------
 
 func embarquer(pont: Node3D) -> void:
+	vol.poser()
 	nage = false
 	_montrer_arme(true)
 	corps.position.y = 0.0
@@ -1201,7 +1257,7 @@ func _gerer_garde(delta: float) -> void:
 	if voile > 0.0:
 		voile -= delta
 		if voile <= 0.0:
-			modele.teindre(Objets.infos(GameState.equipes.get("torse", "")).get("couleur", Color.WHITE))
+			modele.teindre(couleur_du_torse())
 	var veut := Input.is_action_pressed(&"defendre") and _defense_tenue() and not mort and not nage \
 		and not GameState.en_dialogue and garde > 1.0
 	if en_garde and not veut:
