@@ -11,6 +11,7 @@ uniform vec3 soleil = vec3(0.3, 0.6, 0.4);
 uniform float nuit = 0.0;
 uniform float couverture = 0.5;
 uniform vec2 vent = vec2(0.0);
+uniform float aurore = 0.0;  // voiles de lumière de la Mer de Givre
 uniform sampler2D bruit : repeat_enable, filter_linear_mipmap;
 
 float nuages(vec2 p) {
@@ -25,6 +26,26 @@ float hasard(vec3 p) {
 	return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55);
 }
 
+// Aurore boréale : de grands rideaux ondulants, empilés en couches du bas (vert) vers le haut (violet).
+vec3 voiles(vec3 d) {
+	vec3 somme = vec3(0.0);
+	float brouille = hasard(floor(d * 900.0)) - 0.5;
+	for (int i = 0; i < 16; i++) {
+		float k = (float(i) + 0.5 + brouille) / 16.0;
+		vec2 p = d.xz / (d.y + 0.12) * (1.0 + 0.42 * k);
+		float t = TIME * 0.006;
+		// Chaque rideau suit une ligne de niveau d'un bruit très large qui se déforme lentement.
+		float a = texture(bruit, p * 0.045 + vec2(t, -t * 0.6)).r + 0.32 * texture(bruit, p * 0.13 - vec2(t * 1.5, t)).r;
+		float pli = exp(-abs(a - 0.62) * 34.0) + 0.7 * exp(-abs(a - 0.79) * 46.0);
+		// Des stries verticales qui dansent le long du rideau.
+		float stries = 0.35 + 1.1 * texture(bruit, p * vec2(0.9, 0.5) + vec2(t * 9.0, 0.0)).r;
+		vec3 couleur = mix(vec3(0.08, 1.0, 0.45), vec3(0.12, 0.62, 0.95), smoothstep(0.12, 0.5, k));
+		couleur = mix(couleur, vec3(0.62, 0.18, 0.85), smoothstep(0.45, 0.95, k));
+		somme += couleur * pli * stries * smoothstep(0.0, 0.1, k) * exp(-k * 2.3);
+	}
+	return somme * 0.16 * smoothstep(0.03, 0.22, d.y) * (1.0 - 0.45 * smoothstep(0.7, 1.0, d.y));
+}
+
 void sky() {
 	vec3 d = EYEDIR;
 	float h = max(d.y, 0.0);
@@ -33,6 +54,9 @@ void sky() {
 	vec3 c = mix(horizon, zenith, pow(h, 0.48));
 	// Le côté du couchant s'embrase, l'autre reste bleu.
 	c += halo * pow(vers_soleil, 5.0) * 0.38 * (1.0 - nuit) * (1.0 - h * 0.6);
+	if (aurore > 0.01 && d.y > 0.02) {
+		c += voiles(d) * aurore;
+	}
 	if (!AT_CUBEMAP_PASS) {
 		// Étoiles et lune.
 		if (nuit > 0.02) {

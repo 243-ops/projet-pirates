@@ -77,5 +77,5 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 - [x] Île Sablier (grande, désert) : le Grand Sablier, l'oasis, le caravansérail, le Marchand d'Heures
 - [x] Haut-Perchoir : pitons, ponts de corde, colonnes de vent, village d'osier
 - [x] La Vieille Dormeuse, l'île-tortue : le village des Berceurs, la grande conque, la carrière de Maître Rabot
-- [ ] Caillou-du-Phare (minuscule)
-- [ ] Aurore boréale sur la Mer de Givre
+- [x] Caillou-du-Phare (minuscule)
+- [x] Aurore boréale sur la Mer de Givre

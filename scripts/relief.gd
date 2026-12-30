@@ -27,6 +27,7 @@ const RELIEFS := {
 	"coques": {"ondes": 1.3, "bosses": [["dome", 255.0, 11.0, 17.0, 5.0], ["pic", 305.0, 28.0, 9.0, 13.0], ["pic", 282.0, 31.0, 7.0, 9.0], ["pic", 325.0, 31.0, 6.0, 7.0],
 			["dome", 95.0, 26.0, 9.0, 2.5], ["pic", 166.0, 30.0, 6.0, 6.0]],
 		"rampes": []},
+	"caillou": {"ondes": 0.3, "mini": true, "graine": 9, "haut": 6.0, "bosses": [["table", 188.0, 12.5, 6.5, 4.4], ["pic", 118.0, 13.0, 3.6, 4.0], ["pic", 236.0, 13.0, 3.2, 3.4]], "rampes": []},
 	"perchoir": {"ondes": 0.9, "bosses": [["dome", 62.0, 31.0, 9.0, 2.2], ["dome", 318.0, 36.0, 9.0, 2.4], ["dome", 150.0, 38.0, 8.0, 1.8]], "rampes": []},
 	"sablier": {"ondes": 0.5, "dunes": 3.6, "haut": 7.0, "bosses": [["table", 46.9, 47.0, 18.0, 9.0], ["table", 18.9, 60.0, 11.0, 16.0], ["table", 316.9, 58.0, 9.0, 6.0],
 			["table", 96.9, 54.0, 13.0, 13.0], ["table", 114.9, 60.0, 8.0, 7.0], ["table", 276.9, 56.0, 8.0, 10.0], ["bassin", 240.9, 40.0, 10.5, 0.15]],
@@ -69,6 +70,9 @@ func _ready() -> void:
 	if _fiche.has("fin"):
 		COTES = 300
 		PAS = 0.7
+	if _fiche.has("mini"):
+		COTES = 170
+		PAS = 0.4
 	_bruit.seed = graine
 	_bruit.frequency = 0.06
 	_bruit.fractal_octaves = 3

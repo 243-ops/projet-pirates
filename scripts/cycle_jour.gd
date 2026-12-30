@@ -25,6 +25,8 @@ const LUMIERE := [Color(0.55, 0.7, 1.0), Color(1.0, 0.6, 0.35), Color(1.0, 0.95,
 const CLIMATS := {
 	"Mer des Alizés": {"teinte": Color(0.6, 0.85, 1.0), "force": 0.0, "vue": 900.0, "nuages": 0.50, "flocons": ""},
 	"Mer des Brumes": {"teinte": Color(0.55, 0.64, 0.6), "force": 0.6, "vue": 210.0, "nuages": 0.36, "flocons": "brume"},
+	# Quand le Caillou-du-Phare est rallumé (scripts/phare_caillou.gd), la brume recule.
+	"Brumes éclairées": {"teinte": Color(0.58, 0.72, 0.74), "force": 0.38, "vue": 480.0, "nuages": 0.42, "flocons": "brume"},
 	"Mer de Cendre": {"teinte": Color(0.62, 0.33, 0.24), "force": 0.5, "vue": 420.0, "nuages": 0.38, "flocons": "cendre"},
 	"Mer de Givre": {"teinte": Color(0.8, 0.9, 1.0), "force": 0.45, "vue": 340.0, "nuages": 0.38, "flocons": "neige"},
 	"Mer des Naufrages": {"teinte": Color(0.4, 0.44, 0.56), "force": 0.5, "vue": 380.0, "nuages": 0.34, "flocons": "pluie"},
@@ -43,6 +45,7 @@ var teinte := Color(0.6, 0.85, 1.0)
 var force := 0.0
 var vue := 900.0
 var couverture := 0.5
+var aurore := 0.0  # voiles de lumière, la nuit, sur la Mer de Givre
 var flocons_actuels := ""
 var flocons: CPUParticles3D
 var lampes: Array[OmniLight3D] = []
@@ -113,11 +116,14 @@ func _climat(poids: float) -> void:
 			d_min = d
 			nom = mer["nom"]
 	var c: Dictionary = CLIMATS[nom]
+	if nom == "Mer des Brumes" and GameState.drapeaux.get("phare_caillou", false):
+		c = CLIMATS["Brumes éclairées"]
 	poids = clampf(poids, 0.0, 1.0)
 	teinte = teinte.lerp(c["teinte"], poids)
 	force = lerpf(force, c["force"], poids)
 	vue = lerpf(vue, c["vue"], poids)
 	couverture = lerpf(couverture, c["nuages"], poids)
+	aurore = lerpf(aurore, 1.0 if nom == "Mer de Givre" else 0.0, poids)
 	if c["flocons"] != flocons_actuels:
 		flocons_actuels = c["flocons"]
 		_changer_flocons()
@@ -148,7 +154,10 @@ func _appliquer() -> void:
 	Champignon.regler_nuit(nuit)
 	Glaces.regler_nuit(nuit)
 	get_tree().call_group("cite_nuit", "regler_nuit", nuit)
-	ciel.set_shader_parameter("couverture", couverture)
+	# L'aurore monte après la tombée de la nuit, respire lentement, et le ciel se dégage pour elle.
+	var feu := aurore * smoothstep(0.55, 1.0, nuit) * (0.8 + 0.2 * sin(heure * 7.0))
+	ciel.set_shader_parameter("aurore", feu)
+	ciel.set_shader_parameter("couverture", lerpf(couverture, 0.66, minf(feu * 1.2, 1.0)))
 	ciel.set_shader_parameter("vent", vent)
 	# Une seule lampe : le soleil le jour, la lune la nuit (à l'opposé).
 	var vers := direction if h > -0.04 else -direction
@@ -164,6 +173,7 @@ func _appliquer() -> void:
 	environnement.fog_depth_end = vue
 	environnement.fog_depth_begin = vue * 0.12
 	environnement.ambient_light_color = Color(0.32, 0.42, 0.68).lerp(Color(0.75, 0.82, 0.95), 1.0 - nuit)
+	environnement.ambient_light_color = environnement.ambient_light_color.lerp(Color(0.3, 0.72, 0.62), 0.5 * feu)
 	environnement.ambient_light_sky_contribution = lerpf(0.75, 0.15, nuit)
 	environnement.ambient_light_energy = lerpf(0.82, 1.15, nuit) + 0.8 * exp(-pow((h - 0.0) * 5.0, 2.0))
 	# Étalonnage : plus de contraste au couchant, des couleurs plus sourdes la nuit et sous les climats gris.

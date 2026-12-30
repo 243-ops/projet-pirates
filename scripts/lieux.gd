@@ -43,6 +43,11 @@ const LIEUX := {
 		{"angle": 210.0, "r": 27.0, "rayon": 7.5, "elements": [],
 		 "coffre": [0.0, 3.0, 220]},
 	],
+	"caillou": [
+		{"angle": 62.0, "r": 10.6, "rayon": 2.6, "elements": [],
+		 "pnj": [{"nom": "Rosmonde Guette", "tenue": "femmes/Worker,Worker,Worker,Medieval", "x": -0.6, "z": 2.7, "rot": 20, "mission": "eclats_lentille"}]},
+		{"angle": 180.0, "r": 3.0, "rayon": 5.4, "elements": [], "pnj": []},  # le phare (scripts/phare_caillou.gd)
+	],
 	"braisebec": [
 		{"angle": 48.0, "r": 36.5, "rayon": 8.5, "elements": [],
 		 "pnj": [{"nom": "Brunehaut l'enclume", "tenue": "femmes/Worker", "x": 0.6, "z": -1.2, "rot": 160, "mission": "lingots_braise"},
@@ -127,6 +132,14 @@ const MISSIONS := {
 		"proposition": ["Oh, un visage neuf ! Tu tombes bien.", "Il me faut %d morilles bleues pour l'antidote du hameau, mais les bandits rôdent.", "Rapporte-les-moi, et tu ne le regretteras pas."],
 		"en_cours": ["Il en faut %d. Cherche autour de la colline, elles aiment l'ombre du grand chapeau."], "reussite": ["Quel parfum ! L'antidote sera prêt ce soir."],
 		"apres": ["Grâce à toi, plus personne ne tousse ici.", "La stèle, sur la plage, réagit aux pouvoirs lents et larges… enfin, c'est ce que disait ma grand-mère."]},
+	"eclats_lentille": {"titre": "La lentille brisée", "nombre": 3, "or": 160, "modele": "eclat_lentille", "objet": "éclat de lentille", "taille": 0.75,
+		"description": "Un morceau de verre épais, taillé en vagues. Il plie la lumière.",
+		"proposition": ["Doucement sur les marches. Et bonjour. Je dis toujours les marches d'abord : le bonjour, on peut le rattraper.",
+			"On croit que le phare, c'est pour prévenir les bateaux. Non. C'est pour ceux qui rentrent. Il leur dit que quelqu'un veille.",
+			"Une tempête a brisé la lentille il y a neuf hivers. Il m'en manque %d éclats, tombés entre les rochers. Mes genoux n'y vont plus. Les tiens ?"],
+		"en_cours": ["%d éclats, au bord de l'eau. Quand le soleil tape, ils font des arcs-en-ciel sur la pierre."],
+		"reussite": ["Ils y sont tous… Regarde comme ça s'emboîte.", "À toi l'honneur. Monte l'escalier, tout en haut, et allume. Moi, je regarderai d'ici : je veux la voir comme la voient ceux qui rentrent."],
+		"apres": ["Neuf hivers. J'avais oublié la couleur que ça donne à la mer.", "Si tu lis mes bouteilles, remets-les dans l'ordre. L'ordre, c'est celui où elles sont arrivées."]},
 	"fioles_huile": {"titre": "L'huile des lanternes", "nombre": 4, "or": 220, "modele": "fiole_huile", "objet": "fiole d'huile", "taille": 0.6,
 		"description": "Une fiole d'huile de lampe, encore pleine.",
 		"proposition": ["Chut… Tu entends ? C'est lui. Le Veilleur.", "Tant que mes lanternes brûlent, il n'approche pas. Mais j'ai perdu %d fioles d'huile dans la vase.", "Tu irais les chercher ? Moi, je garde le feu."],

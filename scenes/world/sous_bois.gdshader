@@ -15,6 +15,7 @@ uniform sampler2D pierre : source_color, repeat_enable, filter_linear_mipmap_ani
 uniform sampler2D plan : filter_linear, repeat_disable;
 uniform sampler2D bruit : repeat_enable, filter_linear_mipmap;
 uniform float cote_plan = 92.0;
+uniform float gris = 0.0;  // 1 = roche et sentiers sans couleur, tirant vers le bleu (Caillou-du-Phare)
 varying vec3 monde;
 varying vec3 local;
 varying vec3 normale;
@@ -31,6 +32,10 @@ vec3 trois(sampler2D s, vec3 q, vec3 p) {
 	return texture(s, q.zy).rgb * p.x + texture(s, q.xz).rgb * p.y + texture(s, q.xy).rgb * p.z;
 }
 
+vec3 griser(vec3 c) {
+	return mix(c, vec3(0.94, 1.02, 1.08) * dot(c, vec3(0.42, 0.42, 0.16)), gris);
+}
+
 void fragment() {
 	vec3 m = texture(plan, local.xz / cote_plan + 0.5).rgb;
 	vec2 u = monde.xz;
@@ -43,6 +48,7 @@ void fragment() {
 	float force = 1.0;
 	float r = 0.92;
 
+	c = griser(c) * (1.0 - 0.45 * gris);
 	// La terre noire couvre tout le plateau ; la mousse s'y étend.
 	vec3 h = mix(texture(humus, u * 0.29).rgb, texture(humus, v * 0.17).rgb, k);
 	float terre = smoothstep(0.35, 0.65, max(m.b, m.g) + (h.g * 2.0 - 0.3) * 0.5 + (grain - 0.45) * 0.4);
@@ -56,6 +62,7 @@ void fragment() {
 	force = mix(force, 1.7, max(km, terre));
 	// Sentiers : boue tassée, flaques luisantes.
 	vec3 b = mix(texture(boue, u * 0.24).rgb, texture(boue, v * 0.13).rgb, 0.4);
+	b = griser(b);
 	float ks = smoothstep(0.35, 0.7, m.r + (b.g - 0.3) * 0.9);
 	c = mix(c, b * vec3(1.05, 0.9, 0.74), ks);
 	rel = mix(rel, texture(boue_relief, u * 0.24).rgb, ks);
@@ -69,6 +76,7 @@ void fragment() {
 	poids /= poids.x + poids.y + poids.z;
 	vec3 q = monde * vec3(1.0, -1.0, 1.0);
 	vec3 p1 = trois(roche, q * 0.21, poids);
+	p1 = griser(p1) * (1.0 - 0.4 * gris);
 	vec3 p2 = trois(pierre, q * 0.075 + 0.3, poids);
 	vec3 falaise = p1 * (0.35 + 1.5 * vec3(dot(p2, vec3(0.34)))) * vec3(1.02, 0.98, 0.9);
 	float coulure = texture(bruit, vec2((u.x + u.y) * 0.13, monde.y * 0.018)).r;

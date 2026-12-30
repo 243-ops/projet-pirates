@@ -387,3 +387,8 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   `scripts/ecailles.gd` = toute plaque d'écaille (`forme(k)`, `accrochee()`, `matiere(vive)`), `scripts/decor_dormeuse.gd` (nœud « Nature »), `scripts/hameau_dormeuse.gd` (« Hameau » : huttes, conque),
   `scripts/plaie_dormeuse.gd` (« Plaie » : carrière, arène). Pas de feu sur son dos : seulement des lampes. Chef : Maître Rabot (disques aller-retour). Murmure à l'oreille = `ami_de_la_mer`
   (nage qui fatigue deux fois moins).
+- Caillou-du-Phare (Mer des Brumes, la plus petite île) : thème « phare », `ile_thematique.gd` `_phare()`. `scripts/phare_caillou.gd` (tour, escalier extérieur : l'angle va de `PART` à `PART + TOURNE`,
+  collision en rampe lisse, galerie ouverte sur `LIBRE`, lentille, faisceaux `faisceau.gdshader`), `scripts/lampe_caillou.gd` (la lampe à rallumer après la mission « eclats_lentille » → drapeau
+  `phare_caillou` : climat « Brumes éclairées » de `cycle_jour.gd`), `scripts/maison_caillou.gd` (nœud « Hameau »), `scripts/bouteilles_caillou.gd` (messages à lire), `scripts/decor_caillou.gd` (« Nature »).
+  Plan du sol `outils/masque_caillou.py`, posé avec `sous_bois.gdshader` (`gris` = roche sans couleur). Petite île : `"mini": true` dans `RELIEFS` = maillage serré ; `nombre` dans `ILES` = ressources semées.
+- Aurore boréale : `voiles()` dans `ciel.gdshader`, réglée par `aurore` de `cycle_jour.gd` (la nuit, sur la Mer de Givre seulement ; les nuages s'écartent pour elle).

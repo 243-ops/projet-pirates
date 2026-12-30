@@ -782,6 +782,36 @@ func _fiole_sable() -> void:
 		_tige(bronze, [t * Vector3(cos(a) * 0.08, 0.02, sin(a) * 0.08), t * Vector3(cos(a) * 0.08, 0.29, sin(a) * 0.08)], 0.006, 0.006)
 
 
+func _eclat_lentille() -> void:
+	var verre := StandardMaterial3D.new()
+	verre.albedo_color = Color(0.62, 0.86, 0.84, 0.62)
+	verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	verre.roughness = 0.04
+	verre.metallic_specular = 0.9
+	verre.emission_enabled = true
+	verre.emission = Color(0.12, 0.3, 0.3)
+	verre.emission_energy_multiplier = 0.35
+	var laiton := _unie(Color(0.42, 0.29, 0.1), 0.4, 0.85)
+	var galet := _glane("medaillon_galet", Color(0.16, 0.16, 0.15), Color(0.3, 0.29, 0.26), {"relief": 0.8, "rugueux": 0.6})
+	_motte(galet, Vector3(0.05, 0.02, -0.12), Vector3(0.24, 0.12, 0.14), 0.2, 16, 9)
+	# Un quartier de lentille à gradins, planté contre un galet : chaque anneau de verre est un prisme courbe.
+	var t := _tourne(Vector3(0, -0.02, 0.0), -16, _h(-20, 20), _h(-14, 14))
+	var ouvre := _h(1.5, 1.9)
+	for k in 4:
+		var r := 0.1 + 0.075 * k
+		var bombe := 0.075 - 0.008 * k
+		_nappe(verre, func(u: float, v: float) -> Vector3:
+			var a := 0.75 + (u - 0.5) * (ouvre - 0.12 * absf(sin(k * 2.3))) + PI / 2.0 - 0.75
+			var tour := TAU * v
+			var p := Vector2(cos(tour) * 0.034, sin(tour) * bombe * (1.0 if sin(tour) > 0.0 else 0.35))
+			return t * Vector3(cos(a) * (r + p.x), sin(a) * (r + p.x), p.y), 22, 10)
+	var arc: Array[Vector3] = []
+	for k in 15:
+		var a := PI / 2.0 + (k / 14.0 - 0.5) * ouvre * 0.94
+		arc.append(t * Vector3(cos(a) * 0.372, sin(a) * 0.372, 0.0))
+	_tige(laiton, arc, 0.014, 0.014)
+
+
 func _medaillon() -> void:
 	var laiton := _glane("medaillon", Color(0.2, 0.2, 0.1), Color(0.72, 0.52, 0.22), {"relief": 0.5, "taches": 0.35, "rugueux": 0.32, "metal": 0.75, "bascule": 0.4})
 	var creux := _glane("medaillon_creux", Color(0.07, 0.08, 0.045), Color(0.14, 0.13, 0.07), {"rugueux": 0.8, "metal": 0.3})

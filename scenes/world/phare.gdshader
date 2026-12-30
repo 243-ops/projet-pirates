@@ -6,6 +6,7 @@ uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anis
 uniform sampler2D bruit : repeat_enable, filter_linear_mipmap;
 uniform float bas = 3.55;   // la chaux commence au-dessus du soubassement
 uniform float bande = 3.4;  // hauteur d'une bande
+uniform vec3 teinte_bande = vec3(0.36, 0.075, 0.05);
 
 void vertex() {
 	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL));
@@ -35,7 +36,7 @@ void fragment() {
 	// Chaux : bandes, écailles autour des joints, plus usée en bas.
 	float etage = (UV.y - bas) / bande;
 	float rouge = step(0.5, fract(etage * 0.5));
-	vec3 chaux = mix(vec3(0.68, 0.65, 0.58), vec3(0.36, 0.075, 0.05), rouge);
+	vec3 chaux = mix(vec3(0.68, 0.65, 0.58), teinte_bande, rouge);
 	chaux *= mix(0.74, 1.08, n2) * mix(0.72, 1.06, smoothstep(0.35, 0.85, coulure));
 	chaux = mix(chaux, chaux * vec3(0.8, 0.74, 0.6), smoothstep(0.75, 0.3, coulure) * 0.7);
 	float usure = n1 * 0.55 + n2 * 0.45 + 0.1 * joint + 0.12 * (1.0 - smoothstep(bas, bas + 4.0, UV.y)) + (grain - 0.3) * 0.12;

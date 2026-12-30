@@ -72,6 +72,7 @@ func _ready() -> void:
 		"desert": _desert()
 		"pitons": _pitons()
 		"tortue": _tortue()
+		"phare": _phare()
 		"aubemer":
 			hauteur_rive = 1.25
 			cite = Aubemer.new()
@@ -1056,6 +1057,42 @@ func _desert() -> void:
 
 # --- Haut-Perchoir : pitons, ponts de corde et souffles --------------------------
 
+## Caillou-du-Phare : un rocher, un phare à escalier extérieur, la maison de la gardienne.
+func _phare() -> void:
+	roche_gris = 0.7
+	roche_teinte = Color(0.62, 0.64, 0.64)
+	var plan := load("res://assets/textures/caillou_sol.png")
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/sous_bois.gdshader")
+	for paire: Array in [["sable", "falaise"], ["mousse", "lande"], ["humus", "rocher_moussu"], ["boue", "dalles"], ["roche", "falaise"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("pierre", load(TEXTURES + "roche_couleur.jpg"))
+	m.set_shader_parameter("plan", plan)
+	m.set_shader_parameter("cote_plan", 44.0)
+	m.set_shader_parameter("gris", 0.85)
+	m.set_shader_parameter("bruit", load("res://scripts/atelier.gd")._nuages())
+	_relief("sable", {}, [], m)
+	var ou: Vector3 = sol.point(180.0, 3.0)
+	occupes.append(Vector3(ou.x, ou.z, 4.6))
+	_tapis(Color(0.1, 0.13, 0.06), Color(0.42, 0.46, 0.24), 9.0, 0.9, Vector2(0.9, 9.0), 1.0, plan, 44.0)
+	var phare: Node3D = load("res://scripts/phare_caillou.gd").new()
+	phare.name = "Phare"
+	phare.position = ou
+	phare.rotation.y = -Vector2(-ou.x, -ou.z).angle()
+	add_child(phare)
+	var place := Lieux.zones(id)[0]
+	var maison: Node3D = load("res://scripts/maison_caillou.gd").new()
+	maison.name = "Hameau"
+	maison.position = Vector3(place.x, _hauteur(place.x, place.y), place.y)
+	maison.rotation.y = atan2(-place.x, -place.y) + 0.9
+	add_child(maison)
+	var nature: Node3D = load("res://scripts/decor_caillou.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	add_child(nature)
+
+
 func _pitons() -> void:
 	roche_gris = 0.5
 	roche_teinte = Color(0.9, 0.86, 0.78)
@@ -1166,7 +1203,7 @@ func _recolte() -> void:
 	r.name = "Recolte"
 	r.set_script(Recolte)
 	r.materiaux = PackedStringArray(fiche["materiaux"])
-	r.nombre = 14
+	r.nombre = fiche.get("nombre", 14)
 	r.filons = PackedStringArray(fiche.get("filons", []))
 	r.nombre_filons = fiche.get("nombre_filons", 0)
 	r.bois_flottes = fiche.get("bois", 0)
