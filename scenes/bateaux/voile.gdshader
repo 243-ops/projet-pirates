@@ -6,7 +6,7 @@ uniform sampler2D tissu : hint_normal, repeat_enable, filter_linear_mipmap_aniso
 uniform vec3 couleur : source_color = vec3(0.9, 0.85, 0.72);
 uniform vec3 rayure : source_color = vec3(0.6, 0.15, 0.12);
 uniform float rayures = 0.0;
-uniform int embleme = 0; // 1 rose des vents, 2 gueule de murène
+uniform int embleme = 0; // 1 rose des vents, 2 gueule de murène, 3 sceau de l'Amirauté
 uniform vec3 encre : source_color = vec3(0.12, 0.2, 0.32);
 uniform float dechirure = 0.0;
 uniform float flottement = 0.03;
@@ -44,6 +44,21 @@ float murene(vec2 p) {
 	float fente = length(q + vec2(0.13, 0.0)) - 0.17;
 	return min(d, fente);
 }
+float sceau(vec2 p) {
+	// Le sceau de l'Amirauté d'Airain : une ancre droite dans un anneau, avec quatre encoches.
+	float r = length(p);
+	float d = abs(r - 0.37) - 0.028;
+	float a = atan(p.x, p.y);
+	d = max(d, 0.09 - abs(fract(a / TAU * 4.0 + 0.5) - 0.5) * r * 1.57);
+	d = min(d, max(abs(p.x) - 0.026, abs(p.y + 0.01) - 0.225));
+	d = min(d, max(abs(p.x) - 0.12, abs(p.y - 0.12) - 0.022));
+	d = min(d, abs(length(p - vec2(0.0, 0.245)) - 0.045) - 0.018);
+	vec2 q = p + vec2(0.0, 0.03);
+	d = min(d, max(abs(length(q) - 0.2) - 0.03, q.y + 0.03));
+	vec2 b = vec2(abs(p.x) - 0.2, p.y + 0.05);
+	return min(d, max(abs(b.x) + b.y * 0.7 - 0.045, -b.y - 0.03));
+}
+
 void fragment() {
 	float gros = texture(bruit, UV2 * 0.07).r;
 	float menu = texture(bruit, UV2 * 0.31).r;
@@ -54,7 +69,7 @@ void fragment() {
 	if (embleme > 0) {
 		vec2 p = vec2(UV.x - 0.5, 0.52 - UV.y);
 		p.x *= UV2.x == 0.0 ? 1.0 : 1.25;
-		float d = embleme == 1 ? rose(p) : murene(p);
+		float d = embleme == 1 ? rose(p) : embleme == 2 ? murene(p) : sceau(p);
 		float f = fwidth(d);
 		c = mix(c, encre, (1.0 - smoothstep(-f, f, d)) * (0.78 + 0.22 * menu));
 	}

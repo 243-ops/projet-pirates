@@ -438,6 +438,7 @@ func tirer_au_canon() -> void:
 	if recharge_canon > 0.0:
 		return
 	recharge_canon = delai_canon()
+	get_tree().call_group("amiraute", "coup_de_canon")
 	var v := visee()
 	var direction: Vector3 = v["direction"]
 	var hausse := Navigation.angle_de_tir(v["portee"], FORCE_CANON)

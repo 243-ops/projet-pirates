@@ -370,7 +370,9 @@ func gagner_competence(id: String, quantite: int) -> void:
 
 ## Prix réduit par la compétence de commerce.
 func prix(base: int) -> int:
-	return int(round(base * (1.0 - 0.03 * (niveau_competence("commerce") - 1))))
+	# Un pirate dont on parle (rang 4 et plus) paie un peu moins cher : les marchands sont du côté du peuple.
+	var ami := 0.95 if load("res://scripts/renommee.gd").rang() >= 4 else 1.0
+	return int(round(base * ami * (1.0 - 0.03 * (niveau_competence("commerce") - 1))))
 
 
 ## Multiplicateur de dégâts de la compétence de combat.

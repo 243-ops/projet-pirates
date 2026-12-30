@@ -40,6 +40,10 @@ const MEMBRES := {
 		"parties_cachees": ["Barbarian_Hat", "Barbarian_Round_Shield"], "teinte": Color(1.0, 0.75, 0.6),
 		"role": "porteur du Fruit de la Braise : il incendie les navires ennemis",
 		"bonus": {"fruit": 1.0, "degats_fruit": 22.0}, "element": "feu", "couleur": Color(1, 0.45, 0.15)},
+	# Recrutée après trois rencontres (scenes/ennemis/amirale.gd).
+	"severine": {"tenue": "femmes/Suit,Suit,Suit,Soldier_tresse", "nom": "Séverine Battant", "modele": "Rogue",
+		"parties_cachees": [], "teinte": Color(1, 1, 1),
+		"role": "l'ancienne amirale bat la mesure : canons et voiles suivent son tambour", "bonus": {"recharge": 0.15, "vitesse": 0.08, "degats_canon": 4.0}},
 }
 
 

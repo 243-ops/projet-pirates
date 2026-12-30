@@ -4,30 +4,7 @@
 
 Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occupes, puis suis [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 1. Nouvelle règle de pouvoir : « tête chercheuse »
-
-- Ajouter une variable `chercheur` (booléen) dans `scripts/powers/pouvoir.gd`, et l'afficher dans `decrire()`.
-- Ajouter la touche **7** (`regle_chercheur`) dans `scripts/game_state.gd` et la gérer dans `scenes/player/player.gd`, comme les touches 5 et 6.
-- Dans `scripts/powers/projectile.gd` : chaque image, tourner doucement la vitesse vers l'ennemi le plus proche (groupe « ennemi »).
-- Regarde comment la règle « explosion » a été ajoutée : c'est le même chemin.
-
-*EN: New power rule "homing" (key 7): the projectile slowly turns towards the nearest enemy.*
-
-## 2. Volume réglable
-
-- Dans le menu pause (`scenes/ui/menu_pause.tscn`), ajouter deux curseurs (`HSlider`) : volume de la musique et volume des sons.
-- Créer deux bus audio « Musique » et « Effets » (fichier `default_bus_layout.tres`), et les utiliser dans `scripts/sons.gd` et `scenes/world/ambiance.gd`.
-- Enregistrer les réglages dans `GameState.drapeaux` pour qu'ils soient sauvegardés.
-
-*EN: Music and sound-effect volume sliders in the pause menu, saved with the game.*
-
-## 3. Une troisième île
-
-- Copier `scenes/world/ile_recif.tscn` et en faire une nouvelle île (autre forme, autres décors), avec son propre script si besoin.
-- La placer dans `scenes/main.tscn`, loin des deux autres (l'océan va de -550 à 550 en X et en Z).
-- Idée : un phare, un ermite à qui parler (voir `scenes/pnj/pnj.tscn`), une énigme pour ouvrir un coffre (`scenes/items/coffre.tscn`).
-
-*EN: A third island to sail to, with its own scenery, a character and a treasure.*
+*Les tâches 1 (tir guidé), 2 (volume réglable) et 3 (troisième île) sont faites. — Tasks 1 to 3 are done.*
 
 ## 4. Modèle 3D : maisons de village
 

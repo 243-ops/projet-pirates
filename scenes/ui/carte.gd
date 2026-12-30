@@ -220,6 +220,11 @@ func _dessiner() -> void:
 		if id == survolee:
 			zone.draw_arc(p, r + 7.0, 0, TAU, 32, Color.WHITE, 2.0)
 		var nom: String = ile["nom"] if visitee else ile["nom"] + " ?"
+		if GameState.drapeaux.get("chef_" + id, false):
+			# Une île délivrée : un petit fanion rouge.
+			var f := p + Vector2(0, -r)
+			zone.draw_line(f + Vector2(0, 4), f + Vector2(0, -15), Color(0.2, 0.12, 0.08), 2.0, true)
+			zone.draw_colored_polygon(PackedVector2Array([f + Vector2(1, -15), f + Vector2(14, -11), f + Vector2(1, -6)]), Color(0.85, 0.16, 0.12))
 		_texte(police, nom, p + Vector2(0, r + 15.0), 12, Color.WHITE if visitee else Color(0.8, 0.8, 0.8))
 	if GameState.a_un_objectif:
 		var o := _vers_carte(Vector2(GameState.objectif.x, GameState.objectif.z))

@@ -30,6 +30,9 @@ func _ready() -> void:
 	var saga := preload("res://scripts/saga.gd").new()
 	saga.name = "Saga"
 	add_child(saga)
+	var amiraute := preload("res://scripts/amiraute.gd").new()
+	amiraute.name = "Amiraute"
+	add_child(amiraute)
 	# Le repaire de la Dévoreuse, sur la route du Marais des Lanternes.
 	var pieuvre := preload("res://scenes/ennemis/pieuvre.gd").new()
 	pieuvre.name = "Pieuvre"

@@ -401,3 +401,8 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   radeau de glace, pilier, souffle, flammes, lueur, nuage, champignon, flaque, liane (`joueur.tracter()`), courant, écho.
 - Registre des fruits : `scripts/registre_fruits.gd` (`tirer()`, `prendre()`, `rendre()`, `libres()`, `RESERVES` = fruits des personnages), dans `drapeaux["porteurs"]`. Ne jamais tirer un fruit pour un joueur autrement
   (à plusieurs, seul l'hôte l'appellera). Test : `test_essence.gd -- fruit`, `vol`, `ecran`, `main`, `monde` (`--fixed-fps 60` ; 21, 20, 9, 20 et 19 vérifications).
+- Amirauté d'Airain (ennemi direct) : `scripts/renommee.gd` = la prime (`FAITS`, `COMPTES`, `CHEFS`, `SURNOMS`, `PALIERS` ; ne baisse jamais ; ajouter un exploit = une entrée), `scripts/amiraute.gd` (nœud « Amiraute » créé par
+  `main.gd`, groupe « amiraute ») : `alerte` 0 à 100 et `signaler()`, navires (`scenes/bateaux/navire_amiraute.gd`, types « garde_cote », « chasseur », « vaisseau » de `navire.gd`), escouades à terre (`Costumes.marine()`), faux pavillon
+  (B, Carré à la barre), murmures des habitants, panneaux d'avis des ports (`PANNEAUX`, `scenes/items/panneau_avis.gd`). Fiche de recherche : `scenes/ui/affiche.gd` (dessin) et `fiche_recherche.gd` (elle se déroule, photo gardée dans
+  `user://fiches/`) ; onglet « Légende » du panneau Personnage ; ancres d'alerte `scenes/ui/jauge_alerte.gd`. Amirale Séverine Battant : `scenes/ennemis/amirale.gd` (étend `chef.gd` ; ondes à sauter en rythme, `partition()`), 3 rencontres
+  (`PRIMES_AMIRALE`), fins `battant_epargnee` / `battant_ralliee` / `battant_vaincue`. Un nouveau son : appeler seulement `enregistrer()` pour lui, sans tout régénérer. Test : `test_amiraute.gd` (`--fixed-fps 60`, 51 vérifications).

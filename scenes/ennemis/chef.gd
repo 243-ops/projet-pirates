@@ -18,6 +18,7 @@ const CHEFS := {
 	"givre": {"nom": "Mordgel", "couleur": Color(0.5, 0.85, 1.0), "replique": "Le froid garde tout. Il te gardera aussi."},
 	"orvelane": {"nom": "Le Baron Ronce", "couleur": Color(0.75, 0.95, 0.25), "replique": "Cette terre m'a tout pris. Je la reprends, épine par épine."},
 	"aubemer": {"nom": "La Commodore Sourdine", "couleur": Color(0.72, 0.78, 0.9), "replique": "Une île, c'est un nom sur une carte. J'efface les noms."},
+	"battant": {"nom": "L'Amirale Séverine Battant", "couleur": Color(1.0, 0.68, 0.32), "replique": "En mesure, je vous prie."},
 	"perchoir": {"nom": "Bise-Noire", "couleur": Color(0.62, 0.86, 1.0), "replique": "Le vent est à qui sait le boucher, petit pirate."},
 	"sablier": {"nom": "Le Marchand d'Heures", "couleur": Color(1.0, 0.7, 0.28), "replique": "Ton temps, petit pirate… Je le rachète au poids."},
 	"dormeuse": {"nom": "Maître Rabot, l'Écailleur", "couleur": Color(1.0, 0.62, 0.2), "replique": "Elle dort, elle ne sent rien. Toi, par contre…"},

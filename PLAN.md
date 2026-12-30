@@ -97,7 +97,7 @@ devine avant de les apprendre. On garde **cette façon de raconter**, avec notre
 
 ## Les deux grands ennemis
 
-### L'ennemi direct : l'Amirauté d'Airain
+### L'ennemi direct : l'Amirauté d'Airain (FAIT)
 
 La marine de guerre qui patrouille sur toutes les mers et poursuit les pirates. On la voit, on la combat, on la fuit.
 
@@ -107,7 +107,7 @@ La marine de guerre qui patrouille sur toutes les mers et poursuit les pirates. 
 - **Pas tous mauvais** : certains croient protéger les gens. On peut en épargner, en convaincre, et même en recruter.
 - **Des lieux** : forts, prison sur un rocher battu par les vagues, grand arsenal, navires de guerre à aborder.
 
-### La fiche de recherche
+### La fiche de recherche (FAIT)
 
 Plus le joueur avance, remplit des quêtes et rend des lieux à la **liberté**, plus le montant de sa fiche monte. C'est la mesure de sa légende.
 

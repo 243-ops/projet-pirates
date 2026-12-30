@@ -38,6 +38,8 @@ var jauges := preload("res://scenes/ui/jauges.gd").new()
 
 func _ready() -> void:
 	add_child(preload("res://scenes/ui/main_pouvoir.gd").new())
+	add_child(preload("res://scenes/ui/jauge_alerte.gd").new())
+	add_child(preload("res://scenes/ui/fiche_recherche.gd").new())
 	GameState.vie_change.connect(_on_vie_change)
 	add_child(jauges)
 	barre_vie.hide()

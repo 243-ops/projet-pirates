@@ -16,6 +16,13 @@ const RESERVES := {
 }
 
 
+## Une amirale vaincue perd son fruit : il retourne dans le monde.
+static func reserve(fruit: String) -> bool:
+	if fruit == "Fruit du Tambour" and GameState.drapeaux.get("battant_vaincue", false):
+		return false
+	return RESERVES.has(fruit)
+
+
 ## {fruit: porteur}
 static func porteurs() -> Dictionary:
 	if not GameState.drapeaux.get("porteurs") is Dictionary:
@@ -29,11 +36,11 @@ static func porteurs() -> Dictionary:
 
 static func libres() -> Array:
 	var pris := porteurs()
-	return Fruits.tous().keys().filter(func(f): return not RESERVES.has(f) and not pris.has(f))
+	return Fruits.tous().keys().filter(func(f): return not reserve(f) and not pris.has(f))
 
 
 static func est_libre(fruit: String) -> bool:
-	return Fruits.tous().has(fruit) and not RESERVES.has(fruit) and not porteurs().has(fruit)
+	return Fruits.tous().has(fruit) and not reserve(fruit) and not porteurs().has(fruit)
 
 
 ## Tire un fruit libre et le réserve aussitôt : deux tirages ne donnent jamais le même. "" s'il n'en reste plus.

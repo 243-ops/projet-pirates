@@ -56,6 +56,7 @@ func _ready() -> void:
 	_onglet_competences()
 	_onglet_pouvoir()
 	_onglet_recit()
+	_legende = _defilant("Légende")
 	for s in [GameState.tenue_change, GameState.inventaire_change, GameState.competence_change, GameState.or_change]:
 		s.connect(func(_a = null): if visible: rafraichir())
 
@@ -111,6 +112,7 @@ func rafraichir() -> void:
 	_remplir_couture()
 	_remplir_competences()
 	_remplir_recit()
+	_remplir_legende()
 	_remplir_pouvoir()
 
 
@@ -291,6 +293,50 @@ func _remplir_competences() -> void:
 
 func _onglet_recit() -> void:
 	texte_recit = _texte(_defilant("Récit"))
+
+
+## La légende : prime et rang, la fiche actuelle et les anciennes, celles de l'équipage, les îles délivrées.
+var _legende: VBoxContainer
+
+
+func _remplir_legende() -> void:
+	var renommee := load("res://scripts/renommee.gd")
+	var fiches := load("res://scenes/ui/fiche_recherche.gd")
+	for e in _legende.get_children():
+		e.queue_free()
+	if renommee.rang() == 0:
+		_texte(_legende).text = "Pour l'instant, l'Amirauté d'Airain ne connaît pas ton nom.\nCoule un pillard, délivre une île, aide quelqu'un sans demander la permission : ça viendra."
+	else:
+		_texte(_legende, 24).text = "%s, alias « %s »" % [GameState.nom_pirate(), renommee.surnom()]
+		_texte(_legende).text = "%s · prime de %s pièces d'or" % [renommee.titre_du_rang(), renommee.en_chiffres(renommee.prime())]
+	var iles: Array = renommee.liberte()
+	_texte(_legende).text = "Îles délivrées : %d sur %d" % iles
+	var rangee := HFlowContainer.new()
+	rangee.add_theme_constant_override("h_separation", 14)
+	_legende.add_child(rangee)
+	for r in range(renommee.rang(), 0, -1):
+		var photo: Texture2D = fiches.lire(r)
+		if photo == null:
+			continue
+		var image := TextureRect.new()
+		image.texture = photo
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.custom_minimum_size = Vector2(210, 300) if r == renommee.rang() else Vector2(112, 160)
+		image.modulate = Color.WHITE if r == renommee.rang() else Color(0.8, 0.76, 0.7)
+		rangee.add_child(image)
+	if renommee.rang() > 0 and not GameState.equipage.is_empty():
+		_texte(_legende, 20).text = "\nLes fiches de l'équipage"
+		for id in GameState.equipage:
+			var infos: Dictionary = preload("res://scripts/equipage.gd").infos(id)
+			_texte(_legende).text = "%s : %s or.  %s" % [infos.get("nom", id), renommee.en_chiffres(renommee.prime_du_marin(id)), renommee.plainte(id)]
+	var faits: Array = renommee.exploits().values()
+	faits.sort_custom(func(a, b): return a[1] > b[1])
+	if not faits.is_empty():
+		_texte(_legende, 20).text = "\nCe que dit ton dossier"
+		var lignes := PackedStringArray()
+		for f in faits:
+			lignes.append("· %s  (+%s)" % [f[0], renommee.en_chiffres(f[1])])
+		_texte(_legende).text = "\n".join(lignes)
 
 
 func _remplir_recit() -> void:

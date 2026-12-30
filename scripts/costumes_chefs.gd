@@ -24,6 +24,9 @@ const TENUES := {
 		"Skin": Color(0.6, 0.74, 0.85), "Velours_Rouge": Color(0.12, 0.24, 0.4), "Velours_Ivoire": Color(0.75, 0.82, 0.9), "Velours_Noir": Color(0.1, 0.14, 0.22),
 		"Gold": Color(0.7, 0.88, 1.0), "Cuir_Noir": Color(0.16, 0.18, 0.24), "Lin_Blanc": Color(0.8, 0.88, 0.95), "Hair": Color(0.85, 0.9, 0.96),
 		"Hair_Dessous": Color(0.85, 0.9, 0.96), "Sourcils": Color(0.85, 0.9, 0.96)}},
+	"battant": {"tenue": "femmes/Suit,Suit,Suit,Soldier_tresse", "couleurs": {
+		"Laine_Grise": Color(0.055, 0.085, 0.17), "Laine_Noire": Color(0.045, 0.07, 0.145), "Velours_Noir": Color(0.32, 0.055, 0.05), "Lin_Blanc": Color(0.86, 0.83, 0.76),
+		"Gold": Color(0.74, 0.5, 0.24), "Cuir_Noir": Color(0.05, 0.035, 0.03), "Skin": Color(0.5, 0.33, 0.24), "Hair": Color(0.3, 0.29, 0.3), "Hair_Dessous": Color(0.2, 0.19, 0.2), "Sourcils": Color(0.12, 0.11, 0.11)}},
 	"aubemer": {"tenue": "femmes/Suit", "couleurs": {
 		"Laine_Grise": Color(0.36, 0.385, 0.43), "Laine_Noire": Color(0.3, 0.32, 0.36), "Velours_Noir": Color(0.24, 0.255, 0.29), "Lin_Blanc": Color(0.7, 0.72, 0.75),
 		"Gold": Color(0.6, 0.63, 0.68), "Cuir_Noir": Color(0.05, 0.052, 0.058), "Hair": Color(0.78, 0.79, 0.81), "Hair_Dessous": Color(0.7, 0.71, 0.74), "Sourcils": Color(0.5, 0.5, 0.52)}},
@@ -65,6 +68,7 @@ static func habiller(perso: Node3D, id: String) -> void:
 		"coques": _amiral(perso, sq)
 		"orvelane": _baron(perso, sq)
 		"aubemer": _commodore(perso, sq)
+		"battant": _amirale(perso, sq)
 
 
 static func _recolorer(maillage: MeshInstance3D, couleurs: Dictionary) -> void:
@@ -82,6 +86,23 @@ static func uniforme(perso: Node3D, clarte := 1.0) -> void:
 	for m: MeshInstance3D in perso.find_children("*", "MeshInstance3D", true, false):
 		if m.mesh and m.visible:
 			_recolorer(m, {"Laine_Noire": laine, "Laine_Grise": laine, "Velours_Noir": laine * 0.75, "Laine": laine, "Gold": Color(0.5, 0.52, 0.56)})
+
+
+## Les soldats de l'Amirauté d'Airain : bleu nuit, cuir brun, boutons et garnitures d'airain ; le sergent porte la cape.
+static func marine(perso: Node3D, grade := false) -> void:
+	var nuit := Color(0.06, 0.095, 0.185)
+	var airain := Color(0.7, 0.47, 0.22)
+	for m: MeshInstance3D in perso.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh and m.visible:
+			_recolorer(m, {"Laine_Noire": nuit, "Laine_Grise": nuit, "Laine": nuit, "Laine_Bleue": nuit, "Laine_Verte": nuit, "Toile_Grise": nuit * 1.5, "Cuir_Brun": Color(0.13, 0.075, 0.05), "Toile_Brune": nuit * 1.2, "Toile_Verte": nuit * 1.2, "Lin_Ecru": Color(0.62, 0.58, 0.5),
+				"Velours_Noir": nuit * 0.75, "Gold": airain, "Metal": airain * 0.9})
+	if perso.squelette:
+		var sexe := "femmes" if String(perso.tenue).begins_with("femmes") else "hommes"
+		H.accessoire(perso.squelette, sexe, "Chapeau_5" if grade else "Chapeau_3", nuit)
+		if perso.squelette.has_node("Habit_Chapeau_5"):
+			_recolorer(perso.squelette.get_node("Habit_Chapeau_5"), {"Gold": airain, "Gold_Chapeau": airain, "Plume_Chapeau": Color(0.86, 0.83, 0.76)})
+	if grade and perso.squelette:
+		H._cape(perso.squelette, 4, nuit * 0.9, airain)
 
 
 static func _brillant(c: Color, force: float) -> StandardMaterial3D:
@@ -394,6 +415,44 @@ static func _commodore(perso: Node3D, sq: Skeleton3D) -> void:
 	for cote in [-1.0, 1.0]:
 		_epaule(sq, cote, P.tour(P.lisse([[0.0, 0.010], [0.045, 0.009], [0.058, 0.004], [0.064, 0.007], [0.069, 0.0], [0.064, -0.007], [0.052, -0.005]]), 48,
 			func(a: float, u: float) -> Array: return [0.0, 0.0018 * sin(a * 36.0) * smoothstep(0.4, 0.7, u)]), argent, Vector3(0.0, 0.064, 0), -16.0)
+
+
+## L'Amirale Battant : grand uniforme bleu nuit, épaulettes d'airain, deux caisses de tambour à la hanche et la mailloche en main.
+static func _amirale(perso: Node3D, sq: Skeleton3D) -> void:
+	var airain := P.matiere(Color(0.72, 0.48, 0.22), 0.85, 0.34, 0.0, 0.9, 12.0)
+	var peau := P.matiere(Color(0.86, 0.78, 0.62), 0.0, 0.7, 0.0, 0.5)
+	var rouge := P.matiere(Color(0.36, 0.05, 0.045), 0.0, 0.5)
+	var corde := P.matiere(Color(0.8, 0.72, 0.55), 0.0, 0.85)
+	H._cape(sq, 5, Color(0.05, 0.08, 0.16), Color(0.74, 0.5, 0.24))
+	H.accessoire(sq, "femmes", "Chapeau_5", Color(0.045, 0.07, 0.145))
+	_recolorer(sq.get_node("Habit_Chapeau_5"), {"Gold": Color(0.78, 0.54, 0.26), "Gold_Chapeau": Color(0.78, 0.54, 0.26), "Plume_Chapeau": Color(0.5, 0.07, 0.06)})
+	for cote in [-1.0, 1.0]:
+		_epaule(sq, cote, P.tour(P.lisse([[0.0, 0.012], [0.045, 0.010], [0.060, 0.004], [0.067, 0.007], [0.072, 0.0], [0.066, -0.007], [0.054, -0.005]]), 48,
+			func(a: float, u: float) -> Array: return [0.0, 0.0018 * sin(a * 36.0) * smoothstep(0.4, 0.7, u)]), airain, Vector3(0.0, 0.066, 0), -16.0)
+		# Une caisse par hanche : fût laqué, cercles d'airain, peau tendue, cordage en zigzag.
+		var lieu := Vector3(0.235 * cote, -0.10, 0.02)
+		var penche := Vector3(8.0, 0.0, -12.0 * cote)
+		var r := 0.105 if cote > 0.0 else 0.085
+		var h := 0.085
+		_coudre(sq, "Hips", P.tour([[r, h], [r * 1.02, 0.0], [r, -h]], 40), rouge, lieu, penche)
+		_coudre(sq, "Hips", P.tour(P.lisse([[0.0, h + 0.004], [r * 0.7, h + 0.004], [r * 1.0, h]]), 40), peau, lieu, penche)
+		_coudre(sq, "Hips", P.tour([[r * 1.0, -h], [r * 0.7, -h - 0.003], [0.0, -h - 0.003]], 40), peau, lieu, penche)
+		for y in [-h, h]:
+			_coudre(sq, "Hips", P.tour(P.lisse([[r * 1.0, y + 0.012], [r * 1.09, y + 0.008], [r * 1.09, y - 0.008], [r * 1.0, y - 0.012]]), 40), airain, lieu, penche)
+		var lacet := P._debut()
+		for i in 12:
+			var a := TAU * i / 12.0
+			var b := TAU * (i + 0.5) / 12.0
+			var c := TAU * (i + 1.0) / 12.0
+			P.tige(lacet, [Vector3(cos(a) * r * 1.07, h, sin(a) * r * 1.07), Vector3(cos(b) * r * 1.05, -h, sin(b) * r * 1.05)], 0.0028, 0.0028, 5)
+			P.tige(lacet, [Vector3(cos(b) * r * 1.05, -h, sin(b) * r * 1.05), Vector3(cos(c) * r * 1.07, h, sin(c) * r * 1.07)], 0.0028, 0.0028, 5)
+		_coudre(sq, "Hips", P._fin(lacet), corde, lieu, penche)
+	# La mailloche : manche de bois noir, virole d'airain, tête de feutre rouge.
+	var arme := Node3D.new()
+	_piece(arme, P.tour(P.lisse([[0.0, -0.13], [0.018, -0.12], [0.013, -0.05], [0.012, 0.3], [0.015, 0.62], [0.0, 0.63]]), 16), P.matiere(Color(0.07, 0.045, 0.035), 0.0, 0.35), Vector3.ZERO)
+	_piece(arme, P.tour(P.lisse([[0.014, 0.53], [0.024, 0.55], [0.024, 0.58], [0.014, 0.60]]), 20), airain, Vector3.ZERO)
+	_piece(arme, P.tour(P.lisse([[0.0, 0.585], [0.045, 0.6], [0.068, 0.655], [0.045, 0.71], [0.0, 0.725]]), 28), P.matiere(Color(0.5, 0.075, 0.06), 0.0, 0.95, 0.0, 1.6, 20.0), Vector3.ZERO)
+	perso.tenir_objet(arme, 0.86)
 
 
 ## L'Amiral Vert-de-Gris : grand uniforme rongé par la mer, chapeau à plumes, épaulettes de cuivre à franges, sabre.

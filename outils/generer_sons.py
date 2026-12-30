@@ -421,6 +421,17 @@ def conque():
     return son * np.clip(t / 0.22, 0, 1) * np.clip((duree - t) / 0.9, 0, 1) ** 1.4
 
 
+def tambour(freq, duree=0.9, claque=0.5):
+    """Coup de tambour : peau qui descend en hauteur, choc de la mailloche."""
+    n = secondes(duree)
+    t = np.arange(n) / TAUX
+    phase = 2 * np.pi * np.cumsum(freq * (1 + 0.7 * np.exp(-t / 0.03))) / TAUX
+    son = np.sin(phase) * np.exp(-t / 0.22) + 0.45 * np.sin(phase * 1.59) * np.exp(-t / 0.09) + 0.2 * np.sin(phase * 2.3) * np.exp(-t / 0.05)
+    choc = passe_bas(bruit_bref(0.08), 2600) * enveloppe(secondes(0.08), 0.001, 0.015)
+    son[:len(choc)] += claque * choc
+    return son
+
+
 def main():
     os.makedirs(DOSSIER, exist_ok=True)
     print("Génération des sons dans", os.path.abspath(DOSSIER))
@@ -449,6 +460,8 @@ def main():
     cloches()
     enregistrer("ronflement", ronflement(), 0.9)
     enregistrer("conque", conque(), 0.7)
+    enregistrer("tambour", tambour(62.0), 0.95)
+    enregistrer("tambour_sec", tambour(150.0, 0.4, 0.9), 0.8)
 
 
 if __name__ == "__main__":

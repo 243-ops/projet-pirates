@@ -57,7 +57,7 @@ const AIDE_LONGUE := """Stick gauche : se déplacer (ou naviguer) · Stick droit
 {BAS} : enregistrer la technique · {DROITE} : suivante
 {A} : suite d'un dialogue · Croix : choisir une réponse
 {HAUT} : personnage · {BACK} : carte · {START} : pause
-{LB} + {L3} : zoom mini-carte · en bateau, {R3} : canons à toi ou à l'artilleur
+{LB} + {L3} : zoom mini-carte · en bateau, {R3} : canons à toi ou à l'artilleur, {X} : faux pavillon
 Menus : {A} valider · {B} retour · {LB} / {RB} onglets"""
 
 ## Boutons réglés par le joueur avec l'assistant (essai_manette.gd), une ligne par modèle de manette.
