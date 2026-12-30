@@ -6,6 +6,7 @@ extends "res://scenes/pnj/pnj.gd"
 const H = preload("res://scripts/habillage.gd")
 const Costumes = preload("res://scripts/costumes_chefs.gd")
 const Fruits = preload("res://scripts/fruits.gd")
+const Registre = preload("res://scripts/registre_fruits.gd")
 ## Nombre de fruits rares présentés à chaque visite (sur les 100 de l'archipel).
 const NB_PROPOSES := 3
 
@@ -35,8 +36,11 @@ func _preparer_dialogue(_pnj: Node3D) -> void:
 		"Pour %d pièces d'or, je t'en cède un. Ton ancien pouvoir s'effacera, mais tes techniques resteront." % prix_fruit,
 	]
 	# La collection change à chaque visite : quelques fruits, puis un fruit mystère moins cher.
-	var tous: Array = Fruits.tous().keys()
-	tous.erase(GameState.nom_fruit)
+	# Seulement des fruits que personne ne porte ; l'ancien retournera dans le monde.
+	var tous: Array = Registre.libres()
+	if tous.size() <= NB_PROPOSES:
+		lignes = ["Tous les fruits de l'archipel ont trouvé leur porteur. Reviens plus tard, %s." % GameState.nom_pirate()]
+		return
 	tous.shuffle()
 	for fruit in tous.slice(0, NB_PROPOSES):
 		proposes.append(fruit)
@@ -57,6 +61,7 @@ func _on_dialogue_termine(_pnj: Node3D) -> void:
 	GameState.gagner_competence("commerce", 5)
 	var joueur = get_tree().get_first_node_in_group("joueur")
 	GameState.nom_fruit = proposes[numero]
+	Registre.prendre(proposes[numero])
 	if joueur:
 		joueur.changer_de_fruit(proposes[numero])
 	GameState.sauvegarder(true)

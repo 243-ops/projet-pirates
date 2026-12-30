@@ -12,6 +12,8 @@ Une nouveauté à la fois, peu de boutons, des images plutôt que des chiffres, 
 
 ## Étape 1 : des pouvoirs plus riches, et le vol
 
+**Faite** (à régler en jouant : équilibre, ressenti). Le registre des fruits est prêt pour le multijoueur, qui reste à construire.
+
 - **Voler grâce aux fruits.** Chaque famille vole à sa façon : le vent plane et remonte dans les souffles, le feu se propulse par à-coups,
   l'ombre se fond et file, la glace glisse sur un chemin de givre, la roche fait des bonds géants…
 - **Commande unique** : sauter une deuxième fois et rester appuyé. Une seule jauge (le souffle). À vide, on redescend en douceur.

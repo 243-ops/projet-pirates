@@ -169,9 +169,12 @@ func _initialize():
 	# Une seule action par bouton (hors dialogues et menus), et chaque bouton sert.
 	var usages := {}
 	for action in InputMap.get_actions():
-		if not String(action).begins_with("ui_") and not String(action).begins_with("choix"):
+		if not String(action).begins_with("ui_") and not String(action).begins_with("choix") and action != &"faconner":
 			for ev in InputMap.action_get_events(action):
 				if ev is InputEventJoypadButton: usages[ev.button_index] = usages.get(ev.button_index, []) + [action]
+	# Seule exception, voulue : R1 parle s'il y a quelqu'un à portée, sinon il ouvre la main (player.gd).
+	var mains := InputMap.action_get_events(&"faconner").filter(func(ev): return ev is InputEventJoypadButton)
+	v("la main ouverte sur R1", mains.size() == 1 and mains[0].button_index == JOY_BUTTON_RIGHT_SHOULDER, mains)
 	v("un rôle par bouton", usages.values().all(func(l): return l.size() == 1), usages)
 	for b in M.NOMS:
 		v("bouton utile : " + M.NOMS[b][1], usages.has(b) or b == JOY_BUTTON_LEFT_SHOULDER)

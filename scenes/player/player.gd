@@ -14,7 +14,7 @@ const DecorDepart = preload("res://scripts/decor_depart.gd")
 const Sensations = preload("res://scripts/sensations.gd")
 const Effets = preload("res://scripts/effets.gd")
 ## Nombre de techniques qu'on peut enregistrer.
-const MAX_TECHNIQUES := 4
+const MAX_TECHNIQUES := 6
 
 const VITESSE_MARCHE := 6.0
 const VITESSE_COURSE := 10.0
@@ -68,6 +68,11 @@ var en_garde := false
 ## Temps restant : esquive (intouchable), voile (invisible), après la garde (contre-attaque).
 var esquive := 0.0
 var voile := 0.0
+## Dans un nuage d'ombre ou de brume : les ennemis le perdent de vue.
+var brume := 0.0
+## Tiré par une liane : où elle est accrochée, et le temps qu'elle tient encore.
+var liane_but := Vector3.ZERO
+var liane := 0.0
 var contre := 0.0
 var recharge_arme := 0.0
 var coup := 0
@@ -113,6 +118,7 @@ var charge := -1.0
 var deferlante := 0.0
 var deferlante_active := 0.0
 var _boule_charge: MeshInstance3D
+var faconnage: Faconnage          ## le pouvoir pris dans la main (A enfoncée)
 var _aura_deferlante: MeshInstance3D
 var temps_action := 0.0
 var cible_interaction: Node3D = null
@@ -120,6 +126,7 @@ var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 const Essence := preload("res://scripts/powers/essence.gd")
 const Vol := preload("res://scripts/powers/vol.gd")
+const Faconnage = preload("res://scripts/powers/faconnage.gd")
 const Caracteres := preload("res://scripts/powers/caracteres.gd")
 const Eveil := preload("res://scripts/powers/eveil.gd")
 ## L'énergie et les progrès du fruit, et le vol qu'il permet.
@@ -150,6 +157,10 @@ func _ready() -> void:
 	vol = Vol.new()
 	vol.name = "Vol"
 	add_child(vol)
+	faconnage = Faconnage.new()
+	faconnage.name = "Faconnage"
+	faconnage.joueur = self
+	add_child(faconnage)
 	_creer_bouclier()
 	_boule_charge = _creer_aura(0.5)
 	_aura_deferlante = _creer_aura(1.15)
@@ -170,7 +181,7 @@ func garde_max() -> float:
 
 ## Les ennemis ne voient pas le pirate sous son voile.
 func est_cache() -> bool:
-	return voile > 0.0 or vol.fondu()
+	return voile > 0.0 or brume > 0.0 or vol.fondu()
 
 
 func couleur_du_torse() -> Color:
@@ -234,6 +245,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.is_action_pressed(&"courir"):
 			course_manette = true
+	if faconnage.actif:
+		if faconnage.recevoir(event):
+			get_viewport().set_input_as_handled()
+			return
+	elif event.is_action_pressed(&"faconner") and (event is InputEventKey or cible_interaction == null):
+		# À la manette, le même bouton sert à parler : la main s'ouvre seulement s'il n'y a personne devant.
+		faconnage.commencer()
+		if faconnage.actif:
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed(&"verrouiller") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE):
 		_verrouiller()
 		return
@@ -305,7 +326,8 @@ func _numero_de_choix(event: InputEvent) -> int:
 ## Le stick droit tourne la caméra à chaque image affichée : plus fluide que 60 fois par seconde.
 func _process(delta: float) -> void:
 	if not en_bateau:
-		_tourner_camera(Reglages.stick(delta))
+		if not faconnage.actif:
+			_tourner_camera(Reglages.stick(delta))
 		_placer_camera(delta)
 
 
@@ -328,6 +350,9 @@ func _physics_process(delta: float) -> void:
 	essence.couler(delta, is_on_floor())
 	vol.redresser(delta)
 
+	if liane > 0.0:
+		_suivre_la_liane(delta)
+		return
 	if _nager(delta):
 		return
 	if not is_on_floor():
@@ -344,7 +369,7 @@ func _physics_process(delta: float) -> void:
 	if not bloque:
 		if not Input.is_action_pressed(&"sauter"):
 			saut_ignore = false
-		if Input.is_action_just_pressed(&"sauter") and not saut_ignore:
+		if Input.is_action_just_pressed(&"sauter") and not saut_ignore and not faconnage.actif:
 			temps_saut = 0.13
 		if temps_saut > 0.0 and temps_sol > 0.0:
 			velocity.y = FORCE_SAUT * (1.24 if GameState.drapeaux.get("ami_du_vent", false) else 1.12)
@@ -739,7 +764,7 @@ func _tirer_pouvoir(retenu := -1.0) -> void:
 		tir.taille += retenu
 	_annoncer_affinite()
 	# Les points placés dans le fruit, son stade et son caractère.
-	multiplicateur *= (1.0 + essence.bonus("puissance")) * (1.1 if essence.stade() >= 2 else 1.0)
+	multiplicateur *= _force_du_fruit()
 	tir.taille *= 1.0 + essence.bonus("taille")
 	tir.vitesse *= 1.0 + essence.bonus("vitesse")
 	multiplicateur *= Caracteres.au_tir(self, tir, depart, direction, multiplicateur)
@@ -747,6 +772,41 @@ func _tirer_pouvoir(retenu := -1.0) -> void:
 		PiegePouvoir.poser(self, tir, _point_au_sol(point_vise, 14.0), multiplicateur)
 	else:
 		Lanceur.salve(self, tir, depart, direction, _point_au_sol(point_vise, 28.0), multiplicateur)
+
+
+## Une liane s'accroche là-haut et hisse le pirate (scripts/powers/reponse_monde.gd).
+func tracter(but: Vector3, couleur: Color) -> void:
+	if en_bateau or mort:
+		return
+	liane_but = but
+	liane = 1.6
+	nage = false
+	vol.poser()
+	corps.rotation.x = 0.0
+	corps.position.y = 0.0
+	Effets.eclat(get_parent(), but, couleur, 12)
+
+
+func _suivre_la_liane(delta: float) -> void:
+	liane -= delta
+	var vers := liane_but - (global_position + Vector3.UP * 1.2)
+	velocity = vers.normalized() * 17.0
+	modele.jouer("Vol_File", 1.0, 0.1)
+	Effets.bouffee(get_parent(), global_position + Vector3.UP * 1.2, Color(pouvoir.couleur, 0.7), 2, 0.25, 0.4, 0.4, Vector3.ZERO)
+	move_and_slide()
+	if vers.length() < 1.2 or mort or (get_slide_collision_count() > 0 and liane < 1.3):
+		# Une dernière impulsion pour passer le bord.
+		liane = 0.0
+		velocity = Vector3(velocity.x * 0.25, 9.5, velocity.z * 0.25)
+
+
+func _force_du_fruit() -> float:
+	return (1.0 + essence.bonus("puissance")) * (1.1 if essence.stade() >= 2 else 1.0)
+
+
+## Force d'un tir ordinaire, sans charge, déferlante ni enchaînement : ce que montre le pantin d'ombre.
+func force_du_pouvoir() -> float:
+	return (1.0 + GameState.stat("degats_pouvoir")) * GameState.bonus_combat() * _force_du_fruit()
 
 
 ## Le sol sous le point visé, ramené à `portee` du joueur (pièges et pluie).
@@ -769,7 +829,7 @@ func _point_au_sol(point: Vector3, portee: float) -> Vector3:
 func _gerer_charge(delta: float) -> void:
 	_boule_charge.visible = charge >= 0.0
 	if charge < 0.0:
-		if modele.vivant:
+		if modele.vivant and not faconnage.actif:
 			modele.vivant.lacher_haut()
 		return
 	if mort or GameState.en_dialogue or pouvoir == null:
@@ -793,6 +853,8 @@ func _gerer_charge(delta: float) -> void:
 
 ## Un tir « Retour » rattrapé : on peut retirer tout de suite.
 func rattraper_tir(couleur: Color) -> void:
+	if faconnage.actif:
+		return
 	recharge_pouvoir = 0.0
 	Effets.bouffee(get_parent(), global_position + Vector3.UP * 1.2, Color(couleur, 0.8), 8, 0.35, 0.3, 2.5, Vector3.ZERO, true)
 
@@ -897,7 +959,7 @@ var _boule_camera := SphereShape3D.new()
 func _placer_camera(delta: float) -> void:
 	Sensations.appliquer(camera, delta)
 	var allure := clampf((Vector2(velocity.x, velocity.z).length() - VITESSE_MARCHE) / 5.0, 0.0, 1.0)
-	var champ := CHAMP + (8.0 if dedans else 9.0 * allure)
+	var champ := CHAMP + (8.0 if dedans else 9.0 * allure) - (15.0 if faconnage.actif else 0.0)
 	camera.fov = lerpf(camera.fov, champ, 1.0 - exp(-5.0 * delta))
 	_recul = _recul.lerp(RECUL_DEDANS if dedans else RECUL_DEHORS, 1.0 - exp(-6.0 * delta))
 	var base := pivot.global_basis
@@ -1002,7 +1064,7 @@ func soigner() -> void:
 
 # --- Techniques : des règles enregistrées, mieux maîtrisées (+25 % de dégâts) ---
 
-func enregistrer_technique() -> void:
+func enregistrer_technique(fete := true) -> void:
 	var regles := pouvoir.regles()
 	if not pouvoir.affinite_active() and techniques.is_empty():
 		GameState.afficher_message("Astuce : chaque fruit a une affinité cachée avec une règle. Essaie-les toutes !")
@@ -1012,13 +1074,19 @@ func enregistrer_technique() -> void:
 			GameState.afficher_message("Tu connais déjà cette technique : %s." % techniques[i]["nom"])
 			return
 	if techniques.size() >= MAX_TECHNIQUES:
-		var oubliee: Dictionary = techniques.pop_front()
+		# La moins pratiquée laisse sa place.
+		var moins := 0
+		for i in techniques.size():
+			if int(techniques[i].get("maitrise", 0)) < int(techniques[moins].get("maitrise", 0)):
+				moins = i
+		var oubliee: Dictionary = techniques.pop_at(moins)
 		GameState.afficher_message("Tu oublies « %s » pour faire de la place." % oubliee["nom"])
 	techniques.append({"nom": pouvoir.nom_technique(), "regles": regles})
 	_choisir_technique(techniques.size() - 1)
-	GameState.afficher_message("Nouvelle technique : %s ! (Tab pour changer, +25 %% de dégâts)" % techniques[-1]["nom"])
-	modele.jouer_action("Cheer")
-	temps_action = 0.8
+	GameState.afficher_message("Nouvelle version : %s ! (Tab ou la molette, main ouverte, pour en changer)" % techniques[-1]["nom"] if fete else "%s rejoint ta main." % techniques[-1]["nom"])
+	if fete:
+		modele.jouer_action("Cheer")
+		temps_action = 0.8
 
 
 ## Un coup porté avec la technique active : elle devient peu à peu plus forte.
@@ -1117,7 +1185,7 @@ func _on_fruit_obtenu(nom: String) -> void:
 	essence.energie = essence.maximum()
 	modele.jouer_action("Cheer")
 	temps_action = 1.5
-	GameState.afficher_message("Tu as mangé le %s : il %s ! Clic gauche pour l'utiliser, 1 à 9 pour ses règles, R pour enregistrer une technique." % [nom, Pouvoir.Fruits.infos(nom)["effet"]])
+	GameState.afficher_message("Tu as mangé le %s : il %s ! Clic gauche pour l'utiliser. Garde A enfoncée : il vient dans ta main, et tu le façonnes." % [nom, Pouvoir.Fruits.infos(nom)["effet"]])
 
 
 ## Nouveau fruit (acheté au palais) : l'élément change, les techniques sont renommées.
@@ -1247,11 +1315,12 @@ func _creer_aura(rayon: float) -> MeshInstance3D:
 
 
 func _defense_tenue() -> bool:
-	return pouvoir != null and GameState.has_fruit and pouvoir.defense in ["bouclier", "soin", "renvoi", "aura"]
+	return pouvoir != null and GameState.has_fruit and not faconnage.actif and pouvoir.defense in ["bouclier", "soin", "renvoi", "aura"]
 
 
 func _gerer_garde(delta: float) -> void:
 	esquive = maxf(esquive - delta, 0.0)
+	brume = maxf(brume - delta, 0.0)
 	contre = maxf(contre - delta, 0.0)
 	temps_combo = maxf(temps_combo - delta, 0.0)
 	if voile > 0.0:

@@ -135,6 +135,20 @@ func cout() -> float:
 	return maxf(c, 0.6)
 
 
+## Dégâts d'un seul tir : partagé en trois, en couronne ou en pluie, chacun est plus faible.
+func force_par_coup() -> float:
+	return degats_de_base() * ([1.0, 1.0, 1.0, 0.55, 0.7][forme] as float) * (0.6 if eventail and forme <= Forme.VAGUE else 1.0)
+
+
+## Jusqu'où va le pouvoir, en mètres.
+func portee() -> float:
+	if trajectoire == Trajectoire.ORBITE:
+		return 4.0
+	if forme == Forme.PLUIE:
+		return 28.0
+	return vitesse * 4.0
+
+
 func affinite_active() -> bool:
 	var a: Array = AFFINITES.get(element, [])
 	return not a.is_empty() and is_equal_approx(float(get(a[0])), float(a[1]))

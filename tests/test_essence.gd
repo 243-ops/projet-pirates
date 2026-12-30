@@ -1,7 +1,7 @@
 extends SceneTree
 ## ATTENTION : ce test efface la sauvegarde. Lancer : godot --headless --fixed-fps 60 --path . -s res://tests/test_essence.gd
 ## L'énergie du fruit, ses niveaux, ses points, ses quatre stades, le vol, les autels du vent, les barres et le menu pause.
-## Trois parties à lancer en même temps (chacune avec son propre HOME) : `-- fruit`, `-- vol`, `-- ecran` ; sans rien, tout à la suite.
+## Cinq parties à lancer en même temps (chacune avec son propre HOME) : `-- fruit`, `-- vol`, `-- ecran`, `-- main`, `-- monde` ; sans rien, tout à la suite.
 const SOL := Vector3(0, 40.6, 700)
 var ok := 0
 var rate := 0
@@ -37,10 +37,12 @@ func _initialize():
 	gs.obtenir_fruit("Fruit de l'Écume"); await t(0.2)
 	j.pivot.rotation = Vector3.ZERO; await atterrir(sol)
 	var parties := OS.get_cmdline_user_args()
-	if parties.is_empty(): parties = ["fruit", "vol", "ecran"]
+	if parties.is_empty(): parties = ["fruit", "vol", "ecran", "main", "monde"]
 	if "fruit" in parties: await fruit()
 	if "vol" in parties: await vol()
 	if "ecran" in parties: await ecran()
+	if "main" in parties: await main_ouverte()
+	if "monde" in parties: await monde()
 	print("%d ok, %d ratés" % [ok, rate]); quit(1 if rate else 0)
 
 func fruit():
@@ -186,3 +188,94 @@ func ecran():
 	gs.sauvegarder(); var stade: int = e.stade(); var niveau: int = e.niveau()
 	gs.charger(); await process_frame
 	v("tout revient avec la sauvegarde", e.stade() == stade and e.niveau() == niveau and int(gs.drapeaux.get("vol", 0)) == 3)
+
+## Le pouvoir tenu dans la main : gestes, essai sur le pantin, versions, conseil, annulation.
+func main_ouverte():
+	var f = j.faconnage; var p = j.pouvoir; var m = current_scene; var e = j.essence
+	p.appliquer_regles({}); j.techniques.clear(); gs.niveau = 9; gs.vie_change.emit(j.vie, j.vie_max())
+	appuyer(&"faconner"); f.commencer(); await process_frame; await process_frame
+	v("la main s'ouvre, le temps ralentit", f.actif and f.visible and Engine.time_scale < 0.5, Engine.time_scale)
+	v("trois pantins d'ombre", f.pantins.size() == 3, f.pantins.size())
+	f.tracer(Vector2(0, -120)); v("vers le haut : il s'étire en lance", p.forme == 1, p.forme)
+	await t(0.3); f.tracer(Vector2(0, 120)); await t(0.3); f.tracer(Vector2(0, 120)); v("vers le bas : il s'étale en vague", p.forme == 2, p.forme)
+	await t(0.3); var gros: float = p.taille; var vif: float = p.vitesse; f.tracer(Vector2(120, 0)); v("vers la droite : plus gros, pas plus vif", p.taille > gros and p.vitesse <= vif, [p.taille, p.vitesse])
+	await t(0.6); f.tracer(Vector2(-120, 0)); await t(0.3); f.tracer(Vector2(-120, 0)); v("vers la gauche : plus fin et plus vif", p.taille <= gros and p.vitesse > vif, [p.taille, p.vitesse])
+	gs.drapeaux.erase("regle_couronne"); p.forme = 2; f.geste("ecraser"); v("forme inconnue : la main refuse", p.forme == 2 and f.refus > 0.0, p.forme)
+	var energie: float = e.energie; var tirs: int = e.tirs
+	for i in 60: await t(0.05); if f.pantins[0].recus + f.pantins[1].recus + f.pantins[2].recus > 0: break
+	v("l'essai touche un pantin", f.pantins.any(func(q): return q.recus > 0)); v("l'essai est gratuit", e.energie >= energie and e.tirs == tirs)
+	appuyer(&"faconner", false); await process_frame; await process_frame
+	v("on relâche : le temps repart", not f.actif and is_equal_approx(Engine.time_scale, 1.0), Engine.time_scale)
+	v("la version est rangée", j.techniques.size() == 1 and j.technique_active == 0, j.techniques.size())
+	await t(1.2); v("les pantins s'en vont", get_nodes_in_group("pantin").is_empty())
+	# Annuler, puis conseil.
+	var regles: Dictionary = p.regles(); appuyer(&"faconner"); f.commencer(); await process_frame; f.geste("gonfler"); await t(0.3)
+	v("un geste a bien changé le pouvoir", p.regles() != regles)
+	for i in 4:
+		f.tracer(Vector2(120 if i % 2 else -120, 0))
+		for k in 9: await process_frame
+	v("secouer : tout revient", p.regles() == regles and f.dernier_geste == "annuler", f.dernier_geste)
+	f.conseiller(); v("un conseil avec sa raison", f.conseil != "", f.conseil)
+	f.finir(); appuyer(&"faconner", false)
+	# Un vrai ennemi ne reçoit jamais un essai ; la main ouverte coûte de l'énergie près de lui.
+	var b = load("res://scenes/ennemis/bandit.tscn").instantiate(); b.vie_max = 500; b.vitesse = 0.0; b.degats = 0; b.position = SOL + Vector3(0, 0.5, -5); m.add_child(b); await t(0.3)
+	var vie: int = b.vie; e.energie = 50.0; appuyer(&"faconner"); f.commencer(); await t(0.8)
+	v("près d'un ennemi : pas de pantin, l'énergie baisse", f.pantins.is_empty() and e.energie < 50.0, e.energie); v("l'ennemi n'a rien senti", b.vie == vie)
+	b.armure = 0.5; f.conseiller(); v("armure : lance fine", p.forme == 1 and p.taille <= 0.5, [p.forme, p.taille])
+	e.energie = 2.0; await t(0.8); v("à vide, la main se referme", not f.actif and is_equal_approx(Engine.time_scale, 1.0), e.energie)
+	appuyer(&"faconner", false); b.queue_free()
+	# Six versions au plus : la moins pratiquée part.
+	j.techniques.clear()
+	for i in 7:
+		p.appliquer_regles({"forme": i % 3, "taille": 0.5 if i < 3 else 1.0, "eventail": i > 5}); j.enregistrer_technique(false)
+		if i == 0: j.techniques[0]["maitrise"] = 9
+	v("six versions, la pratiquée reste", j.techniques.size() == 6 and int(j.techniques[0]["maitrise"]) == 9, j.techniques.size())
+
+## Le registre des fruits, et le monde qui répond aux pouvoirs.
+func viser_vers(p, depart: Vector3, direction: Vector3):
+	load("res://scripts/powers/lanceur.gd").lancer(j, p, depart, direction, 1.0); await t(0.9)
+func monde():
+	var R = load("res://scripts/registre_fruits.gd"); var m = current_scene; var p = j.pouvoir
+	v("mon fruit est au registre", R.porteurs().get(gs.nom_fruit, "") == "joueur")
+	var vus := {}
+	for i in 60: vus[R.tirer("essai_%d" % i)] = true
+	v("60 porteurs, aucun doublon", vus.size() == 60 and not vus.has(gs.nom_fruit), vus.size())
+	v("jamais un fruit réservé", vus.keys().all(func(f): return not R.RESERVES.has(f)))
+	for i in 200: R.tirer("trop_%d" % i)
+	v("plus de fruit libre : rien n'est inventé", R.libres().is_empty() and R.tirer("dernier") == "")
+	for i in 200: R.rendre("trop_%d" % i); R.rendre("essai_%d" % i)
+	var ancien: String = gs.nom_fruit; gs.obtenir_fruit("Fruit de l'Aurore"); v("l'ancien fruit revient dans le monde", R.est_libre(ancien) and not R.est_libre("Fruit de l'Aurore"))
+	p.appliquer_regles({})
+	# Un essai par famille, tiré vers le sol, à 5 m.
+	var attendu := {"Fruit de la Cendre": "flammes", "Fruit du Zéphyr": "souffle", "Fruit du Granit": "pilier", "Fruit de l'Aurore": "lueur", "Fruit de la Brume": "nuage", "Fruit de la Morille": "bond", "Fruit de l'Écume": "flaque"}
+	var k := 0
+	for f in attendu:
+		p.appliquer_fruit(f); k += 1; var lieu := SOL + Vector3(-18 + 5 * k, 1.5, -6); await viser_vers(p, lieu, Vector3(0, -1, -0.2).normalized())
+		v(f + " : " + attendu[f], get_nodes_in_group("monde_" + attendu[f]).size() == 1, get_nodes_in_group("monde_" + attendu[f]).size())
+	# Se tenir sur le pilier : il soulève.
+	for n in get_nodes_in_group("monde_pilier"): n.finir()
+	p.appliquer_fruit("Fruit du Granit"); await atterrir(SOL + Vector3(0, 0, 10)); var y: float = j.global_position.y
+	load("res://scripts/powers/reponse_monde.gd").sur_le_sol(j, p, j.global_position, Vector3.UP, 10); await t(1.0)
+	v("le pilier soulève le pirate", j.global_position.y > y + 1.5, j.global_position.y - y)
+	# Le souffle porte.
+	p.appliquer_fruit("Fruit du Zéphyr"); for n in get_nodes_in_group("monde_souffle"): n.finir()
+	await atterrir(SOL + Vector3(12, 0, 10)); y = j.global_position.y
+	load("res://scripts/powers/reponse_monde.gd").sur_le_sol(j, p, j.global_position, Vector3.UP, 10); await t(2.0)
+	v("le vent porte le pirate", j.global_position.y > y + 4.0, j.global_position.y - y)
+	# La liane hisse en haut d'un mur.
+	var mur := StaticBody3D.new(); var fm := CollisionShape3D.new(); var bm := BoxShape3D.new(); bm.size = Vector3(8, 7, 4); fm.shape = bm; mur.add_child(fm); m.add_child(mur); mur.position = SOL + Vector3(0, 3.4, -24)
+	for n in get_nodes_in_group("monde_souffle"): n.finir()
+	await atterrir(SOL + Vector3(0, 0, -12)); y = j.global_position.y; p.appliquer_fruit("Fruit de la Ronce")
+	var haut := Vector3(0, 46.2, 678) ; await viser_vers(p, j.global_position + Vector3.UP * 1.3, (haut - j.global_position - Vector3.UP * 1.3).normalized()); await t(0.6)
+	v("la ronce hisse le pirate", j.global_position.y > y + 3.0, j.global_position.y - y)
+	# La mer : au large, un radeau de glace qui porte ; la foudre court dans l'eau.
+	var large := Vector3(0, 0, 400); p.appliquer_fruit("Fruit du Givre"); j.global_position = large + Vector3(0, 1.5, 0); j.velocity = Vector3.ZERO
+	await viser_vers(p, large + Vector3(0, 2.0, -5), Vector3(0, -1, -0.1).normalized())
+	var r = get_nodes_in_group("monde_radeau"); v("la glace pose un radeau", r.size() == 1, r.size())
+	if r.size(): j.global_position = r[0].global_position + Vector3.UP * 0.6; j.velocity = Vector3.ZERO; j.nage = false; await t(1.5)
+	v("on s'y tient debout, sans nager", not j.nage and j.is_on_floor(), j.global_position.y)
+	var b = load("res://scenes/ennemis/bandit.tscn").instantiate(); b.vie_max = 500; b.vitesse = 0.0; b.degats = 0; m.add_child(b); b.global_position = large + Vector3(4, 0, -8); b.set_physics_process(false)
+	p.appliquer_fruit("Fruit de l'Orage"); var vie: int = b.vie; await viser_vers(p, large + Vector3(0, 2.0, -9), Vector3(0, -1, -0.1).normalized())
+	v("la foudre court dans l'eau", b.vie < vie, vie - b.vie); b.queue_free()
+	for g in ["flammes", "souffle", "pilier"]: for n in get_nodes_in_group("monde_" + g): n.temps = 60.0
+	await t(0.3); v("tout finit par disparaître", get_nodes_in_group("monde_flammes").is_empty() and get_nodes_in_group("monde_pilier").is_empty())

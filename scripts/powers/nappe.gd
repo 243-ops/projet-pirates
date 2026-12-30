@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	_coup = 0.7
 	Effets.bouffee(get_parent(), global_position + Vector3(randf_range(-1, 1), 0.2, randf_range(-1, 1)) * rayon * 0.5,
 		Color(pouvoir.couleur, 0.7), 3, 0.4, 0.9, 0.6, Vector3.UP * 1.2, true)
-	for ennemi in get_tree().get_nodes_in_group("ennemi"):
+	for ennemi in get_tree().get_nodes_in_group("pantin" if pouvoir.has_meta("essai") else "ennemi"):
 		var ecart: Vector3 = ennemi.global_position - global_position
 		if Vector2(ecart.x, ecart.z).length() < rayon and absf(ecart.y) < 2.0 and ennemi.has_method("subir_attaque"):
 			ennemi.subir_attaque({"degats": degats, "origine": ennemi.global_position, "perforant": false,

@@ -332,7 +332,7 @@ un troisième bateau (frégate), plus de membres d'équipage (voir TACHES.md).
 
 ## Tester sans écran
 
-`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd`, `test_commerces.gd` et `test_grottes.gd` (29, 14, 30, 22, 19, 21, 26, 8, 36, 17, 73, 22 et 67 vérifications ; manette et commerces avec `--fixed-fps 60` ; grottes : `-- depart givre` pour n'en essayer que certaines ; ils effacent la sauvegarde). Pour voir les vraies
+`tests/test_combat.gd`, `test_naval.gd`, `test_pouvoir.gd`, `test_iles.gd`, `test_nage.gd`, `test_apparence.gd`, `test_animations.gd`, `test_chemins.gd`, `test_royaume.gd`, `test_silhouette.gd`, `test_manette.gd`, `test_commerces.gd` et `test_grottes.gd` (31, 14, 30, 29, 19, 21, 26, 8, 36, 17, 74, 22 et 67 vérifications ; manette et commerces avec `--fixed-fps 60` ; grottes : `-- depart givre` pour n'en essayer que certaines ; ils effacent la sauvegarde). Pour voir les vraies
 couleurs, photographier en Forward+ (`apt install mesa-vulkan-drivers`, xvfb, `--resolution 800x450`), pas en opengl3.
 
 ```bash
@@ -392,3 +392,12 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   `phare_caillou` : climat « Brumes éclairées » de `cycle_jour.gd`), `scripts/maison_caillou.gd` (nœud « Hameau »), `scripts/bouteilles_caillou.gd` (messages à lire), `scripts/decor_caillou.gd` (« Nature »).
   Plan du sol `outils/masque_caillou.py`, posé avec `sous_bois.gdshader` (`gris` = roche sans couleur). Petite île : `"mini": true` dans `RELIEFS` = maillage serré ; `nombre` dans `ILES` = ressources semées.
 - Aurore boréale : `voiles()` dans `ciel.gdshader`, réglée par `aurore` de `cycle_jour.gd` (la nuit, sur la Mer de Givre seulement ; les nuages s'écartent pour elle).
+- Énergie et évolution des fruits (`scripts/powers/`) : `essence.gd` (nœud « Essence » du joueur : énergie payée par les tirs et le vol, 12 niveaux, 4 stades, points placés, gardés par fruit dans `drapeaux["essences"]`),
+  `evolutions.gd` (deux branches par fruit), `caracteres.gd` (les cinq caractères d'une famille), `eveil.gd` (le décor change quelques secondes). Barres : `scenes/ui/jauges.gd`. Menu pause : `scenes/ui/pirate_en_grand.gd`.
+- Vol : `vol.gd` (`VOLS` : manière de chaque famille ; paliers `drapeaux["vol"]` 1 à 3) ; épreuves `scenes/world/autel_vent.gd` (`AUTELS` : autel et anneaux de chaque île).
+- Le pouvoir dans la main (A enfoncée, R1 à la manette) : `faconnage.gd` (nœud « faconnage » du joueur : gestes, versions, conseil, pantins ; le temps passe à 0,25), `forme_main.gd` (miniature), `pantin.gd`,
+  `conseil.gd`, aide à l'écran `scenes/ui/main_pouvoir.gd`. Un tir d'essai (`set_meta("essai", true)`) ne touche que les pantins.
+- Le monde répond aux pouvoirs : `reponse_monde.gd` (`GENRES` : durée, nombre, écart ; `SOL` : famille → trace), appelé par `projectile.gd` quand un tir touche le décor (`sur_le_sol`) ou l'eau (`sur_l_eau`) :
+  radeau de glace, pilier, souffle, flammes, lueur, nuage, champignon, flaque, liane (`joueur.tracter()`), courant, écho.
+- Registre des fruits : `scripts/registre_fruits.gd` (`tirer()`, `prendre()`, `rendre()`, `libres()`, `RESERVES` = fruits des personnages), dans `drapeaux["porteurs"]`. Ne jamais tirer un fruit pour un joueur autrement
+  (à plusieurs, seul l'hôte l'appellera). Test : `test_essence.gd -- fruit`, `vol`, `ecran`, `main`, `monde` (`--fixed-fps 60` ; 21, 20, 9, 20 et 19 vérifications).

@@ -124,10 +124,13 @@ func _ready() -> void:
 	_tenue_de_depart()
 
 
-## Sans nom, le fruit est tiré au hasard (voir scripts/fruits.gd).
+## Sans nom, le fruit est tiré au hasard parmi ceux que personne ne porte (scripts/registre_fruits.gd).
 func obtenir_fruit(nom := "") -> void:
 	if nom == "":
+		nom = load("res://scripts/registre_fruits.gd").tirer()
+	if nom == "":
 		nom = preload("res://scripts/powers/pouvoir.gd").fruit_au_hasard()
+	load("res://scripts/registre_fruits.gd").prendre(nom)
 	has_fruit = true
 	nom_fruit = nom
 	fruit_obtained.emit(nom)
@@ -590,6 +593,7 @@ func _creer_touches() -> void:
 	_touche(&"regle_trace", [KEY_8])
 	_touche(&"regle_declencheur", [KEY_9])
 	_touche(&"deferlante", [KEY_X])
+	_touche(&"faconner", [KEY_Q])   # la touche A d'un clavier français
 	_touche(&"personnage", [KEY_C])
 	_touche(&"pause", [KEY_ESCAPE, KEY_P])
 	_touche(&"enregistrer_technique", [KEY_R])
@@ -628,7 +632,7 @@ func _creer_manette() -> void:
 		axe.device = -1
 		InputMap.action_add_event(a[0], axe)
 	for b in [[&"sauter", JOY_BUTTON_A], [&"roulade", JOY_BUTTON_B], [&"attaque_arme", JOY_BUTTON_X], [&"pouvoir", JOY_BUTTON_Y],
-			[&"interagir", JOY_BUTTON_RIGHT_SHOULDER],
+			[&"interagir", JOY_BUTTON_RIGHT_SHOULDER], [&"faconner", JOY_BUTTON_RIGHT_SHOULDER],
 			[&"technique_suivante", JOY_BUTTON_DPAD_RIGHT], [&"enregistrer_technique", JOY_BUTTON_DPAD_DOWN],
 			[&"deferlante", JOY_BUTTON_DPAD_LEFT],
 			[&"courir", JOY_BUTTON_LEFT_STICK], [&"verrouiller", JOY_BUTTON_RIGHT_STICK], [&"pause", JOY_BUTTON_START],

@@ -22,6 +22,7 @@ const REGLES := {&"regle_forme": JOY_BUTTON_A, &"regle_taille": JOY_BUTTON_B, &"
 	&"regle_trajectoire": JOY_BUTTON_DPAD_DOWN, &"regle_trace": JOY_BUTTON_DPAD_LEFT, &"regle_declencheur": JOY_BUTTON_RIGHT_SHOULDER}
 ## Façons de citer une touche dans les textes du jeu → ce qui la remplace à la manette ({X} = bouton).
 const TRADUCTIONS := [
+	["\\bA enfoncée", "{RB} enfoncé"],
 	["\\bE : ", "{RB} : "], ["\\(E\\)", "({RB})"], ["avec E\\b", "avec {RB}"], ["\\bE près", "{RB} près"],
 	["\\(M\\)", "({BACK})"], ["\\(C\\)", "({HAUT})"], ["\\(R\\)", "({BAS})"], ["\\(X\\)", "({GAUCHE})"], ["\\(Tab\\b", "({DROITE}"],
 	["\\(touche F\\)", "({X})"], ["\\bR pour enregistrer", "{BAS} pour enregistrer"], ["1 à 9 pour ses règles", "{LB} maintenu + un bouton pour ses règles"],

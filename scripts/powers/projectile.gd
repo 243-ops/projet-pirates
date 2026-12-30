@@ -4,6 +4,8 @@ extends RigidBody3D
 const Pouvoir = preload("res://scripts/powers/pouvoir.gd")
 const Effets = preload("res://scripts/effets.gd")
 const Caracteres = preload("res://scripts/powers/caracteres.gd")
+const ReponseMonde = preload("res://scripts/powers/reponse_monde.gd")
+const Mer = preload("res://scripts/mer.gd")
 
 ## Rayon et durée des tirs en orbite.
 const RAYON_ORBITE := 2.3
@@ -37,6 +39,11 @@ var temps := 0.0
 ## Copie du pouvoir et force du tir, pour ce qu'il laisse derrière lui.
 var source: Pouvoir
 var force := 1.0
+## Tir d'essai (scripts/powers/faconnage.gd) : seuls les pantins d'ombre le reçoivent.
+var essai := false
+## Déjà entré dans l'eau, et dernière direction suivie (scripts/powers/reponse_monde.gd).
+var mouille := false
+var _cap := Vector3.FORWARD
 
 
 func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0, eclaire := true) -> void:
@@ -145,6 +152,12 @@ func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0, ecl
 		duree_de_vie *= 1.0 + joueur.essence.bonus("portee")
 		if joueur.essence.stade() >= 2:
 			_ajouter_eclats(t)
+	essai = pouvoir.has_meta("essai")
+	if essai:
+		# Le temps est ralenti : l'essai va plus vite pour ne pas faire attendre.
+		linear_velocity *= 2.5
+		allure *= 2.5
+		source.set_meta("essai", true)
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_touche)
@@ -153,6 +166,8 @@ func configurer(pouvoir: Pouvoir, direction: Vector3, multiplicateur := 1.0, ecl
 func _on_touche(corps: Node) -> void:
 	if termine or revient or trajectoire == Pouvoir.Trajectoire.ORBITE:
 		return
+	if not corps.has_method("subir_degats"):
+		_reveiller_le_monde()
 	if explose:
 		_exploser()
 		return
@@ -174,8 +189,41 @@ func _on_touche(corps: Node) -> void:
 		Effets.eclat(get_parent(), global_position, couleur, 8)
 
 
+## Le tir touche le décor : selon le fruit, quelque chose y naît (flammes, pilier, souffle, liane…).
+func _reveiller_le_monde() -> void:
+	if essai or not is_instance_valid(joueur) or source == null:
+		return
+	var requete := PhysicsRayQueryParameters3D.create(global_position - _cap * (0.6 + largeur), global_position + _cap * (1.0 + largeur))
+	requete.exclude = [get_rid(), joueur.get_rid()]
+	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	if touche.is_empty():
+		requete.from = global_position + Vector3.UP * 0.5
+		requete.to = global_position + Vector3.DOWN * (1.5 + largeur)
+		touche = get_world_3d().direct_space_state.intersect_ray(requete)
+	if not touche.is_empty():
+		ReponseMonde.sur_le_sol.call_deferred(joueur, source, touche["position"], touche["normal"], degats)
+
+
+## Le tir passe sous la surface, là où il y a assez de fond.
+func _entrer_dans_l_eau() -> void:
+	var p := global_position
+	var surface := Mer.hauteur(p.x, p.z)
+	if p.y > surface or p.y < surface - 3.0 or not is_instance_valid(joueur):
+		return
+	mouille = true
+	var requete := PhysicsRayQueryParameters3D.create(Vector3(p.x, surface, p.z), Vector3(p.x, surface - 0.45, p.z))
+	requete.exclude = [get_rid(), joueur.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(requete).is_empty():
+		return
+	if ReponseMonde.sur_l_eau(joueur, source, Vector3(p.x, surface, p.z), degats):
+		termine = true
+		queue_free()
+
+
 ## Un coup : avec perforation et élément si la cible sait les gérer.
 func frapper(corps: Node, montant: int) -> void:
+	if essai and not corps.is_in_group("pantin"):
+		return
 	if corps.is_in_group("ennemi"):
 		if is_instance_valid(joueur):
 			joueur.progresser_technique(regles)
@@ -188,7 +236,7 @@ func frapper(corps: Node, montant: int) -> void:
 			"perforant": perforant, "element": element, "effets": effets, "regles": regles, "explosif": explose})
 	else:
 		corps.subir_degats(montant, global_position)
-	if effets.has("foudre"):
+	if effets.has("foudre") and not essai:
 		_arc_electrique(corps, montant)
 	if corps.is_in_group("ennemi") and is_instance_valid(joueur):
 		Caracteres.apres_coup(joueur, corps, montant, global_position, source)
@@ -222,6 +270,12 @@ func _physics_process(delta: float) -> void:
 		termine = true
 		queue_free()
 		return
+	if linear_velocity.length() > 1.0:
+		_cap = linear_velocity.normalized()
+	if not mouille and not revient and not essai and trajectoire != Pouvoir.Trajectoire.ORBITE:
+		_entrer_dans_l_eau()
+		if termine:
+			return
 	match trajectoire:
 		Pouvoir.Trajectoire.CHERCHEUSE:
 			_chercher(delta)
@@ -251,6 +305,8 @@ func _chercher(delta: float) -> void:
 
 
 func _cibles() -> Array:
+	if essai:
+		return get_tree().get_nodes_in_group("pantin")
 	return get_tree().get_nodes_in_group("ennemi") + get_tree().get_nodes_in_group("cible_pouvoir")
 
 
@@ -317,6 +373,8 @@ static func _briser(qui: Node3D, p: Pouvoir, lieu: Vector3, puissance_eclat: flo
 	if not is_instance_valid(qui) or not qui.is_inside_tree():
 		return
 	var petit: Pouvoir = p.duplicate()
+	if p.has_meta("essai"):
+		petit.set_meta("essai", true)
 	petit.forme = Pouvoir.Forme.BOULE
 	petit.taille = 0.5
 	petit.vitesse = 20.0

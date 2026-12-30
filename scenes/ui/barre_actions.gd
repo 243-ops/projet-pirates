@@ -13,7 +13,7 @@ var police: Font = preload("res://assets/polices/texte.ttf")
 
 func _process(_delta: float) -> void:
 	var joueur := get_tree().get_first_node_in_group("joueur")
-	visible = joueur != null and not joueur.en_bateau and not GameState.en_dialogue
+	visible = joueur != null and not joueur.en_bateau and not GameState.en_dialogue and not joueur.faconnage.actif
 	queue_redraw()
 
 

@@ -18,7 +18,7 @@ const OS_DU_CORPS := {"h": "Body", "eg": "UpperArm.L", "ed": "UpperArm.R", "ag":
 ## Mouvements en boucle.
 const BOUCLES := ["Saut_Chute", "Nage_Crawl", "Nage_Surplace", "Garde_Haute", "Charge", "Assis", "Assis_Sol", "Bras_Croises",
 	"Mains_Hanches", "Parle_1", "Parle_2", "Marteau", "Pioche", "Coiffe", "Boit", "Hache_Arme", "Sabre_Arme",
-	"Vol_File", "Vol_Plane", "Vol_Surplace"]
+	"Vol_File", "Vol_Plane", "Vol_Surplace", "Faconne", "Faconne_Etire", "Faconne_Ecrase", "Faconne_Serre", "Faconne_Ouvre"]
 
 
 ## Ajoute tous les mouvements au lecteur (partagés par tous les personnages du même pack).
@@ -140,6 +140,13 @@ static func _clips() -> Dictionary:
 		var s := sin(t * TAU * 3.0)
 		return {"b": [0, -0.1, 0], "pd": [-0.08, 0, -0.14], "pg": [0.08, 0, 0.1], "v": [10 + s, 0, 0], "c": [-6, 0, 0],
 			"ed": [-66 + 1.5 * s, 6, -12], "ad": [-26, 0, 0], "md": [-40, 0, 0], "eg": [-66 - 1.5 * s, -6, 12], "ag": [-26, 0, 0], "mg": [-40, 0, 0]})
+	# Le pouvoir flotte au-dessus de la paume gauche ; chaque geste a sa pose.
+	for g: Array in [["Faconne", -42, 20, -62, 25], ["Faconne_Etire", -84, 10, -10, 20], ["Faconne_Ecrase", -18, 26, -58, 45],
+			["Faconne_Serre", -48, -8, -92, 10], ["Faconne_Ouvre", -46, 52, -34, 30]]:
+		c[g[0]] = _boucle(1.2, 8, false, func(t: float) -> Dictionary:
+			var s := sin(t * TAU)
+			return {"v": [2 + s, -6, 0], "c": [-2, 0, 0], "eg": [g[1] + 1.5 * s, 0, g[2]], "ag": [g[3], 0, 0], "mg": [g[4], 0, 0],
+				"ed": [8, 0, -10], "ad": [-22, 0, 0]})
 	c["Deferlante"] = {"cles": [
 		[0.0, {"b": [0, -0.26, 0], "v": [34, 0, 0], "c": [18, 0, 0], "ed": [-52, 42, 0], "ad": [-108, 0, 0], "eg": [-52, -42, 0], "ag": [-108, 0, 0]}],
 		[0.14, {"b": [0, -0.28, 0], "v": [36, 0, 0], "c": [18, 0, 0], "ed": [-52, 44, 0], "ad": [-110, 0, 0], "eg": [-52, -44, 0], "ag": [-110, 0, 0]}],
