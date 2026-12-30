@@ -71,6 +71,7 @@ func _ready() -> void:
 		"epaves": _epaves()
 		"desert": _desert()
 		"pitons": _pitons()
+		"tortue": _tortue()
 		"aubemer":
 			hauteur_rive = 1.25
 			cite = Aubemer.new()
@@ -1107,6 +1108,55 @@ func _pitons() -> void:
 	hameau.position = Vector3(place.x, 17.0, place.y)
 	hameau.rotation.y = atan2(-place.x, -place.y)
 	add_child(hameau)
+
+
+# --- La Vieille Dormeuse : une tortue assez vieille pour qu'on y habite --------------
+
+func _tortue() -> void:
+	roche_teinte = Color(0.95, 0.88, 0.8)
+	var Carapace := load("res://scripts/carapace.gd")
+	var plan: Texture2D = load("res://assets/textures/dormeuse_sol.png")
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scenes/world/carapace.gdshader")
+	for paire: Array in [["sable", "sable"], ["mousse", "lande"], ["boue", "terre"], ["roche", "falaise"]]:
+		m.set_shader_parameter(paire[0], load(TEXTURES + paire[1] + "_couleur.jpg"))
+		m.set_shader_parameter(paire[0] + "_relief", load(TEXTURES + paire[1] + "_normale.jpg"))
+	m.set_shader_parameter("plan", plan)
+	m.set_shader_parameter("ecailles", load("res://assets/textures/dormeuse_ecailles.png"))
+	m.set_shader_parameter("bruit", load("res://scripts/atelier.gd")._nuages())
+	var repere: Transform3D = Carapace.repere()
+	# Le corps garde sa place : ni bandit, ni filon, ni arbre dans les nageoires.
+	for c: Array in [[34.0, 0.0, 6.0], [43.0, 0.0, 5.0], [53.0, 0.0, 7.5], [61.0, 0.0, 4.0], [29.0, 27.0, 5.5], [33.0, 38.0, 5.5], [29.0, 49.0, 5.0], [19.0, 55.0, 4.0],
+			[29.0, -27.0, 5.5], [33.0, -38.0, 5.5], [29.0, -49.0, 5.0], [19.0, -55.0, 4.0], [-32.0, 22.0, 5.0], [-40.0, 31.0, 5.0], [-32.0, -22.0, 5.0], [-40.0, -31.0, 5.0], [-39.0, 1.0, 3.5], [-47.0, 4.0, 3.0]]:
+		var q: Vector2 = Carapace.ici(Vector2(c[0], c[1]))
+		occupes.append(Vector3(q.x, q.y, c[2]))
+	_relief("sable", {}, [], m)
+	_tapis(Color(0.07, 0.12, 0.035), Color(0.36, 0.46, 0.15), 10.0, 1.1, Vector2(0.6, 13.5), 1.0, plan, 136.0)
+	_particules(Vector3(0, 3.0, 0), 26, Vector3(56, 2.5, 56), Color(0.96, 0.84, 0.8, 0.06), 14.0, Vector3(0.2, 0.0, 0.1), 18.0, 0.0)
+	var corps: Node3D = load("res://scripts/dormeuse.gd").new()
+	corps.name = "Tortue"
+	corps.transform = repere
+	add_child(corps)
+	# Le coffre du dessous : sous la queue, là où personne n'ose regarder.
+	var coffre := COFFRE.instantiate()
+	coffre.recompense_or = 620
+	coffre.drapeau = "coffre_dormeuse"
+	var k: Vector2 = Carapace.ici(Vector2(-41.0, 7.5))
+	coffre.position = Vector3(k.x, _hauteur(k.x, k.y), k.y)
+	coffre.rotation.y = atan2(k.x, k.y)
+	add_child(coffre)
+	var nature: Node3D = load("res://scripts/decor_dormeuse.gd").new()
+	nature.name = "Nature"
+	nature.occupes = occupes.duplicate()
+	add_child(nature)
+	var hameau: Node3D = load("res://scripts/hameau_dormeuse.gd").new()
+	hameau.name = "Hameau"
+	hameau.transform = Transform3D(repere.basis, Vector3.UP * Carapace.HAUT)
+	add_child(hameau)
+	var plaie: Node3D = load("res://scripts/plaie_dormeuse.gd").new()
+	plaie.name = "Plaie"
+	plaie.transform = repere
+	add_child(plaie)
 
 
 # --- Ressources et ennemis -------------------------------------------------------

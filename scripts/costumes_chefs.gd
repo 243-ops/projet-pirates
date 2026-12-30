@@ -3,6 +3,7 @@ extends RefCounted
 ## (assets/corps, voir outils/personnages), recolorés, avec des accessoires faits en code.
 ## Positions en mètres dans l'espace du squelette au repos (+Z = devant), voir habillage.gd.
 
+const Ecailles := preload("res://scripts/ecailles.gd")
 const H = preload("res://scripts/habillage.gd")
 const P = preload("res://scripts/parures.gd")
 const Apparence = preload("res://scripts/apparence.gd")
@@ -29,6 +30,10 @@ const TENUES := {
 	"perchoir": {"tenue": "femmes/Punk,Punk,Punk,Soldier_tresse", "couleurs": {
 		"Skin": Color(0.86, 0.68, 0.56), "Lin_Ecru": Color(0.42, 0.5, 0.56), "Cuir_Noir": Color(0.07, 0.1, 0.15), "Cuir_Brun": Color(0.16, 0.17, 0.2), "Toile_Brune": Color(0.12, 0.17, 0.24),
 		"Metal": Color(0.62, 0.68, 0.74), "Hair": Color(0.82, 0.88, 0.94), "Hair_Dessous": Color(0.7, 0.78, 0.86), "Sourcils": Color(0.55, 0.62, 0.7)}},
+	"dormeuse": {"tenue": "hommes/Worker,Worker,Worker,Adventurer_barbe_tressee", "couleurs": {
+		"Skin": Color(0.74, 0.52, 0.4), "Lin_Bleu": Color(0.3, 0.2, 0.12), "Toile_Brune": Color(0.13, 0.095, 0.065), "Cuir_Fauve": Color(0.24, 0.12, 0.05), "Gold": Color(0.45, 0.3, 0.12),
+		"Cuir_Noir": Color(0.1, 0.06, 0.035), "Metal": Color(0.5, 0.42, 0.3),
+		"Hair": Color(0.3, 0.12, 0.05), "Hair_Dessous": Color(0.22, 0.09, 0.04), "Sourcils": Color(0.2, 0.08, 0.04)}},
 	"sablier": {"tenue": "hommes/Suit,Suit,Suit,Adventurer_barbe_tressee", "couleurs": {
 		"Skin": Color(0.62, 0.42, 0.28), "Laine_Noire": Color(0.2, 0.1, 0.05), "Laine_Grise": Color(0.24, 0.17, 0.11), "Velours_Noir": Color(0.2, 0.07, 0.06),
 		"Cuir_Noir": Color(0.16, 0.08, 0.04), "Metal": Color(0.8, 0.56, 0.24), "Gold": Color(0.8, 0.56, 0.24), "Lin_Blanc": Color(0.75, 0.62, 0.42),
@@ -56,6 +61,7 @@ static func habiller(perso: Node3D, id: String) -> void:
 		"givre": _mordgel(perso, sq)
 		"perchoir": _bise_noire(perso, sq)
 		"sablier": _marchand_heures(perso, sq)
+		"dormeuse": _maitre_rabot(perso, sq)
 		"coques": _amiral(perso, sq)
 		"orvelane": _baron(perso, sq)
 		"aubemer": _commodore(perso, sq)
@@ -454,6 +460,87 @@ static func _bise_noire(perso: Node3D, sq: Skeleton3D) -> void:
 		for m: Array in [[fiole, verre], [bouchon, fer], [spirale, vent]]:
 			_coudre(sq, "Hips", m[0], m[1], p + dehors * 0.03 - H.liaison(sq, "Hips").origin, Vector3(0, i * 70.0, 0), Vector3.ONE * 0.75)
 	perso.tenir(load(ARMES + "Weapon_Dagger.gltf"), 0.75)
+
+
+## Maître Rabot : tablier de cuir, écailles volées sur les épaules et dans le dos comme une carapace, peignes à la ceinture, grand racloir.
+static func _maitre_rabot(perso: Node3D, sq: Skeleton3D) -> void:
+	var ecaille := Ecailles.matiere(true)
+	var cuir := P.matiere(Color(0.2, 0.095, 0.04), 0.0, 0.55, 0.0, 1.0, 12.0)
+	var fer := P.matiere(Color(0.5, 0.48, 0.45), 0.85, 0.35, 0.0, 0.9, 10.0)
+	for cote in [-1.0, 1.0]:
+		for i in 3:
+			var t := Ecailles.accrochee(Vector3(0.0, 0.115 - 0.035 * i, 0), Vector3(1.0, -0.75 - 0.35 * i, 0), Vector3(0.6, 1, 0), 0.2 - 0.02 * i, 0.27 - 0.02 * i)
+			var st := P._debut()
+			st.append_from(Ecailles.forme(i), 0, t)
+			_epaule(sq, cote, P._fin(st), ecaille, Vector3(-0.02 + 0.03 * i, 0, 0))
+	# La carapace du dos : cinq plaques qui se recouvrent.
+	for k: Array in [[0.0, 0.26, 0.32, 0.4], [-0.12, 0.13, 0.3, 0.3], [0.12, 0.13, 0.3, 0.3], [0.0, 0.05, 0.36, 0.34], [0.0, -0.14, 0.27, 0.3]]:
+		var st := P._debut()
+		st.append_from(Ecailles.forme(int(k[1] * 50.0)), 0, Ecailles.accrochee(Vector3.ZERO, Vector3(k[0] * 0.5, -1, -0.12), Vector3(k[0] * 2.0, 0.05, -1), k[2], k[3]))
+		_coudre(sq, "Chest", P._fin(st), ecaille, Vector3(k[0], k[1], -0.165 - 0.015 * (0.3 - k[1])))
+	# Tablier : une bavette et un devant qui pend, cousus au plus près du corps.
+	var bande := P._debut()
+	for i in 9:
+		var y := 1.32 - i * 0.062
+		var r := H._dessus(sq, Vector3(0, y, 0), Vector3.BACK, 0.5)
+		var z: float = (r["position"].z if not r.is_empty() else 0.15) + 0.012
+		if i < 8:
+			var r2 := H._dessus(sq, Vector3(0, y - 0.062, 0), Vector3.BACK, 0.5)
+			var z2: float = (r2["position"].z if not r2.is_empty() else 0.15) + 0.012
+			var l := 0.11 + 0.012 * i
+			for q: Array in [[Vector3(-l, y, z - 0.035), Vector3(0, y, z)], [Vector3(0, y, z), Vector3(l, y, z - 0.035)]]:
+				var a: Vector3 = q[0]
+				var b: Vector3 = q[1]
+				var c := Vector3(b.x * 1.05, y - 0.062, b.z - z + z2)
+				var d := Vector3(a.x * 1.05, y - 0.062, a.z - z + z2)
+				for p: Vector3 in [a, b, c, a, c, d]:
+					bande.add_vertex(p)
+	var o := H.liaison(sq, "Hips").origin
+	cuir.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_coudre(sq, "Hips", P._fin(bande), cuir, -o)
+	# Peignes et ciseaux à la ceinture.
+	for i in 5:
+		var a: float = [-0.9, -0.6, -0.3, 0.55, 0.85][i]
+		var dehors := Vector3(sin(a), 0, cos(a))
+		var r := H._dessus(sq, Vector3(0, 1.0, 0), dehors, 0.4)
+		var p: Vector3 = r.get("position", Vector3(0, 1.0, 0) + dehors * 0.16)
+		var st := P._debut()
+		if i < 3:
+			st.append_from(Ecailles.forme(i), 0, Ecailles.accrochee(Vector3(0, 0.05, 0), Vector3.DOWN, dehors, 0.17, 0.12))
+		else:
+			P.tige(st, [Vector3(0, 0.08, 0), Vector3(0, 0, 0), Vector3(0, -0.16, 0)], 0.018, 0.008, 6)
+		_coudre(sq, "Hips", P._fin(st), ecaille if i < 3 else fer, p + dehors * 0.025 - o)
+	perso.tenir_objet(_racloir(), 1.5)
+
+
+## Grand racloir : manche de bois, lame large en demi-lune.
+static func _racloir() -> Node3D:
+	var objet := Node3D.new()
+	var manche := P._debut()
+	P.tige(manche, [Vector3(0, -0.45, 0), Vector3(0.008, 0.1, 0), Vector3(0, 0.95, 0)], 0.021, 0.017, 9, 0.1)
+	_piece(objet, P._fin(manche), P.matiere(Color(0.24, 0.13, 0.06), 0.0, 0.7), Vector3.ZERO)
+	var lame := P._debut()
+	for i in 20:
+		var a := lerpf(0.0, PI, i / 20.0)
+		var b := lerpf(0.0, PI, (i + 1) / 20.0)
+		for z: float in [-1.0, 1.0]:
+			var q := [Vector3(cos(a) * 0.09, 0.93 + sin(a) * 0.05, z * 0.012), Vector3(cos(b) * 0.09, 0.93 + sin(b) * 0.05, z * 0.012), Vector3(cos(b) * 0.25, 0.95 + sin(b) * 0.24, 0.0), Vector3(cos(a) * 0.25, 0.95 + sin(a) * 0.24, 0.0)]
+			for k: int in ([0, 1, 2, 0, 2, 3] if z > 0.0 else [0, 2, 1, 0, 3, 2]):
+				lame.add_vertex(q[k])
+	_piece(objet, P._fin(lame), P.matiere(Color(0.62, 0.6, 0.56), 0.9, 0.28, 0.0, 0.6, 14.0), Vector3.ZERO)
+	return objet
+
+
+## Le disque qu'il lance : six écailles en étoile, taillées en dents.
+static func disque() -> Node3D:
+	var objet := Node3D.new()
+	var st := P._debut()
+	for i in 8:
+		var a := TAU * i / 8.0
+		var d := Vector3(cos(a), 0, sin(a))
+		st.append_from(Ecailles.forme(i), 0, Ecailles.accrochee(Vector3.UP * 0.02 * (i % 2), d + Vector3(-d.z, 0, d.x) * 0.35, Vector3.UP, 0.62, 0.5))
+	_piece(objet, P._fin(st), Ecailles.matiere(true), Vector3.ZERO)
+	return objet
 
 
 ## Marchand d'Heures : cape d'ocre, haut-de-forme, une roue dentée sur chaque épaule, un cadran sur la poitrine et, dans le dos, un sablier de

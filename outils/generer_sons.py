@@ -398,6 +398,29 @@ def cloches():
     enregistrer("cloche_mere", cloche(98.0, 9.0), 0.9)
 
 
+def ronflement():
+    """Le souffle de la Vieille Dormeuse : une longue expiration rauque et très grave."""
+    duree = 5.0
+    n = secondes(duree)
+    t = np.arange(n) / TAUX
+    gorge = bruit_colore(duree, lambda f: np.exp(-((np.log(f) - np.log(75)) ** 2) / 0.22))
+    air = bruit_colore(duree, lambda f: np.exp(-((np.log(f) - np.log(620)) ** 2) / 0.4))
+    roule = 0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(13 - 1.4 * t) / TAUX)
+    forme = np.sin(np.pi * np.clip(t / duree, 0, 1) ** 0.6) ** 1.5
+    return (gorge * roule + air * 0.28) * forme
+
+
+def conque():
+    """Une grande conque marine : note grave qui monte, vibre et retombe."""
+    duree = 3.6
+    n = secondes(duree)
+    t = np.arange(n) / TAUX
+    freq = 110 * (0.94 + 0.06 * np.clip(t / 0.35, 0, 1)) * (1 + 0.006 * np.sin(2 * np.pi * 4.6 * t) * np.clip(t - 0.8, 0, 1))
+    phase = 2 * np.pi * np.cumsum(freq) / TAUX
+    son = sum(np.sin(phase * k) / k ** 1.25 for k in range(1, 9)) + 0.12 * passe_bas(bruit_bref(duree), 1500)
+    return son * np.clip(t / 0.22, 0, 1) * np.clip((duree - t) / 0.9, 0, 1) ** 1.4
+
+
 def main():
     os.makedirs(DOSSIER, exist_ok=True)
     print("Génération des sons dans", os.path.abspath(DOSSIER))
@@ -424,6 +447,8 @@ def main():
     enregistrer("pas_pierre", pas(3200, 60, 0.45, 0.11), 0.6)
     enregistrer("pas_eau", balayage(0.35, 2400, 500)[:secondes(0.35)] * enveloppe(secondes(0.35), 0.02, 0.09), 0.5)
     cloches()
+    enregistrer("ronflement", ronflement(), 0.9)
+    enregistrer("conque", conque(), 0.7)
 
 
 if __name__ == "__main__":

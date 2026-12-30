@@ -5,8 +5,8 @@ Une nouveauté à la fois, peu de boutons, des images plutôt que des chiffres, 
 
 ## Étape 0 : finir la carte
 
-- [ ] Haut-Perchoir (pitons et ponts de corde, en cours)
-- [ ] La Vieille Dormeuse (île-tortue)
+- [x] Haut-Perchoir (pitons et ponts de corde)
+- [x] La Vieille Dormeuse (île-tortue)
 - [ ] Caillou-du-Phare (minuscule)
 - [ ] Aurore boréale sur la Mer de Givre
 

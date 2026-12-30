@@ -421,7 +421,7 @@ func _nager(delta: float) -> bool:
 		corps.position.y = 0.0
 		move_and_slide()
 		return true
-	garde = maxf(garde - (SOUFFLE_NAGE_RAPIDE if vite else SOUFFLE_NAGE) * delta, 0.0)
+	garde = maxf(garde - (SOUFFLE_NAGE_RAPIDE if vite else SOUFFLE_NAGE) * (0.5 if GameState.drapeaux.get("ami_de_la_mer", false) else 1.0) * delta, 0.0)
 	GameState.garde_change.emit(garde, garde_max())
 	# Allongé quand on avance, debout à barboter sur place.
 	var allonge := clampf(Vector2(velocity.x, velocity.z).length() / 3.0, 0.0, 1.0)

@@ -804,3 +804,28 @@ func _medaillon() -> void:
 		var p := Vector3(0.03 + 0.2 * sin(u * 2.6), lerpf(depart.y, 0.0, smoothstep(0.0, 0.3, u)) + 0.007, lerpf(depart.z, 0.24, u) + 0.05 * sin(u * 7.0))
 		p.x = lerpf(depart.x, p.x, smoothstep(0.0, 0.2, u))
 		_motte(laiton, p, Vector3(0.011, 0.005, 0.008) if k % 2 else Vector3(0.007, 0.007, 0.011), 0.0, 7, 5)
+
+
+## Bernacle géante : un volcan de plaques cannelées, un bec entrouvert, quelques petites au pied.
+func _bernacle() -> void:
+	var test := _glane("bernacle", Color(0.42, 0.38, 0.33), Color(0.82, 0.77, 0.68), {"relief": 0.7, "taches": 0.4, "rugueux": 0.8})
+	var bec := _glane("bernacle_bec", Color(0.16, 0.12, 0.13), Color(0.5, 0.36, 0.34), {"rugueux": 0.35, "nacre": 0.25})
+	var noir := _glane("bernacle_fond", Color(0.02, 0.015, 0.02), Color(0.03, 0.02, 0.02), {"rugueux": 0.6})
+	for b: Array in [[Vector3.ZERO, 0.42, 0.62], [Vector3(0.5, -0.02, 0.12), 0.2, 0.26], [Vector3(-0.38, -0.02, 0.32), 0.17, 0.2], [Vector3(-0.2, -0.02, -0.46), 0.23, 0.3], [Vector3(0.36, -0.02, -0.36), 0.13, 0.15]]:
+		var o: Vector3 = b[0]
+		var r: float = b[1]
+		var h: float = b[2]
+		var k := _g.randf() * 9.0
+		var paroi := func(u: float, v: float, dedans: float) -> Vector3:
+			var a := TAU * (0.0 if u > 0.999 else u)
+			var plaque := absf(sin(a * 3.0 + k))
+			var cote := 1.0 + 0.05 * sin(a * 24.0) * (1.0 - v * 0.6) - 0.09 * pow(1.0 - plaque, 5.0)
+			var l := r * lerpf(1.12, 0.46, pow(v, 0.72)) * cote * dedans
+			return o + Vector3(cos(a) * l, h * v * (1.0 + 0.09 * plaque * v) - 0.05, sin(a) * l)
+		_nappe(test, func(u: float, v: float) -> Vector3: return paroi.call(u, v, 1.0), 54, 10)
+		_nappe(test, func(u: float, v: float) -> Vector3: return (paroi.call(u, 1.0, 1.0) as Vector3).lerp(paroi.call(u, 0.62, 0.72), v), 54, 3)
+		_nappe(noir, func(u: float, v: float) -> Vector3: return (paroi.call(u, 0.64, 0.75) as Vector3).lerp(o + Vector3.UP * h * 0.5, v), 24, 2)
+		for s: float in [-1.0, 1.0]:
+			_nappe(bec, func(u: float, v: float) -> Vector3:
+				var x := (u * 2.0 - 1.0)
+				return o + Vector3(x * r * 0.4 * (1.0 - v * v * 0.75), h * (0.55 + 0.52 * v), s * r * (0.3 * (1.0 - x * x) * (1.0 - v) + 0.035)), 10, 6)

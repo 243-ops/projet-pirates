@@ -11,6 +11,7 @@ extends StaticBody3D
 
 const Lieux = preload("res://scripts/lieux.gd")
 const Herbe = preload("res://scripts/herbe.gd")
+const Carapace = preload("res://scripts/carapace.gd")
 
 const RELIEFS := {
 	"mycelia": {"ondes": 0.7, "bosses": [["table", 215.0, 9.0, 16.5, 8.5], ["table", 285.0, 25.0, 13.0, 6.0], ["dome", 250.0, 27.0, 12.0, 4.0],
@@ -30,9 +31,11 @@ const RELIEFS := {
 	"sablier": {"ondes": 0.5, "dunes": 3.6, "haut": 7.0, "bosses": [["table", 46.9, 47.0, 18.0, 9.0], ["table", 18.9, 60.0, 11.0, 16.0], ["table", 316.9, 58.0, 9.0, 6.0],
 			["table", 96.9, 54.0, 13.0, 13.0], ["table", 114.9, 60.0, 8.0, 7.0], ["table", 276.9, 56.0, 8.0, 10.0], ["bassin", 240.9, 40.0, 10.5, 0.15]],
 		"rampes": [[72.9, 22.0, 50.9, 41.0, 2.8]]},
+	# La carapace vient de scripts/carapace.gd ; le sol a des mailles plus fines (`fin`) pour dessiner ses écailles.
+	"dormeuse": {"ondes": 0.45, "carapace": true, "fin": true, "graine": 12, "haut": 14.0, "bosses": [], "rampes": []},
 }
-const COTES := 216
-const PAS := 0.9
+var COTES := 216
+var PAS := 0.9
 ## Altitude de l'eau dormante des mares et des bassins.
 const EAU := 0.72
 
@@ -62,6 +65,10 @@ var _hauteurs := PackedFloat32Array()
 
 func _ready() -> void:
 	_fiche = RELIEFS[id]
+	graine = _fiche.get("graine", graine)
+	if _fiche.has("fin"):
+		COTES = 300
+		PAS = 0.7
 	_bruit.seed = graine
 	_bruit.frequency = 0.06
 	_bruit.fractal_octaves = 3
@@ -79,6 +86,11 @@ func _ready() -> void:
 		var a: Vector2 = Lieux._direction(id, r[0]) * r[1]
 		var b: Vector2 = Lieux._direction(id, r[2]) * r[3]
 		_rampes.append([a, b, r[4], _brut(a).x, _brut(b).x])
+	if _fiche.has("carapace"):
+		for r: Array in Carapace.MONTEES:
+			var a := Carapace.ici(r[0])
+			var b := Carapace.ici(r[1])
+			_rampes.append([a, b, r[2], _brut(a).x, _brut(b).x])
 	_construire()
 
 
@@ -195,6 +207,8 @@ func _brut(p: Vector2) -> Vector2:
 	relief *= smoothstep(0.0, 3.0, -d)
 	h += relief * plat
 	h = minf(h, lerpf(9.0, fond, plat)) if fond < 9.0 and plat > 0.0 else h
+	if _fiche.has("carapace"):
+		h = maxf(h, Carapace.hauteur(Carapace.dans(p)))
 	return Vector2(h, lave * plat * smoothstep(-0.2, 0.3, h))
 
 

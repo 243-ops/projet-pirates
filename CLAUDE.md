@@ -381,3 +381,9 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   `HUTTES`, manches à air, cerfs-volants), `scripts/harpe_vents.gd` (drapeau `ami_du_vent` : saut plus haut). Plan du sol `outils/masque_perchoir.py`, posé avec `sous_bois.gdshader`.
   Lieu posé en hauteur : `"haut"` et `"places"` dans `lieux.gd`.
 - Suite du jeu après la carte : `PLAN.md` (vol et évolution des fruits, barres, Amirauté d'Airain et fiche de recherche, archéologie, Grand Registre, 20 royaumes à gouverner).
+- La Vieille Dormeuse (Mer du Long Sommeil, île-tortue) : thème « tortue », `ile_thematique.gd` `_tortue()`. `scripts/carapace.gd` = forme de la carapace, écailles, montées, plaie, et repère de la
+  tortue (+X vers la tête ; `ici()` / `dans()` / `repere()`), lu par `relief.gd` et recopié dans `outils/masque_dormeuse.py` → `dormeuse_sol.png` (rouge sentiers, vert verdure, bleu algues,
+  alpha plaie) et `dormeuse_ecailles.png`. Bête sculptée par `outils/dormeuse.py` → `assets/fabrique/dormeuse.glb`, animée par `scripts/dormeuse.gd` (souffle, paupières).
+  `scripts/ecailles.gd` = toute plaque d'écaille (`forme(k)`, `accrochee()`, `matiere(vive)`), `scripts/decor_dormeuse.gd` (nœud « Nature »), `scripts/hameau_dormeuse.gd` (« Hameau » : huttes, conque),
+  `scripts/plaie_dormeuse.gd` (« Plaie » : carrière, arène). Pas de feu sur son dos : seulement des lampes. Chef : Maître Rabot (disques aller-retour). Murmure à l'oreille = `ami_de_la_mer`
+  (nage qui fatigue deux fois moins).

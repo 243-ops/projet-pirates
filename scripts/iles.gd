@@ -11,6 +11,7 @@ const MERS := [
 	{"nom": "Mer d'Orvelane", "centre": Vector2(1080, 60), "couleur": Color(0.6, 0.85, 0.8), "rayon": 520.0},
 	{"nom": "Mer d'Ocre", "centre": Vector2(530, 410), "couleur": Color(0.95, 0.72, 0.42)},
 	{"nom": "Mer des Vents Hauts", "centre": Vector2(-660, 130), "couleur": Color(0.75, 0.88, 0.95)},
+	{"nom": "Mer du Long Sommeil", "centre": Vector2(700, -440), "couleur": Color(0.95, 0.76, 0.72)},
 ]
 
 ## theme vide = île déjà construite à la main dans une scène.
@@ -67,6 +68,11 @@ const ILES := {
 		"description": "Un désert posé sur l'eau. En son milieu, un sablier haut comme un phare, fêlé depuis mille ans… et dont le sable coule vers le haut.",
 		"dangers": "Pillards des dunes, et celui qui rachète les heures des autres.",
 		"materiaux": ["soie", "fil_or", "cuir", "fer"], "filons": ["cuivre", "or", "sel", "argent"], "nombre_filons": 9, "bois": 5, "bandits": 9},
+	"dormeuse": {"nom": "La Vieille Dormeuse", "position": Vector2(680, -450), "rayon": 66.0, "niveau": 6,
+		"mer": "Mer du Long Sommeil", "theme": "tortue", "couleur": Color(0.62, 0.5, 0.3),
+		"description": "Une île ronde comme un dos. Le soir, on entend le sol respirer. Ceux qui vivent là-haut lui chantent des berceuses, et ils ont une très bonne raison.",
+		"dangers": "Des écailleurs, avec des scies. Et leur maître, qui trouve qu'une île pareille se vend au poids.",
+		"materiaux": ["ecaille", "nacre", "corail", "perle"], "filons": ["ambre", "sel", "argent", "saphir"], "nombre_filons": 6, "bois": 8, "bandits": 7},
 	# L'île engloutie de la quête principale : elle n'apparaît (monde, carte) qu'une fois le drapeau « cachee » levé (scripts/saga.gd).
 	"aubemer": {"nom": "Aubemer", "position": Vector2(175, 185), "rayon": 62.0, "niveau": 5, "cachee": "aubemer_remontee",
 		"mer": "Mer des Alizés", "theme": "aubemer", "couleur": Color(0.55, 0.78, 0.72),

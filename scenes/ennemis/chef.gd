@@ -20,6 +20,7 @@ const CHEFS := {
 	"aubemer": {"nom": "La Commodore Sourdine", "couleur": Color(0.72, 0.78, 0.9), "replique": "Une île, c'est un nom sur une carte. J'efface les noms."},
 	"perchoir": {"nom": "Bise-Noire", "couleur": Color(0.62, 0.86, 1.0), "replique": "Le vent est à qui sait le boucher, petit pirate."},
 	"sablier": {"nom": "Le Marchand d'Heures", "couleur": Color(1.0, 0.7, 0.28), "replique": "Ton temps, petit pirate… Je le rachète au poids."},
+	"dormeuse": {"nom": "Maître Rabot, l'Écailleur", "couleur": Color(1.0, 0.62, 0.2), "replique": "Elle dort, elle ne sent rien. Toi, par contre…"},
 	"coques": {"nom": "L'Amiral Vert-de-Gris", "couleur": Color(0.35, 0.95, 0.75), "replique": "À l'abordage… pour l'éternité !"},
 }
 
@@ -140,6 +141,7 @@ func _signature(joueur: Node3D, numero: int) -> void:
 		"coques": await _bordee(joueur, numero)
 		"perchoir": await _trombes(joueur, numero)
 		"sablier": await _cadran(joueur, numero)
+		"dormeuse": await _disques(joueur, numero)
 		"orvelane": await _ronces(joueur, numero)
 		"aubemer": await _silence(joueur, numero)
 
@@ -259,6 +261,72 @@ func _trombe(lieu: Vector3, rayon: float) -> void:
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
 	if joueur and _a_plat(joueur.global_position - lieu) < rayon and absf(joueur.global_position.y - lieu.y) < 1.6:
 		joueur.velocity.y = 9.0
+
+
+## Maître Rabot : ses disques d'écaille filent droit, puis reviennent par le même chemin. En colère, il en lance trois à la fois, et la Vieille
+## frissonne : le sol cogne autour de lui.
+func _disques(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Wave", 1.1)
+	_armer(0.6)
+	var vers := joueur.global_position - global_position
+	vers.y = 0.0
+	vers = vers.normalized() if vers.length() > 0.1 else -global_basis.z
+	for k: int in ([-1, 0, 1] if phase == 2 else [0]):
+		var d := vers.rotated(Vector3.UP, 0.42 * k)
+		_lancer_disque(d, 0.7)
+	if phase == 2:
+		if not await _attendre(1.0, numero):
+			return
+		GameState.afficher_message("La Vieille frissonne !")
+		Sensations.secouer(0.4)
+		Sons.jouer("ronflement", global_position, 2.0)
+		for i in 6:
+			var a := TAU * i / 6.0 + 0.3
+			_impact(_sol(global_position + Vector3(cos(a), 0, sin(a)) * 3.6), 1.5, 1.0, 0.7, _frisson.bind(1.5))
+	else:
+		if not await _attendre(1.5, numero):
+			return
+		if is_instance_valid(joueur):
+			vers = (joueur.global_position - global_position) * Vector3(1, 0, 1)
+			if vers.length() > 0.1:
+				_lancer_disque(vers.normalized(), 0.55)
+	await _attendre(1.4, numero)
+
+
+## Un aller, un retour : le chemin est annoncé, puis le disque touche ce qu'il croise, une fois dans chaque sens.
+func _lancer_disque(d: Vector3, delai: float) -> void:
+	const LONG := 11.0
+	var depart := _sol(global_position)
+	for i in 5:
+		Sensations.zone(get_parent(), _sol(depart + d * (1.8 + i * 2.2)), 1.1, delai + 0.1 * i)
+	await get_tree().create_timer(delai, false).timeout
+	if mort or not is_inside_tree():
+		return
+	var disque: Node3D = Costumes.disque()
+	get_parent().add_child(disque)
+	Sons.jouer("hache", depart, 2.0)
+	var touche := [false, false]
+	var t := 0.0
+	while t < 1.7 and is_inside_tree() and is_instance_valid(disque):
+		var delta := get_physics_process_delta_time()
+		t += delta
+		var aller := sin(clampf(t / 1.7, 0.0, 1.0) * PI)
+		var ici := depart + d * (0.8 + LONG * aller)
+		disque.global_position = Vector3(ici.x, _sol(ici).y + 0.9, ici.z)
+		disque.rotation.y += delta * 22.0
+		var sens := 0 if t < 0.85 else 1
+		var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+		if not mort and joueur and not touche[sens] and _a_plat(joueur.global_position - disque.global_position) < 1.0 and absf(joueur.global_position.y + 0.9 - disque.global_position.y) < 1.3:
+			touche[sens] = true
+			joueur.subir_degats(int(degats * 0.7), disque.global_position)
+		await get_tree().physics_frame
+	if is_instance_valid(disque):
+		disque.queue_free()
+
+
+func _frisson(lieu: Vector3, rayon: float) -> void:
+	Effets.onde(get_parent(), lieu + Vector3.UP * 0.2, couleur, rayon, 0.4)
+	Effets.poussiere(get_parent(), lieu, 9, 0.7)
 
 
 ## Marchand d'Heures : les coups tombent en rond autour du joueur, dans l'ordre d'un cadran, puis midi sonne au milieu. En colère, l'aiguille

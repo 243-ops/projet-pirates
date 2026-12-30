@@ -31,6 +31,7 @@ const CLIMATS := {
 	"Mer d'Orvelane": {"teinte": Color(0.62, 0.84, 0.98), "force": 0.0, "vue": 1500.0, "nuages": 0.52, "flocons": ""},
 	"Mer d'Ocre": {"teinte": Color(1.0, 0.74, 0.45), "force": 0.34, "vue": 620.0, "nuages": 0.14, "flocons": "sable"},
 	"Mer des Vents Hauts": {"teinte": Color(0.7, 0.82, 0.9), "force": 0.36, "vue": 460.0, "nuages": 0.6, "flocons": "duvet"},
+	"Mer du Long Sommeil": {"teinte": Color(1.0, 0.82, 0.76), "force": 0.3, "vue": 520.0, "nuages": 0.3, "flocons": ""},
 }
 
 @onready var soleil: DirectionalLight3D = get_node("../Soleil")
