@@ -36,6 +36,8 @@ const FAITS := {
 	"ami_de_la_mer": ["murmure à l'oreille d'une île vivante", 3000, "voyage"],
 	"mer_chante": ["a rendu sa voix à la mer", 90000, "recit"],
 	"mer_libre": ["a brisé la Cloche-Mère", 90000, "recit"],
+	"verite_criee": ["a crié dans tous les ports une vérité interdite", 60000, "recit"],
+	"livre_cherche": ["cherche un livre qui n'existe pas (officiellement)", 45000, "recit"],
 	"battant_1": ["a tenu la mesure face à l'Amirale Battant", 5000, "combat"],
 	"battant_2": ["a fait reculer l'Amirale Battant", 15000, "combat"],
 	"battant_vaincue": ["a brisé les tambours de l'Amirale Battant", 50000, "combat"],
@@ -44,6 +46,7 @@ const FAITS := {
 }
 ## Compteur → [ce qui est écrit (%d), montant par unité, genre].
 const COMPTES := {
+	"pages_de_pierre": ["a lu %d pierres interdites", 900, "recit"],
 	"pillards_coules": ["a envoyé %d pillards par le fond", 90, "canon"],
 	"amiraute_coules": ["a coulé %d navires de l'Amirauté", 1800, "canon"],
 	"escouades_vaincues": ["a mis en déroute %d escouades de l'Amirauté", 900, "combat"],
@@ -83,7 +86,7 @@ static func exploits() -> Dictionary:
 
 
 static func _au_singulier(c: String) -> String:
-	return {"pillards_coules": "a envoyé un pillard par le fond", "amiraute_coules": "a coulé un navire de l'Amirauté",
+	return {"pages_de_pierre": "a lu une pierre interdite", "pillards_coules": "a envoyé un pillard par le fond", "amiraute_coules": "a coulé un navire de l'Amirauté",
 		"escouades_vaincues": "a mis en déroute une escouade de l'Amirauté"}[c]
 
 

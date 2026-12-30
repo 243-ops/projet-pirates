@@ -74,7 +74,7 @@ Le jeu compte déjà 100 fruits (20 familles de 5). Chacun aura son propre chemi
 - **Les personnages du jeu** (chefs, amiraux, équipage) ont des fruits réservés, hors du tirage des joueurs.
 - **À prévoir** : 100 fruits, c'est 100 joueurs au plus par monde. Au-delà, ouvrir plusieurs mondes ou inventer de nouveaux fruits.
 
-## Étape 2 : la grande enquête archéologique, « Les Pages de Pierre »
+## Étape 2 : la grande enquête archéologique, « Les Pages de Pierre » (FAIT)
 
 Deuxième quête principale, menée en parallèle du Chant des Sept Cloches. Elle raconte **l'histoire du monde du jeu**.
 

@@ -3,6 +3,7 @@ extends Node3D
 ## Les points sont tirés au hasard (toujours les mêmes, grâce à la graine) dans un anneau
 ## autour du nœud, puis posés sur le sol. On évite les toits et l'eau.
 
+const Fouilles := preload("res://scripts/fouilles.gd")
 const Ressource = preload("res://scenes/items/ressource.gd")
 const Filon = preload("res://scenes/items/filon.gd")
 const DecorDepart = preload("res://scripts/decor_depart.gd")
@@ -52,7 +53,7 @@ func _ready() -> void:
 		if not touche.is_empty() and touche["collider"].is_in_group("modele_solide"):
 			continue
 		if touche.is_empty() or touche["normal"].y < 0.8 or touche["position"].y < 0.5 \
-				or touche["position"].y > global_position.y + hauteur_max:
+				or touche["position"].y > global_position.y + hauteur_max or Fouilles.occupe(touche["position"]):
 			continue
 		var ressource := Ressource.new()
 		ressource.materiau = materiaux[hasard.randi() % materiaux.size()]
@@ -96,7 +97,7 @@ func _semer_au_bord(espace: PhysicsDirectSpaceState3D, hasard: RandomNumberGener
 		var y: float = touche["position"].y - global_position.y
 		if y < bas or y > haut or places.any(func(p): return p.distance_to(touche["position"]) < 7.0):
 			continue
-		if libre.is_valid() and not libre.call(touche["position"] - global_position):
+		if (libre.is_valid() and not libre.call(touche["position"] - global_position)) or Fouilles.occupe(touche["position"]):
 			continue
 		places.append(touche["position"])
 		var objet: Node3D = fabrique.call(touche)

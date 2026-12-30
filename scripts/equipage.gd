@@ -44,6 +44,10 @@ const MEMBRES := {
 	"severine": {"tenue": "femmes/Suit,Suit,Suit,Soldier_tresse", "nom": "Séverine Battant", "modele": "Rogue",
 		"parties_cachees": [], "teinte": Color(1, 1, 1),
 		"role": "l'ancienne amirale bat la mesure : canons et voiles suivent son tambour", "bonus": {"recharge": 0.15, "vitesse": 0.08, "degats_canon": 4.0}},
+	# Archéologue, à la première pierre des « Pages de Pierre » (scripts/pages_de_pierre.gd).
+	"philomene": {"tenue": "femmes/Adventurer,Worker,Worker,Adventurer_queue", "nom": "Philomène Strate", "modele": "Rogue",
+		"parties_cachees": [], "teinte": Color(1, 1, 1),
+		"role": "elle lit les vieux courants gravés dans la pierre : le bateau va plus vite", "bonus": {"vitesse": 0.06}},
 }
 
 

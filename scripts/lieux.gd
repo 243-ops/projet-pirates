@@ -215,6 +215,10 @@ static func zones(ile: String, grotte := true) -> Array[Vector3]:
 	var fiche: Dictionary = preload("res://scripts/grottes.gd").GROTTES.get(ile, {})
 	if grotte and fiche and ile != "orvelane":
 		resultat.append(Vector3(fiche["entree"].x, fiche["entree"].y, 7.0))
+	# Les pierres gravées et les portes anciennes (scripts/fouilles.gd).
+	for chose: Array in preload("res://scripts/fouilles.gd").places(ile):
+		var q: Vector2 = chose[0] if chose[0] is Vector2 else _direction(ile, chose[0][0]) * float(chose[0][1])
+		resultat.append(Vector3(q.x, q.y, chose[1]))
 	return resultat
 
 

@@ -64,7 +64,7 @@ func _on_dialogue_termine(_pnj: Node3D) -> void:
 	var infos := Equipage.infos(id_membre)
 	GameState.afficher_message("%s rejoint ton équipage : %s !" % [nom, infos.get("role", "")])
 	Sons.jouer("pieces")
-	if GameState.equipage.size() >= Equipage.MEMBRES.size() - 1:
+	if GameState.equipage.size() >= Equipage.MEMBRES.size() - 2:
 		GameState.afficher_message("Ton équipage est au complet !")
 	GameState.sauvegarder(true)
 	remove_from_group("interactif")

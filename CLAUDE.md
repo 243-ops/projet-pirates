@@ -406,3 +406,9 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   (B, Carré à la barre), murmures des habitants, panneaux d'avis des ports (`PANNEAUX`, `scenes/items/panneau_avis.gd`). Fiche de recherche : `scenes/ui/affiche.gd` (dessin) et `fiche_recherche.gd` (elle se déroule, photo gardée dans
   `user://fiches/`) ; onglet « Légende » du panneau Personnage ; ancres d'alerte `scenes/ui/jauge_alerte.gd`. Amirale Séverine Battant : `scenes/ennemis/amirale.gd` (étend `chef.gd` ; ondes à sauter en rythme, `partition()`), 3 rencontres
   (`PRIMES_AMIRALE`), fins `battant_epargnee` / `battant_ralliee` / `battant_vaincue`. Un nouveau son : appeler seulement `enregistrer()` pour lui, sans tout régénérer. Test : `test_amiraute.gd` (`--fixed-fps 60`, 51 vérifications).
+- « Les Pages de Pierre » (enquête archéologique, dès que la barque est débloquée) : `scripts/fouilles.gd` = toutes les données (`SITES` : fresque, vestige, signe et piste de chaque île ; portes, traces
+  du Registre, fils du mur, vérités, `bonus()` lu par `GameState.stat()`), `scripts/pages_de_pierre.gd` la joue (nœud « Pages » créé par `main.gd`, groupe « fouilles » : Philomène Strate, engagement, révélation,
+  décision `drapeaux["verite"]`). Un lieu n'est posé que si le joueur est à moins de `PORTEE`. Sur l'île : `scenes/world/site_fouille.gd`, `porte_ancienne.gd` (trois signes à placer), `scenes/items/trace_registre.gd`.
+  Écrans : `scenes/ui/fouille.gd` (pinceau, morceaux, signe, page ; `repondre(0)` = la bonne réponse), `serrure_signes.gd`, `carnet_fouilles.gd` (onglet Fouilles). Images : `outils/fresques.py` →
+  `assets/textures/fresques/` (blanc transparent). `lieux.gd` `zones()` et `Fouilles.occupe(point)` (récolte) gardent ces places libres : une position `ou` ([angle, distance]) se choisit loin des autres lieux.
+  Test : `test_fouilles.gd -- histoire` et `-- lieux` (`--fixed-fps 60`, 36 et 27 vérifications).

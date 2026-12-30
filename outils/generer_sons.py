@@ -432,6 +432,15 @@ def tambour(freq, duree=0.9, claque=0.5):
     return son
 
 
+def pinceau():
+    """Coup de brosse douce sur de la terre sèche."""
+    n = secondes(0.30)
+    t = np.linspace(0, 1, n)
+    poils = bruit_bref(0.30)[:n]
+    poils = passe_bas(poils - passe_bas(poils, 1400), 6500)
+    return poils * np.sin(np.pi * t) ** 1.6 * (0.8 + 0.2 * np.sin(t * 90))
+
+
 def main():
     os.makedirs(DOSSIER, exist_ok=True)
     print("Génération des sons dans", os.path.abspath(DOSSIER))
@@ -461,6 +470,7 @@ def main():
     enregistrer("ronflement", ronflement(), 0.9)
     enregistrer("conque", conque(), 0.7)
     enregistrer("tambour", tambour(62.0), 0.95)
+    enregistrer("pinceau", pinceau(), 0.5)
     enregistrer("tambour_sec", tambour(150.0, 0.4, 0.9), 0.8)
 
 

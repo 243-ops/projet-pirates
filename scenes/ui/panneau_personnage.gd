@@ -56,6 +56,7 @@ func _ready() -> void:
 	_onglet_competences()
 	_onglet_pouvoir()
 	_onglet_recit()
+	_defilant("Fouilles").add_child(_carnet)
 	_legende = _defilant("Légende")
 	for s in [GameState.tenue_change, GameState.inventaire_change, GameState.competence_change, GameState.or_change]:
 		s.connect(func(_a = null): if visible: rafraichir())
@@ -112,6 +113,7 @@ func rafraichir() -> void:
 	_remplir_couture()
 	_remplir_competences()
 	_remplir_recit()
+	_carnet.rafraichir()
 	_remplir_legende()
 	_remplir_pouvoir()
 
@@ -294,6 +296,9 @@ func _remplir_competences() -> void:
 func _onglet_recit() -> void:
 	texte_recit = _texte(_defilant("Récit"))
 
+
+## Le carnet de fouilles (scenes/ui/carnet_fouilles.gd).
+var _carnet := preload("res://scenes/ui/carnet_fouilles.gd").new()
 
 ## La légende : prime et rang, la fiche actuelle et les anciennes, celles de l'équipage, les îles délivrées.
 var _legende: VBoxContainer

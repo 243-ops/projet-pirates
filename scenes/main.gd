@@ -33,6 +33,10 @@ func _ready() -> void:
 	var amiraute := preload("res://scripts/amiraute.gd").new()
 	amiraute.name = "Amiraute"
 	add_child(amiraute)
+	# La deuxième grande quête, l'archéologie (scripts/fouilles.gd).
+	var pages := preload("res://scripts/pages_de_pierre.gd").new()
+	pages.name = "Pages"
+	add_child(pages)
 	# Le repaire de la Dévoreuse, sur la route du Marais des Lanternes.
 	var pieuvre := preload("res://scenes/ennemis/pieuvre.gd").new()
 	pieuvre.name = "Pieuvre"
@@ -138,6 +142,24 @@ func ouvrir_comptoir(vendeur: Node) -> void:
 	comptoir.name = "Comptoir"
 	comptoir.vendeur = vendeur
 	await _ecran_titre(comptoir)
+
+
+## La fouille d'une page de pierre (scenes/ui/fouille.gd) ; rend l'écran, qui dit si elle a réussi.
+func ouvrir_fouille(ile: String) -> CanvasLayer:
+	var fouille := preload("res://scenes/ui/fouille.gd").new()
+	fouille.name = "Fouille"
+	fouille.ile = ile
+	await _ecran_titre(fouille)
+	return fouille
+
+
+## La serrure à signes d'une porte ancienne (scenes/ui/serrure_signes.gd).
+func ouvrir_serrure(id: String) -> CanvasLayer:
+	var serrure := preload("res://scenes/ui/serrure_signes.gd").new()
+	serrure.name = "Serrure"
+	serrure.id = id
+	await _ecran_titre(serrure)
+	return serrure
 
 
 ## Le jeu attend derrière l'écran titre ou la création du personnage : pirate immobile, interface et menu pause cachés.

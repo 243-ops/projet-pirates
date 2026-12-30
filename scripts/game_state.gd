@@ -337,7 +337,7 @@ func stat(nom: String) -> float:
 		total += 10.0 * (niveau_competence("defense") - 1)
 	elif nom == "vie":
 		total += float(drapeaux.get("repos", 0))
-	return total
+	return total + preload("res://scripts/fouilles.gd").bonus(nom)
 
 
 ## Une nuit dans son lit (scenes/world/lit.gd) : vie maximale en plus jusqu'au prochain K.O. ; 0 = fini.
