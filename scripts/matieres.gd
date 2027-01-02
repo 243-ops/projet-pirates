@@ -4,6 +4,7 @@ extends RefCounted
 ## - végétation : feuilles qui bougent au vent et laissent passer la lumière ;
 ## - rochers unis : vraie texture de roche.
 
+const Qualite = preload("res://scripts/qualite.gd")
 const TISSU := preload("res://assets/textures/tissu_normale.png")
 const T := "res://assets/textures/tissus/"
 ## Tissus des tenues : taille d'un motif (mètres), relief, rugosité.
@@ -112,7 +113,10 @@ static func _matiere_du_corps(nom: String, couleur: Color, sexe: String, zone: S
 			m.detail_albedo = _image("demi_grain.png")
 			m.detail_normal = _image("pores_relief.webp")
 			m.uv2_scale = Vector3.ONE * (9.0 if zone == "tete" else 14.0)
-			m.subsurf_scatter_enabled = true
+			# La lumière qui traverse la peau oblige la carte graphique à préparer deux fois tous les objets du monde :
+			# seulement si le jeu est lancé avec les graphismes élevés.
+			Qualite.lire()
+			m.subsurf_scatter_enabled = Qualite.niveau >= 2
 			m.subsurf_scatter_strength = 0.22
 			m.subsurf_scatter_skin_mode = true
 		"Eye", "Iris":

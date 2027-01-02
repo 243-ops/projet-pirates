@@ -3,7 +3,11 @@ extends Node3D
 ## Sans lui, la fenêtre reste noire et figée, et Windows annonce que le jeu « ne répond pas ».
 ## Ce script doit rester léger : rien de lourd en preload().
 
+const Demarrage = preload("res://scripts/demarrage.gd")
 const MONDE := "res://scenes/main.tscn"
+## Millisecondes sans rien de neuf = tout est prêt ; au-delà de la patience, on continue quand même.
+const CALME := 1200
+const PATIENCE := 180000
 const OR := Color(0.95, 0.8, 0.45)
 ## Ce que l'on lit pendant que chaque morceau de la scène principale se prépare (les autres gardent le texte d'avant).
 const NOMS := {"Ocean": "La mer", "Ile": "L'Île du Départ", "Player": "Ton pirate", "Entrainement": "Le terrain de maître Gaspard",
@@ -20,6 +24,7 @@ var _total := 1
 
 
 func _ready() -> void:
+	Demarrage.commencer()
 	_dessiner()
 	_charger.call_deferred()
 
@@ -37,6 +42,17 @@ func _dessiner() -> void:
 	fond.color = Color(0.03, 0.035, 0.05)
 	fond.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_voile.add_child(fond)
+	# Le nom du jeu, exactement comme sur l'écran titre : ses lettres sont ainsi prêtes avant que la mémoire graphique se remplisse.
+	var nom_du_jeu := Label.new()
+	nom_du_jeu.text = "Projet Pirates"
+	nom_du_jeu.add_theme_font_override("font", load("res://assets/polices/titre.ttf"))
+	nom_du_jeu.add_theme_font_size_override("font_size", 92)
+	nom_du_jeu.add_theme_color_override("font_color", Color(1.0, 0.86, 0.55))
+	nom_du_jeu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	nom_du_jeu.offset_bottom = -260
+	nom_du_jeu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nom_du_jeu.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fond.add_child(nom_du_jeu)
 	var titre := Label.new()
 	titre.text = "On hisse les voiles…"
 	titre.add_theme_font_override("font", load("res://assets/polices/titre.ttf"))
@@ -78,6 +94,23 @@ func _avancer(nom := "") -> void:
 func _souffler() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+## La carte graphique prépare les décors en arrière-plan : on attend qu'elle ait fini, avec un compteur qui bouge,
+## plutôt que de laisser l'écran suivant se figer.
+func _attendre_la_carte_graphique() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var debut := Time.get_ticks_msec()
+	var vus := -1
+	var calme := debut
+	while Time.get_ticks_msec() - calme < CALME and Time.get_ticks_msec() - debut < PATIENCE:
+		var prets := Demarrage.effets_prets()
+		if prets != vus:
+			vus = prets
+			calme = Time.get_ticks_msec()
+			_detail.text = "Ta carte graphique prépare les décors : %d" % prets
+		await get_tree().process_frame
 
 
 func _charger() -> void:
@@ -125,7 +158,10 @@ func _charger() -> void:
 			n.owner = monde
 	monde.etape.connect(_avancer)
 	await monde.construire()
-	_avancer("Derniers préparatifs : la lumière et les reflets…")
+	Demarrage.noter("monde bâti")
+	_avancer()
+	await _attendre_la_carte_graphique()
+	Demarrage.noter("décors prêts")
 	# Le voile de scripts/prechauffe.gd ou l'écran suivant prend le relais dessous.
 	await _souffler()
 	queue_free()

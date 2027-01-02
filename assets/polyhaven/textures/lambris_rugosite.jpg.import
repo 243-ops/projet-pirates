@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qulb73lxj1em"
-path="res://.godot/imported/lambris_rugosite.jpg-876a37cc5fbe7747d8243a0f500470dc.ctex"
+path.s3tc="res://.godot/imported/lambris_rugosite.jpg-876a37cc5fbe7747d8243a0f500470dc.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/polyhaven/textures/lambris_rugosite.jpg"
-dest_files=["res://.godot/imported/lambris_rugosite.jpg-876a37cc5fbe7747d8243a0f500470dc.ctex"]
+dest_files=["res://.godot/imported/lambris_rugosite.jpg-876a37cc5fbe7747d8243a0f500470dc.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

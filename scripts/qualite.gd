@@ -15,20 +15,25 @@ static func lire() -> void:
 		return
 	var f := ConfigFile.new()
 	f.load(FICHIER)
-	# Premier lancement : carte graphique dédiée = Élevés, intégrée = Moyens.
+	# Premier lancement : carte graphique dédiée = Moyens, intégrée = Légers. Les Élevés se choisissent dans les réglages.
 	var dediee := RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
-	niveau = clampi(int(f.get_value("graphismes", "niveau", 2 if dediee else 1)), 0, 2)
+	niveau = clampi(int(f.get_value("graphismes", "niveau", 1 if dediee else 0)), 0, 2)
 
 
 static func suivant(scene: Node) -> void:
 	lire()
-	niveau = (niveau + 2) % 3
+	choisir((niveau + 2) % 3)
+	appliquer(scene)
+
+
+## Change le niveau et le garde pour les prochaines parties.
+static func choisir(n: int) -> void:
+	niveau = n
 	allegement = 0
 	var f := ConfigFile.new()
 	f.load(FICHIER)
 	f.set_value("graphismes", "niveau", niveau)
 	f.save(FICHIER)
-	appliquer(scene)
 
 
 static func alleger(scene: Node) -> void:
@@ -54,12 +59,12 @@ static func appliquer(scene: Node) -> void:
 	soleil.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
 		DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][niveau]
 	var vue := scene.get_viewport()
-	# Bords lissés ; seuls les graphismes légers calculent moins de points, puis les reconstruisent (FSR).
-	vue.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][maxi(niveau - (1 if allegement >= 3 else 0) - (1 if allegement >= 5 else 0), 0)]
+	# Bords lissés : ne jamais y toucher pendant l'allègement, tout ce qui est à l'écran serait à refaire et le jeu se figerait. Seuls les graphismes légers calculent moins de points, puis les reconstruisent (FSR).
+	vue.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][niveau]
 	vue.screen_space_aa = [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][niveau]
 	var echelle: float = [0.77, 1.0, 1.0][niveau]
-	if allegement >= 4:
-		echelle = minf(echelle, 0.8 if allegement == 4 else 0.67)
+	if allegement >= 3:
+		echelle = minf(echelle, [0.85, 0.75, 0.67][allegement - 3])
 	vue.scaling_3d_scale = echelle
 	vue.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if echelle < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
 	# Ombres plus fines et aux bords doux.

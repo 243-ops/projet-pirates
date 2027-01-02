@@ -1,6 +1,7 @@
 extends Control
 ## La mini-carte, en haut à droite : le joueur au milieu, le haut = là où regarde la caméra.
-## Le fond est une vraie photo de l'île prise d'en haut (une seule fois quand on approche), ou le royaume peint.
+## Le fond est une photo de l'île prise d'en haut, faite d'avance (outils/photographier_iles.gd), ou le royaume peint.
+## Photographier pendant le jeu obligerait la carte graphique à re-préparer toute l'île : réservé aux îles sans photo (Aubemer).
 ## Dessus : objectif, missions, personnes à voir, marchands, ennemis, bateau et drapeaux de voyage.
 ## N (ou L1 maintenu + L3) change le zoom.
 
@@ -11,6 +12,7 @@ const Iles = preload("res://scripts/iles.gd")
 ## Portée (m) des trois zooms, à pied et en mer.
 const PORTEES := [[45.0, 170.0], [80.0, 320.0], [24.0, 90.0]]
 const COTE_PHOTO := 768
+const PHOTOS := "res://assets/textures/vues_iles/%s.webp"
 const OR := Color(0.95, 0.76, 0.38)
 const OBJECTIF := Color(1.0, 0.8, 0.25)
 ## Calque réservé à l'océan : l'appareil photo ne le voit pas (l'île est détourée).
@@ -56,6 +58,8 @@ func _suivi() -> Node3D:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	var qui := _suivi()
 	var camera := get_viewport().get_camera_3d()
 	if qui == null or camera == null:
@@ -102,6 +106,8 @@ func _choisir_vue() -> void:
 		var peinte := VueDuCiel.royaume(roy)
 		if peinte:
 			vues[ici] = {"texture": peinte, "eclat": 1.0, "demi": VueDuCiel.DEMI}
+	elif ici != "" and not vues.has(ici) and ResourceLoader.exists(PHOTOS % ici):
+		vues[ici] = {"texture": load(PHOTOS % ici), "eclat": 1.0, "demi": Iles.ILES[ici]["rayon"] + 22.0}
 	elif ici != "" and not vues.has(ici) and not _photo_en_cours and DisplayServer.get_name() != "headless":
 		_photographier(ici)
 	var v: Dictionary = vues.get(ici, {})

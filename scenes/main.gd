@@ -5,6 +5,7 @@ extends Node3D
 
 
 const Qualite = preload("res://scripts/qualite.gd")
+const Demarrage = preload("res://scripts/demarrage.gd")
 const EcranTitre = preload("res://scenes/ui/ecran_titre.gd")
 
 
@@ -154,11 +155,18 @@ func _demarrer() -> void:
 		creer = not reprise
 		if DisplayServer.get_name() != "headless":
 			await _ecran_titre(preload("res://scripts/prechauffe.gd").new())
+		Demarrage.noter("écran titre")
 		await _ecran_titre(EcranTitre.new())
 	if creer:
 		var creation := preload("res://scenes/ui/creation_personnage.gd").new()
 		creation.joueur = get_tree().get_first_node_in_group("joueur")
+		Demarrage.noter("création du pirate")
 		await _ecran_titre(creation)
+	Demarrage.noter("en jeu")
+	Demarrage.finir()
+	if Demarrage.secours:
+		Demarrage.secours = false
+		GameState.afficher_message("Graphismes légers : le dernier lancement s'était arrêté en route. (Menu pause : réglages)")
 	if reprise:
 		GameState.afficher_message("Partie reprise. Bon retour, %s !" % GameState.nom_pirate())
 	else:

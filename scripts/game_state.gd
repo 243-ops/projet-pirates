@@ -116,6 +116,11 @@ var attend_choix := false
 var dernier_choix := -1
 
 
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_WM_CLOSE_REQUEST:
+		load("res://scripts/demarrage.gd").fermer()
+
+
 func _ready() -> void:
 	_creer_touches()
 	var manette := preload("res://scripts/manette.gd").new()

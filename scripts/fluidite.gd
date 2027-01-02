@@ -7,8 +7,11 @@ const Reglages = preload("res://scripts/reglages.gd")
 const Qualite = preload("res://scripts/qualite.gd")
 const DUREE_MESURE := 4.0
 const IMAGES_VOULUES := 50.0
+## Secondes de jeu avant la première mesure : au début, la carte graphique finit encore de tout préparer.
+const REPIT := 20.0
 
 var _temps := 0.0
+var _repit := REPIT
 var _images := 0
 var _mauvaises := 0
 var _pire := 0.0
@@ -34,6 +37,13 @@ func _process(delta: float) -> void:
 	if get_tree().paused or not get_window().has_focus():
 		_temps = 0.0
 		_images = 0
+		return
+	# Écran titre, création du pirate, arrivée en jeu : ce n'est pas encore le moment de juger.
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	if joueur == null or not joueur.can_process():
+		_repit = REPIT
+	_repit -= delta
+	if _repit > 0.0:
 		return
 	_temps += delta / maxf(Engine.time_scale, 0.01)
 	_images += 1

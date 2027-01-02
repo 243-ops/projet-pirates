@@ -85,7 +85,9 @@ func _ready() -> void:
 		colonne.show()
 		bouton_reglages.grab_focus())
 	_bouton(colonne, "Ma manette", _essayer_manette.bind(false))
-	_bouton(colonne, "Quitter", get_tree().quit)
+	_bouton(colonne, "Quitter", func():
+		preload("res://scripts/demarrage.gd").finir()
+		get_tree().quit())
 	var aide := Label.new()
 	aide.add_theme_font_size_override("font_size", 17)
 	Manette.ecrire(aide, " ", "{A} : valider   ·   {START} : jouer")

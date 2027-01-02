@@ -16,6 +16,8 @@ const VUES := [
 ]
 const IMAGES_PAR_VUE := 5
 
+var _detail: Label
+
 
 func _ready() -> void:
 	layer = 100
@@ -34,7 +36,7 @@ func _ready() -> void:
 	fond.add_child(texte)
 	# La première image est la plus longue à venir : le joueur doit savoir que ça avance encore.
 	var detail := Label.new()
-	detail.text = "Derniers préparatifs : la lumière et les reflets…"
+	_detail = detail
 	detail.add_theme_font_size_override("font_size", 17)
 	detail.add_theme_color_override("font_color", Color(0.8, 0.77, 0.7))
 	detail.set_anchors_preset(Control.PRESET_CENTER)
@@ -50,7 +52,17 @@ func _passer_en_revue() -> void:
 	camera.fov = 75.0
 	add_child(camera)
 	camera.make_current()
-	for vue in VUES:
+	var vues := VUES.duplicate()
+	# Ce que montrent l'écran titre et la création du pirate : tout doit être prêt avant d'y arriver.
+	vues.append([Vector3(0, 22, 98), Vector3(24, 7, 6)])
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	if joueur:
+		vues.append([joueur.global_position + Vector3(0, 1.3, -3.9), joueur.global_position + Vector3(0, 1.0, 0)])
+		vues.append([joueur.global_position + Vector3(0, 1.7, -1.5), joueur.global_position + Vector3(0, 1.6, 0)])
+	for k in vues.size():
+		var vue: Array = vues[k]
+		_detail.text = "Derniers préparatifs : la lumière et les reflets… %d / %d" % [k + 1, vues.size()]
+		await get_tree().process_frame
 		camera.look_at_from_position(vue[0], vue[1])
 		_montrer_les_effets(camera.global_position - camera.global_basis.z * 5.0)
 		for i in IMAGES_PAR_VUE:

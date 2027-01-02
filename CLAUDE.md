@@ -437,3 +437,7 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
 - Démarrage : la scène lancée est `scenes/chargement.tscn` (`chargement.gd`, léger : aucun gros `preload`). Elle affiche la barre tout de suite, ajoute les nœuds de `main.tscn` un par un, puis `main.gd` `construire()` bâtit les îles une par une
   (`par_etapes` = vrai, `_annoncer(nom)` avant chaque gros morceau). Ne jamais remettre de longue construction avant la première image : Windows croit le jeu planté. Les tests et les photos ouvrent `main.tscn` directement : tout y est bâti d'un coup.
   Un `_ready` d'un nœud de `main.tscn` ne doit pas chercher un nœud placé après lui. Test : `test_demarrage.gd` (`--fixed-fps 60`).
+- Lancement sûr : `scripts/demarrage.gd` note chaque étape dans le journal (« [lancement] … », `user://logs/godot.log`) et garde un témoin `user://lancement_en_cours.txt` : si le jeu s'est bloqué avant la partie,
+  le lancement suivant passe en graphismes Légers. Ce qui fige une carte graphique = lui faire re-préparer tous les objets d'un coup : ne jamais changer `msaa_3d` ni la douceur des ombres en cours de partie (sauf si le joueur
+  change les graphismes), pas de diffusion de peau hors « Élevés », pas de `SubViewport` au réglage différent qui montre tout un décor. D'où les photos de la mini-carte faites d'avance :
+  `outils/photographier_iles.gd -- <id>` → `assets/textures/vues_iles/` (à refaire quand une île change beaucoup ou qu'une île s'ajoute). Textures 3D : toujours `compress/mode=2`.

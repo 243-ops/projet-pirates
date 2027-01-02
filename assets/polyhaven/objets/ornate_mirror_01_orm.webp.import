@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6nw5ay73he6e"
-path="res://.godot/imported/ornate_mirror_01_orm.webp-2853b2b0f2ef0ce5004e5ca0ad5277b4.ctex"
+path.s3tc="res://.godot/imported/ornate_mirror_01_orm.webp-2853b2b0f2ef0ce5004e5ca0ad5277b4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/polyhaven/objets/ornate_mirror_01_orm.webp"
-dest_files=["res://.godot/imported/ornate_mirror_01_orm.webp-2853b2b0f2ef0ce5004e5ca0ad5277b4.ctex"]
+dest_files=["res://.godot/imported/ornate_mirror_01_orm.webp-2853b2b0f2ef0ce5004e5ca0ad5277b4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -37,4 +38,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

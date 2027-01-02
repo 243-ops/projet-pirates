@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1xwsfeum1ttc"
-path="res://.godot/imported/Grass.png-a9f40214775bad3f57617990a070fa55.ctex"
+path.s3tc="res://.godot/imported/Grass.png-a9f40214775bad3f57617990a070fa55.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/quaternius/nature-megakit/Grass.png"
-dest_files=["res://.godot/imported/Grass.png-a9f40214775bad3f57617990a070fa55.ctex"]
+dest_files=["res://.godot/imported/Grass.png-a9f40214775bad3f57617990a070fa55.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
