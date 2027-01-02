@@ -1,9 +1,10 @@
 extends SceneTree
-## ATTENTION : ce test efface la sauvegarde. Lancer : godot --headless --fixed-fps 60 --path . -s res://tests/test_couronne.gd -- <voix | duel | salle>
-## La couronne d'Orvelane : l'appel, les quatre voix (chacune de trois façons), le conseil, la bataille, le Comte, le jugement, la salle
+## ATTENTION : ce test efface la sauvegarde. Lancer : godot --headless --fixed-fps 60 --path . -s res://tests/test_couronne.gd -- <voix | duel | salle> [royaume]
+## La couronne d'un royaume (Orvelane par défaut) : l'appel, les quatre voix (chacune de trois façons), le conseil, la bataille, le Comte, le jugement, la salle
 ## du trône et les trois décisions.
 var ok := 0
 var rate := 0
+var qui := "orvelane"
 var gs: Node
 var m: Node
 var j: Node3D
@@ -63,18 +64,20 @@ func _initialize() -> void:
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://sauvegarde.json"))
 	create_timer(200.0, true, false, true).timeout.connect(quit.bind(3))
+	if OS.get_cmdline_user_args().size() > 1: qui = OS.get_cmdline_user_args()[1]
 	gs = root.get_node("GameState"); gs.titre_vu = true; gs.creation_a_faire = false
 	change_scene_to_file("res://scenes/main.tscn")
 	for i in 10: await physics_frame
 	m = current_scene
 	j = get_first_node_in_group("joueur")
-	roy = m.get_node("Ile_orvelane")
-	c = m.get_node("Couronne_orvelane")
+	roy = m.get_node("Ile_" + qui)
+	c = m.get_node("Couronne_" + qui)
 	D = c.D
 	gs.pieces_or = 5000
 	# Elle ne meurt pas pendant le test.
 	j.set_collision_layer_value(1, true)
-	j.global_position = roy.to_global(Vector3(-196, 60, 0))
+	var chateau: Vector2 = roy.Donnees.LIEUX["chateau"]["centre"]
+	j.global_position = roy.to_global(Vector3(chateau.x, 60, chateau.y))
 	await roy.tout_preparer(j.global_position)
 	for cle in roy.lieux: roy.lieux[cle].peupler(true)
 	await t(0.8)
@@ -91,11 +94,11 @@ func _initialize() -> void:
 
 func les_voix() -> void:
 	v("rien avant les missions du royaume", c.acte() == "")
-	for x in ["baron_ronce", "fanal_rallume", "grain_vole", "miel_dore"]:
+	for x: String in roy.Donnees.MISSIONS:
 		gs.accepter_mission(x, x, "", x, 1)
 		gs.terminer_mission(x)
 	await t(0.8)
-	v("la régente t'appelle", c.acte() == "appel" and gs.missions.has("couronne_orvelane"))
+	v("la régente t'appelle", c.acte() == "appel" and gs.missions.has("couronne_" + qui))
 	await parler(D.REGENT, 1)
 	v("on peut refuser d'abord", c.acte() == "appel")
 	await parler(D.REGENT, 0)
@@ -103,7 +106,7 @@ func les_voix() -> void:
 	await t(0.8)
 	v("le Comte est dans la cour", is_instance_valid(c._comte))
 	v("la porte du trône est scellée", is_instance_valid(c._porte) and not c._porte.ouverte())
-	v("la boussole mène à une voix", c.repere("couronne_orvelane", false) is Vector3)
+	v("la boussole mène à une voix", c.repere("couronne_" + qui, false) is Vector3)
 	# Les quatre habitants existent, chacun offre trois façons.
 	for cle in D.VOIX:
 		var qui: String = D.VOIX[cle]["qui"]
@@ -204,17 +207,23 @@ func le_duel() -> void:
 		await t(1.0)
 	v("le Comte entre en lice", c.acte() == "duel" and is_instance_valid(c._chef), c.acte())
 	var chef = c._chef
-	v("  avec son nom et sa vie", chef.id == "vauclair" and chef.vie_max == D.COMTE["vie"])
+	v("  avec son nom et sa vie", chef.id == D.COMTE["chef"] and chef.vie_max == D.COMTE["vie"])
 	v("  et sa cape", chef.find_children("*", "MeshInstance3D", true, false).size() > 6)
 	# Ses ratures touchent, et il reparaît dans le dos.
 	chef.phase = 2
 	j.vie = j.vie_max()
 	var avant: Vector3 = chef.global_position
 	var vie: float = j.vie
+	var bas := [vie, 0]
+	var suivre := func() -> void:
+		bas[0] = minf(bas[0], j.vie)
+		if j.global_position.distance_to(chef.global_position) > 60.0: bas[1] = 1
+	physics_frame.connect(suivre)
 	await chef._signature(j, chef._attaque)
-	v("il raye, puis reparaît ailleurs", chef.global_position.distance_to(avant) > 1.0 or chef.global_position.distance_to(j.global_position) < 4.0)
+	v("il raye, puis reparaît ailleurs (ou scelle)", chef.id != "vauclair" or chef.global_position.distance_to(avant) > 1.0 or chef.global_position.distance_to(j.global_position) < 4.0)
 	await t(1.0)
-	v("rester sur le trait fait mal", j.vie < vie, j.vie)
+	physics_frame.disconnect(suivre)
+	v("rester sur le trait fait mal", bas[0] < vie, "%s, au plus bas %s, emporté au loin : %s" % [j.vie, bas[0], bas[1] == 1])
 	# Partir puis revenir : le combat recommence.
 	j.vie = j.vie_max()
 	await va(roy.to_global(Vector3(-60, 30, 60)))
@@ -230,10 +239,10 @@ func le_duel() -> void:
 	v("vaincu : à toi de juger", c.acte() == "jugement", c.acte())
 	await t(0.8)
 	await parler(D.COMTE["nom"], 0)
-	v("copiste", c.acte() == "trone" and gs.drapeaux.get("vauclair_copiste", false), c.acte())
+	v("copiste", c.acte() == "trone" and gs.drapeaux.get(D.JUGEMENT_FAITS[0], false), c.acte())
 	await t(0.8)
 	v("la porte s'ouvre", c._porte.ouverte())
-	v("sa prime le raconte", load("res://scripts/renommee.gd").FAITS.has("vauclair_copiste"))
+	v("sa prime le raconte", load("res://scripts/renommee.gd").FAITS.has(D.JUGEMENT_FAITS[0]))
 
 
 # --- La salle du trône ---------------------------------------------------------------------
@@ -256,12 +265,12 @@ func la_salle() -> void:
 	v("scellée avant l'heure", get_first_node_in_group("sous_terre") == null)
 	for k in 3:
 		for d in D.DECISIONS: gs.drapeaux.erase(d["fait"])
-		gs.drapeaux["vauclair_copiste"] = true
+		gs.drapeaux[D.JUGEMENT_FAITS[0]] = true
 		c.etat().erase("decision")
 		acte("trone")
 		await t(0.6)
 		await decider(k)
-	v("le Registre des exploits le sait", load("res://scripts/renommee.gd").FAITS.has("couronne_orvelane_rendue"))
+	v("le Registre des exploits le sait", load("res://scripts/renommee.gd").FAITS.has("couronne_%s_rendue" % qui))
 
 
 func decider(k: int) -> void:

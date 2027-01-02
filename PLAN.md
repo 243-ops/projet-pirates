@@ -147,7 +147,7 @@ Chaque royaume a sa propre quête principale. Au bout : **la couronne**. On peut
 | n° | Royaume (noms provisoires) | Ce qui le rend unique |
 |---|---|---|
 | 1 | Orvelane | FAIT : « Le Trône vide » (quatre voix, le Comte Vauclair, la salle du trône, trois fins) |
-| 2 | Valcendre | Terrasses au pied des volcans, maîtres forgerons |
+| 2 | Valcendre | FAIT : « La Couronne refondue » (cité en terrasses, volcan Scorieux, viaduc de lave, Maître Cachet, palais-forge, gouvernement complet) |
 | 3 | Hautefroid | Fjords, glaces et longues nuits |
 | 4 | Sarrazane | Rizières, brumes et mille canaux |
 | 5 | Ocrelune | Grand désert, caravanes et cités sous le sable |
@@ -169,12 +169,13 @@ Chaque royaume a sa propre quête principale. Au bout : **la couronne**. On peut
 
 - Trois voies vers le trône : **gagner les cœurs**, **vaincre**, **négocier**.
 - On les construit un par un, chacun jouable et fini avant le suivant.
+- **À surveiller avec vingt royaumes** : ne charger la carte du sol d'un royaume que vers 1 500 m, ranger les royaumes lointains, et pouvoir zoomer sur la carte du monde.
 
 ## Étape 4 : gouverner
 
 Une gestion stratégique inspirée des grands jeux de civilisation, avec nos propres règles.
 
-**Essai jouable sur Orvelane : fait** (table du royaume, trente ouvrages, quatre voisins, neuf découvertes, audiences, attaques, quatre grands règnes). À valider par Momo avant de l'étendre aux autres royaumes.
+**Essai jouable sur Orvelane : fait** (table du royaume, trente ouvrages, quatre voisins, neuf découvertes, audiences, attaques, quatre grands règnes). Validé par Momo : chaque nouveau royaume a maintenant le sien (Valcendre : trente ouvrages à lui, dont la lave que l'on dompte).
 
 - **La table du royaume** : une belle carte en relief posée dans la salle du trône. On clique sur un lieu, on choisit parmi trois cartes, c'est fait.
 - **Un tour = une journée du jeu.** Une seule décision importante par jour ; rien n'est perdu si on part en mer.

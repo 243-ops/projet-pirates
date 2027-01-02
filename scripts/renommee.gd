@@ -23,7 +23,7 @@ const SURNOMS := {
 const CHEFS := {
 	"mycelia": ["a chassé Dame Amanite de Mycélia", 2500], "marais": ["a soufflé les lanternes du Veilleur Noyé", 4000],
 	"braisebec": ["a éteint la forge d'Henrik Cœur-de-Forge", 6000], "givre": ["a fait fondre Mordgel", 8000],
-	"coques": ["a renvoyé l'Amiral Vert-de-Gris au fond", 11000], "orvelane": ["a déraciné le Baron Ronce", 15000],
+	"coques": ["a renvoyé l'Amiral Vert-de-Gris au fond", 11000], "orvelane": ["a déraciné le Baron Ronce", 15000], "valcendre": ["a fait taire le Marteleur de Valcendre", 20000],
 	"sablier": ["a arrêté les pendules du Marchand d'Heures", 14000], "perchoir": ["a rendu ses vents à Haut-Perchoir", 16000],
 	"dormeuse": ["a délivré la Vieille Dormeuse de Maître Rabot", 18000], "aubemer": ["a fait taire la Commodore Sourdine", 60000],
 }
@@ -34,6 +34,11 @@ const FAITS := {
 	"couronne_orvelane_prise": ["a pris place sur le trône d'Orvelane", 40000, "recit"],
 	"couronne_orvelane_partagee": ["partage le trône d'Orvelane", 36000, "recit"],
 	"couronne_orvelane_rendue": ["a rendu sa couronne au peuple d'Orvelane", 34000, "coeur"],
+	"couronne_valcendre_prise": ["a coiffé la couronne encore chaude de Valcendre", 40000, "recit"],
+	"couronne_valcendre_partagee": ["partage le feu de Valcendre", 36000, "recit"],
+	"couronne_valcendre_rendue": ["a refondu la couronne de Valcendre pour ses Maîtres", 34000, "coeur"],
+	"cachet_ouvreuse": ["a convaincu une notaire du Registre d'ouvrir ses enveloppes", 7000, "clemence"],
+	"cachet_bannie": ["a gardé le sceau d'une notaire du Registre", 7000, "combat"],
 	"vauclair_copiste": ["a mis un comte du Registre aux travaux d'écriture", 6000, "clemence"],
 	"vauclair_banni": ["a chassé d'Orvelane un comte du Registre", 6000, "combat"],
 	"fanal_orvelane": ["a rallumé le fanal d'Orvelane", 4000, "coeur"],

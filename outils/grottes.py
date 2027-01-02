@@ -24,6 +24,7 @@ GROTTES = {
     "braisebec": dict(graine=53, salles=6, large=(5.5, 9.0), pente=1.8, pics=7, mares=3, bosse=1.2),
     "givre":     dict(graine=67, salles=6, large=(5.5, 9.0), pente=1.6, pics=16, mares=1, bosse=0.7),
     "coques":    dict(graine=71, salles=5, large=(5.0, 7.5), pente=1.2, pics=9, mares=2, bosse=1.0),
+    "valcendre": dict(graine=97, salles=8, large=(6.0, 11.0), pente=2.0, pics=7, mares=2, bosse=1.1),
     "orvelane":  dict(graine=83, salles=8, large=(5.5, 10.0), pente=2.2, pics=10, mares=2, bosse=1.0),
 }
 

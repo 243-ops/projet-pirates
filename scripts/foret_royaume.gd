@@ -12,12 +12,12 @@ const COLONNES := 4
 ## Ordre des cases de assets/royaume/arbres_loin.png (outils/photographier_arbres.gd).
 ## Arbres : formes de scripts/arbre_feuillu.gd, sapins et rocher scannés ; ECHELLES = taille moyenne dans la forêt.
 const ESPECES := ["chene", "tilleul", "bouleau", "chene_vieux", "jeune", "sapin_1", "sapin_2", "sapin_3", "sapin_1",
-	"mort", "mort_grand", "boulder_01"]
-const ECHELLES := [0.74, 0.76, 0.85, 0.8, 1.0, 1.05, 1.1, 1.1, 0.85, 0.85, 0.85, 1.3]
+	"mort", "mort_grand", "boulder_01", "erable", "cypres", "olivier"]
+const ECHELLES := [0.74, 0.76, 0.85, 0.8, 1.0, 1.05, 1.1, 1.1, 0.85, 0.85, 0.85, 1.3, 0.85, 1.0, 0.9]
 const ROCHER := 11
 ## Sous-bois et prés : [plante scannée ou « buisson », variante, échelle, filtre].
 const SOUS_BOIS := [["fern_02", 2, 1.5, ""], ["buisson", 0, 0.8, ""], ["shrub_02", 1, 0.8, ""], ["nettle_plant", 5, 4.0, ""], ["fern_02", 1, 1.3, ""],
-	["celandine_01", 0, 2.6, ""], ["flower_empodium", 0, 2.6, ""], ["weed_plant_02", 1, 2.6, ""], ["dry_branches_medium_01", 0, 1.0, ""]]
+	["celandine_01", 0, 2.6, ""], ["flower_empodium", 0, 2.6, ""], ["weed_plant_02", 1, 2.6, ""], ["dry_branches_medium_01", 0, 1.0, ""], ["vigne", 0, 1.0, ""]]
 const PAS := 6.0
 const SECTEUR := 32.0
 const GRAND_SECTEUR := 128.0
@@ -35,6 +35,9 @@ var pret := false
 
 ## Par secteur : liste de [espèce, Transform3D].
 var _secteurs := {}
+var _teintes := {}
+## Ce qui pousse : numéros d'ESPECES en bas, sur les hauteurs (au-delà de « seuil » mètres) et isolés dans les prés ; limites d'altitude.
+var _pousse := {"bas": [0, 1, 2, 3, 4], "haut": [5, 6, 7, 8], "morts": [9, 10], "seuil": 36.0, "arbres": 105.0, "pierriers": 74.0, "herbe": 82.0, "graine": 4051}
 var _proches := {}
 var _formes := []
 var _petites := []
@@ -72,12 +75,14 @@ func semer() -> void:
 	for nom in ESPECES:
 		_formes.append(forme(nom))
 	for p in SOUS_BOIS:
-		var v := Nature.variantes(p[0], p[3]) if p[0] != "buisson" else ([Feuillu.maillage("buisson")] as Array[Mesh])
+		var v := Nature.variantes(p[0], p[3]) if not Feuillu.FORMES.has(p[0]) else ([Feuillu.maillage(p[0])] as Array[Mesh])
 		_petites.append(v[p[1] % v.size()])
 	_poser_lointains()
 	_matiere_herbe = ShaderMaterial.new()
 	_matiere_herbe.shader = preload("res://scenes/world/herbe_royaume.gdshader")
 	_matiere_herbe.set_shader_parameter("bruit", terrain.bruit())
+	for nom in _teintes:
+		_matiere_herbe.set_shader_parameter(nom, _teintes[nom])
 	_touffe = preload("res://scripts/herbe.gd").touffe()
 	_corps = StaticBody3D.new()
 	_corps.name = "Troncs"
@@ -91,6 +96,12 @@ func semer() -> void:
 		_troncs.append(c)
 	pret = true
 	set_process(true)
+
+
+## Réglages propres au royaume (constante FORET de ses données).
+func regler(r: Dictionary) -> void:
+	_teintes = terrain.reglages
+	_pousse.merge(r, true)
 
 
 func regler_densite(part: float) -> void:
@@ -110,7 +121,13 @@ static func forme(nom: String) -> Mesh:
 
 func _calculer() -> void:
 	var h := RandomNumberGenerator.new()
-	h.seed = 4051
+	h.seed = _pousse["graine"]
+	var bas: Array = _pousse["bas"]
+	var haut: Array = _pousse["haut"]
+	var morts: Array = _pousse["morts"]
+	var seuil: float = _pousse["seuil"]
+	var pierriers: float = _pousse["pierriers"]
+	var limite: float = _pousse["arbres"]
 	var n := int(440.0 / PAS)
 	for j in range(-n, n):
 		if _abandon:
@@ -121,7 +138,7 @@ func _calculer() -> void:
 			var des := h.randf()
 			var choix := h.randf()
 			var y := terrain.altitude(x, z)
-			if y < 3.6 or y > 105.0:
+			if y < 3.6 or y > limite:
 				continue
 			var m := terrain.masque(x, z)
 			if m.r > 0.12 or m.g > 0.1:
@@ -133,21 +150,21 @@ func _calculer() -> void:
 				if raide > 0.5 and des < 0.09:
 					espece = ROCHER
 					taille = h.randf_range(0.7, 2.0)
-			elif y > 74.0:
+			elif y > pierriers:
 				if des < 0.03:
 					espece = ROCHER
 			elif m.b > 0.3 and des < smoothstep(0.25, 0.7, m.b) * 0.66:
 				if choix < 0.05:
-					espece = 10 if choix < 0.025 else 9
-				elif y > 36.0 or sin(x * 0.021 + 2.0 * sin(z * 0.017)) > 0.55:
-					espece = 5 + int(choix * 40.0) % 4
+					espece = morts[int(choix * 1000.0) % morts.size()]
+				elif y > seuil or sin(x * 0.021 + 2.0 * sin(z * 0.017)) > 0.55:
+					espece = haut[int(choix * 40.0) % haut.size()]
 				else:
-					espece = int(choix * 50.0) % 5
-			elif y > 38.0 and des < 0.14:
-				espece = 5 + int(choix * 40.0) % 4
+					espece = bas[int(choix * 50.0) % bas.size()]
+			elif y > seuil + 2.0 and des < 0.14:
+				espece = haut[int(choix * 40.0) % haut.size()]
 				taille *= 0.8
 			elif des < 0.022:
-				espece = int(choix * 50.0) % 5
+				espece = bas[int(choix * 50.0) % bas.size()]
 			elif des < 0.03:
 				espece = ROCHER
 				taille = h.randf_range(0.5, 1.5)
@@ -353,6 +370,8 @@ func _exit_tree() -> void:
 func _calculer_dalle(cle: Vector2i) -> void:
 	var h := RandomNumberGenerator.new()
 	h.seed = hash(cle)
+	var vignes: bool = _pousse.get("vignes", false)
+	var herbe_max: float = _pousse["herbe"]
 	var milieu := Vector3((cle.x + 0.5) * DALLE, 0, (cle.y + 0.5) * DALLE)
 	milieu.y = terrain.altitude(milieu.x, milieu.z)
 	var brins := PackedFloat32Array()
@@ -362,12 +381,23 @@ func _calculer_dalle(cle: Vector2i) -> void:
 		var m := terrain.masque(x, z)
 		var y := terrain.altitude(x, z)
 		var des := h.randf()
-		if y < 3.2 or y > 82.0 or m.r > 0.05 + des * 0.12 or terrain.normale(x, z).y < 0.78:
+		if y < 3.2 or y > herbe_max or m.r > 0.05 + des * 0.12 or terrain.normale(x, z).y < 0.78:
 			continue
 		var genre := 0.0
 		var haut := h.randf_range(0.65, 1.3)
 		var large := 1.15
-		if m.g > 0.3:
+		if m.g > 0.1 and m.g < 0.3:
+			continue
+		if m.g > 0.85:
+			# Rizière inondée : quelques rangs de pousses.
+			if des > 0.22:
+				continue
+			genre = 2.0
+			haut *= 1.1
+		elif m.g > 0.4 and m.g < 0.5 and vignes:
+			if des > 0.12:
+				continue
+		elif m.g > 0.3:
 			# Blé blond ou jeunes pousses vertes.
 			genre = 1.0 if m.g < 0.6 else 2.0
 			haut *= 2.5 if genre == 1.0 else 1.5
@@ -385,7 +415,7 @@ func _calculer_dalle(cle: Vector2i) -> void:
 		var m := terrain.masque(x, z)
 		var y := terrain.altitude(x, z)
 		var des := h.randf()
-		if y < 3.8 or y > 72.0 or m.r > 0.1 or m.g > 0.1 or terrain.normale(x, z).y < 0.8 or _occupe(x, z):
+		if y < 3.8 or y > herbe_max - 10.0 or m.r > 0.1 or m.g > 0.1 or terrain.normale(x, z).y < 0.8 or _occupe(x, z):
 			continue
 		var e := -1
 		if m.b > 0.45:
@@ -402,6 +432,19 @@ func _calculer_dalle(cle: Vector2i) -> void:
 			plantes[e] = []
 		var taille := h.randf_range(0.7, 1.25) * float(SOUS_BOIS[e][2])
 		plantes[e].append(Transform3D(Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3.ONE * taille), Vector3(x, y - 0.04, z) - milieu))
+	if vignes:
+		# Rangs de vigne serrés, tous les 2,2 m, un pied tous les 1,3 m.
+		var pieds := []
+		for j in 7:
+			for i in 12:
+				var x := (floorf(cle.x * DALLE / 1.3) + i + 0.5) * 1.3
+				var z := (floorf(cle.y * DALLE / 2.2) + j + 0.5) * 2.2
+				var m := terrain.masque(x, z)
+				if m.g < 0.4 or m.g > 0.5 or terrain.normale(x, z).y < 0.9 or absf(x - milieu.x) > DALLE * 0.5 or absf(z - milieu.z) > DALLE * 0.5:
+					continue
+				pieds.append(Transform3D(Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3.ONE * h.randf_range(0.8, 1.1)), Vector3(x + h.randf_range(-0.1, 0.1), terrain.altitude(x, z) - 0.03, z) - milieu))
+		if not pieds.is_empty():
+			plantes[9] = pieds
 	_resultat = {"milieu": milieu, "brins": brins, "plantes": plantes}
 
 

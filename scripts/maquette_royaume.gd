@@ -11,6 +11,7 @@ const RELIEF := 1.25
 const GROS := 2.6
 const Chantier := preload("res://scripts/chantier_regne.gd")
 const Batisses := preload("res://scripts/batisses_royaume.gd")
+const Royaumes := preload("res://scripts/royaumes.gd")
 
 var id := "orvelane"
 var regne: Node
@@ -38,6 +39,9 @@ func _ready() -> void:
 	var peinture := ShaderMaterial.new()
 	peinture.shader = load("res://scenes/world/maquette.gdshader")
 	peinture.set_shader_parameter("peinture", load(DOSSIER + id + ".webp"))
+	var sol_du_pays: Dictionary = Royaumes.option(Royaumes.DONNEES[id], "TERRAIN", {})
+	var roche: Color = sol_du_pays.get("roche_teinte", Color.WHITE)
+	peinture.set_shader_parameter("roche_teinte", Vector3(roche.r, roche.g, roche.b))
 	terre.material_override = peinture
 	add_child(terre)
 	var mer := MeshInstance3D.new()
@@ -52,8 +56,9 @@ func _ready() -> void:
 	add_child(mer)
 	_semer_la_foret(relief.get_meta("arbres"))
 	_semer_les_maisons(relief.get_meta("maisons"))
+	var habit: Dictionary = Royaumes.option(Royaumes.DONNEES[id], "PALETTE", {})
 	for l: Array in regne.R.MAQUETTE:
-		_miniature(Batisses.creer(l[0], l[4]), Vector2(l[1], l[2]), l[3], l[5])
+		_miniature(Batisses.creer(l[0], l[4].merged({"palette": habit})), Vector2(l[1], l[2]), l[3], l[5])
 	suivre()
 	regne.change.connect(suivre)
 
@@ -142,7 +147,7 @@ func suivre() -> void:
 		_poses[o] = true
 		var f: Dictionary = roy.ouvrages[o]
 		var p: Vector3 = f["place"]
-		var n := _miniature(Chantier.assembler(f["fiche"]["pose"]), Vector2(p.x, p.z), rad_to_deg(f["angle"]))
+		var n := _miniature(Chantier.assembler(f["fiche"]["pose"], null, id), Vector2(p.x, p.z), rad_to_deg(f["angle"]))
 		var fini := n.scale
 		n.scale = fini * 0.01
 		create_tween().tween_property(n, "scale", fini, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -1,7 +1,9 @@
 extends SceneTree
-## ATTENTION : ce test efface la sauvegarde. Lancer : godot --headless --fixed-fps 60 --path . -s res://tests/test_regne.gd -- <regles | terrain>
+## ATTENTION : ce test efface la sauvegarde. Lancer : godot --headless --fixed-fps 60 --path . -s res://tests/test_regne.gd -- <regles | terrain> [royaume]
 ## Gouverner Orvelane : les cartes, les jours, les audiences, les voisins, les découvertes, l'écran ; puis les chantiers dans le pays,
 ## la bataille dans la cour et la table de la salle du trône.
+## Le royaume essayé (2e argument : `-- terrain valcendre`).
+var qui := "orvelane"
 var ok := 0
 var rate := 0
 var gs: Node
@@ -59,19 +61,20 @@ func _initialize() -> void:
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://sauvegarde.json"))
 	create_timer(200.0, true, false, true).timeout.connect(quit.bind(3))
+	if OS.get_cmdline_user_args().size() > 1: qui = OS.get_cmdline_user_args()[1]
 	gs = root.get_node("GameState"); gs.titre_vu = true; gs.creation_a_faire = false
 	change_scene_to_file("res://scenes/main.tscn")
 	for i in 10: await physics_frame
 	m = current_scene
 	j = get_first_node_in_group("joueur")
-	roy = m.get_node("Ile_orvelane")
-	c = m.get_node("Couronne_orvelane")
+	roy = m.get_node("Ile_" + qui)
+	c = m.get_node("Couronne_" + qui)
 	D = c.D
-	r = m.get_node("Regne_orvelane")
+	r = m.get_node("Regne_" + qui)
 	gs.pieces_or = 5000
 	# Elle ne meurt pas pendant le test.
 	j.set_collision_layer_value(1, true)
-	j.global_position = roy.to_global(Vector3(-196, 60, 0))
+	j.global_position = roy.to_global(Vector3(roy.Donnees.LIEUX["chateau"]["centre"].x, 75, roy.Donnees.LIEUX["chateau"]["centre"].y))
 	await roy.tout_preparer(j.global_position)
 	for cle in roy.lieux: roy.lieux[cle].peupler(true)
 	await t(0.8)
@@ -107,12 +110,12 @@ func les_regles() -> void:
 	for l in r.R.LIEUX:
 		for o in r.R.LIEUX[l]["ouvrages"]:
 			nombre += 1
-			if not ResourceLoader.exists("res://assets/textures/regne/orvelane/%s.webp" % o["id"]): sans.append(o["id"])
+			if not image(o["id"]): sans.append(o["id"])
 	for a in r.R.ACTIONS.keys() + r.R.ACTIONS_ENNEMI.keys():
-		if not ResourceLoader.exists("res://assets/textures/regne/orvelane/action_%s.webp" % a): sans.append(a)
+		if not image("action_" + a) and not image("action_" + a, "orvelane"): sans.append(a)
 	for d in r.R.DECOUVERTES:
 		for p in d["pas"]:
-			if not ResourceLoader.exists("res://assets/textures/regne/orvelane/%s.webp" % p["id"]): sans.append(p["id"])
+			if not image(p["id"]): sans.append(p["id"])
 	v("trente ouvrages, chaque carte a son image", nombre == 30 and sans.is_empty(), sans)
 	var longs := []
 	for a in r.R.AUDIENCES:
@@ -166,13 +169,14 @@ func les_regles() -> void:
 	# Les voisins.
 	r.donner("or", 5000)
 	r.etat()["ordres"] = 3
-	var amitie: int = r.etat()["amities"]["escale"]
-	v("trois cartes au plus chez un voisin", r.cartes("escale").size() in [1, 2, 3])
+	var ami: String = r.R.VOISINS.keys()[0]
+	var amitie: int = r.etat()["amities"][ami]
+	v("trois cartes au plus chez un voisin", r.cartes(ami).size() in [1, 2, 3])
 	for essai in 30:
 		r.etat()["ordres"] = 3
-		for a in r.cartes("escale"):
+		for a in r.cartes(ami):
 			if r.empeche(a) == "": r.jouer(a)
-	v("l'amitié mène à l'alliance", int(r.etat()["amities"]["escale"]) > amitie and "escale:alliance" in r.etat()["traites"], r.etat()["traites"])
+	v("l'amitié mène à l'alliance", int(r.etat()["amities"][ami]) > amitie and ami + ":alliance" in r.etat()["traites"], r.etat()["traites"])
 	r.etat()["ordres"] = 3
 	v("l'ennemi a ses cartes", r.cartes("amiraute").size() > 0)
 	# Les découvertes.
@@ -216,7 +220,7 @@ func l_ecran() -> void:
 	r.etat()["audience"] = r.R.AUDIENCES[0]["id"]
 	r.etat()["ordres"] = 2
 	r.donner("or", 400)
-	m.ouvrir_table("orvelane")
+	m.ouvrir_table(qui)
 	var ec: Node = null
 	for i in 20:
 		await process_frame
@@ -258,6 +262,16 @@ func l_ecran() -> void:
 	r.etat()["bati"]["voliere"] = 1
 	carte_.ouvrir()
 	v("la volière permet de gouverner de loin", carte_._gouverner.visible)
+	# Deux royaumes couronnés : la carte propose celui que l'on montre.
+	var autre: Node = m.get_node("Regne_" + ("valcendre" if qui == "orvelane" else "orvelane"))
+	gs.drapeaux["couronnes"][autre.id] = {"acte": "fini", "decision": "prise"}
+	autre.etat()["bati"]["voliere"] = 0
+	var montres := []
+	for x in [autre, r]:
+		carte_._survoler(carte_._vers_carte(carte_.Iles.ILES[x.id]["position"]))
+		montres.append(carte_._propose == x and carte_._gouverner.text.contains(x.R.NOM))
+	v("à deux royaumes, on choisit en montrant", montres == [true, true], montres)
+	gs.drapeaux["couronnes"].erase(autre.id)
 	carte_._ouvrir_la_table(); await t(0.4)
 	v("la table s'ouvre depuis la carte", m.get_node_or_null("TableRoyaume") != null and not carte_.fond.visible)
 	m.get_node("TableRoyaume").partir(); await t(0.8)
@@ -287,7 +301,7 @@ func le_terrain() -> void:
 	roy.suivre_le_regne(); await t(0.5)
 	v("les trente bâtiments se dressent", roy.find_children("Ouvrage_*", "", false, false).size() == 30)
 	# La bataille dans la cour.
-	var b = m.get_node("Bataille_orvelane")
+	var b = m.get_node("Bataille_" + qui)
 	await va(c.dans_la_cour(Vector2(0, 8)))
 	r.etat()["bataille"] = 7
 	await t(2.0)
@@ -316,3 +330,7 @@ func le_terrain() -> void:
 		v("E ouvre la table", m.get_node_or_null("TableRoyaume") != null)
 		m.get_node("TableRoyaume").partir(); await t(0.8)
 		v("et on revient dans la salle", not paused and is_instance_valid(c.salle))
+
+
+func image(nom: String, pays := "") -> bool:
+	return ResourceLoader.exists("res://assets/textures/regne/%s/%s.webp" % [pays if pays else qui, nom])

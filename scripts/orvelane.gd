@@ -11,6 +11,17 @@ extends RefCounted
 const NOM := "Orvelane"
 const LAC := {"centre": Vector2(70, 92), "rayon": 46.0, "eau": 15.5}
 
+## Le ponton du port : là où les bateaux accostent. QUAI : où l'on arrive en voyage.
+const PONTON := {"zone": Rect2(-435, 30, 46, 12), "bout": Vector3(-431, 3.9, 40.8)}
+const QUAI := Vector2(-366, 46)
+## La tour du Mont Veilleur (scripts/fanal_royaume.gd).
+const FANAL := Vector2(104, -121)
+## Mission → drapeau qui la réussit, et lieu où aller.
+const EXPLOITS := [["baron_ronce", "chef_orvelane"], ["fanal_rallume", "fanal_orvelane"]]
+const LIEUX_DES_MISSIONS := {"fanal_rallume": "fanal", "baron_ronce": "abbaye"}
+## Lieux sans nom sur la carte du monde (trop près d'un autre).
+const SANS_NOM := ["place", "carrefour", "bergerie"]
+
 const LIEUX := {
 	"port": {"nom": "Port-Orvel, les quais", "court": "Port-Orvel", "centre": Vector2(-368, 40), "rayon": 24.0, "refuge": [2, 5],
 		"batisses": [

@@ -2,12 +2,16 @@ extends RefCounted
 ## Toutes les îles du monde : pour la carte (touche M) et pour construire les îles à thème
 ## (scripts/ile_thematique.gd). Positions en mètres dans le monde (nord = -Z).
 
+## Le monde connu (x, z) : les bateaux n'en sortent pas, la carte le montre en entier.
+const MONDE := Rect2(-720, -660, 2340, 2170)
+
 const MERS := [
 	{"nom": "Mer des Alizés", "centre": Vector2(0, 60), "couleur": Color(0.55, 0.8, 0.95)},
 	{"nom": "Mer des Brumes", "centre": Vector2(-400, -60), "couleur": Color(0.6, 0.7, 0.7)},
 	{"nom": "Mer de Cendre", "centre": Vector2(380, -330), "couleur": Color(0.9, 0.55, 0.4)},
 	{"nom": "Mer de Givre", "centre": Vector2(-120, -420), "couleur": Color(0.85, 0.95, 1.0)},
 	{"nom": "Mer des Naufrages", "centre": Vector2(-360, 330), "couleur": Color(0.55, 0.6, 0.75)},
+	{"nom": "Mer des Forges", "centre": Vector2(640, 1040), "couleur": Color(0.95, 0.6, 0.42), "rayon": 500.0},
 	{"nom": "Mer d'Orvelane", "centre": Vector2(1080, 60), "couleur": Color(0.6, 0.85, 0.8), "rayon": 520.0},
 	{"nom": "Mer d'Ocre", "centre": Vector2(530, 410), "couleur": Color(0.95, 0.72, 0.42)},
 	{"nom": "Mer des Vents Hauts", "centre": Vector2(-660, 130), "couleur": Color(0.75, 0.88, 0.95)},
@@ -85,6 +89,11 @@ const ILES := {
 		"dangers": "La Compagnie du Silence.",
 		"materiaux": ["corail", "nacre", "perle"], "bandits": 0},
 	# Un royaume : bien plus grand, construit par scripts/royaume.gd à partir de scripts/orvelane.gd.
+	"valcendre": {"nom": "Royaume de Valcendre", "position": Vector2(640, 1040), "rayon": 430.0, "niveau": 4,
+		"mer": "Mer des Forges", "theme": "royaume", "couleur": Color(0.72, 0.36, 0.22),
+		"description": "Le pays des maîtres forgerons. Enclumont grimpe en gradins jusqu'au palais-forge, où un viaduc amène la lave du volcan. Au sud, les rizières des Cent-Marches et les Bains de Brume.",
+		"dangers": "Les Scorieux tiennent la carrière. Le volcan dort mal.",
+		"materiaux": ["fer", "cuir", "teinture", "coton", "fil_or"], "bandits": 0},
 	"orvelane": {"nom": "Royaume d'Orvelane", "position": Vector2(1150, 60), "rayon": 440.0, "niveau": 3,
 		"mer": "Mer d'Orvelane", "theme": "royaume", "couleur": Color(0.45, 0.62, 0.32),
 		"description": "Un vrai royaume : la capitale Port-Orvel et son château, les moulins des Meules, les ruches de Combe-aux-Ruches, le Bois-Chuchotant et, au-dessus de tout, le Mont Veilleur et son feu éteint.",

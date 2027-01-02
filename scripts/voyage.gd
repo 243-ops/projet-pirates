@@ -7,7 +7,6 @@ const Drapeau = preload("res://scenes/world/drapeau_voyage.gd")
 const Navigation = preload("res://scripts/navigation.gd")
 ## Mètres parcourus en une heure de jeu.
 const METRES_PAR_HEURE := 260.0
-const PORT_D_ORVELANE := Vector3(-366, 0, 46)
 
 var drapeaux := {}
 var en_cours := false

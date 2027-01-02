@@ -60,6 +60,8 @@ const DELAI_ENCHAINEMENT := 0.75
 const ACCELERATION := 55.0
 const ACCELERATION_AIR := 22.0
 const CHAMP := 70.0
+## Secondes restantes, les bottes prises dans la cire (Maître Cachet) : on marche au ralenti, mais la roulade en sort.
+var englue := 0.0
 var garde := GARDE_DE_BASE
 ## Manette : L3 lance la course jusqu'à ce qu'on relâche le stick ; A qui ferme un dialogue ne fait pas sauter.
 var course_manette := false
@@ -364,7 +366,8 @@ func _physics_process(delta: float) -> void:
 
 	var bloque := mort or GameState.en_dialogue
 	var direction := Vector3.ZERO
-	var bonus_vitesse := (1.0 + GameState.stat("vitesse")) * (0.5 if en_garde else 1.0)
+	englue = maxf(englue - delta, 0.0)
+	var bonus_vitesse := (1.0 + GameState.stat("vitesse")) * (0.5 if en_garde else 1.0) * (0.35 if englue > 0.0 else 1.0)
 	var vitesse := VITESSE_MARCHE * bonus_vitesse
 	if not bloque:
 		if not Input.is_action_pressed(&"sauter"):

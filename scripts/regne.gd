@@ -5,7 +5,7 @@ extends Node
 
 signal change
 
-const REGNES := {"orvelane": preload("res://scripts/regnes/orvelane.gd")}
+const REGNES := {"orvelane": preload("res://scripts/regnes/orvelane.gd"), "valcendre": preload("res://scripts/regnes/valcendre.gd")}
 const Couronne := preload("res://scripts/couronne.gd")
 const Fouilles := preload("res://scripts/fouilles.gd")
 const RESSOURCES := ["nourriture", "or", "savoir", "moral"]
@@ -139,7 +139,11 @@ func defense() -> int:
 
 
 func _rabais() -> float:
-	return 0.75 if "chantepierre" in etat()["decouvertes"] else 1.0
+	for c: Dictionary in R.DECOUVERTES:
+		for p: Dictionary in c["pas"]:
+			if p.has("rabais") and p["id"] in etat()["decouvertes"]:
+				return 1.0 - float(p["rabais"])
+	return 1.0
 
 
 func prix(carte: Dictionary) -> int:

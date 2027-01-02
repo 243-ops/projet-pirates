@@ -56,3 +56,9 @@ Tu veux aider ? Choisis une tâche, ouvre une *Issue* pour dire que tu t'en occu
 - [x] La Vieille Dormeuse, l'île-tortue : le village des Berceurs, la grande conque, la carrière de Maître Rabot
 - [x] Caillou-du-Phare (minuscule)
 - [x] Aurore boréale sur la Mer de Givre
+
+## Les vingt royaumes
+
+- [x] 1. Orvelane : « Le Trône vide », et le premier royaume à gouverner
+- [x] 2. Valcendre : « La Couronne refondue », la cité en terrasses, le volcan et le palais-forge
+- [ ] 3 à 20 : voir `PLAN.md`

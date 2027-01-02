@@ -7,7 +7,7 @@ const Iles := preload("res://scripts/iles.gd")
 const TerrainRoyaume := preload("res://scripts/terrain_royaume.gd")
 const Foret := preload("res://scripts/foret_royaume.gd")
 const Lieu := preload("res://scripts/lieux_royaume.gd")
-const Donnees := preload("res://scripts/orvelane.gd")
+const Royaumes := preload("res://scripts/royaumes.gd")
 const Fanal := preload("res://scripts/fanal_royaume.gd")
 
 ## Distances : à la côte pour le sol et les bâtisses, au bord d'un lieu pour ses habitants.
@@ -16,6 +16,9 @@ const PEUPLER := 200.0
 const CACHER := 380.0
 
 @export var id := "orvelane"
+
+## Le fichier de données de ce royaume.
+var Donnees: GDScript
 
 var terrain: TerrainRoyaume
 var foret: Foret
@@ -37,12 +40,15 @@ func _ready() -> void:
 	rayon = Iles.ILES[id]["rayon"]
 	nom_ile = Iles.ILES[id]["nom"]
 	super._ready()
+	Donnees = Royaumes.DONNEES[id]
 	terrain = TerrainRoyaume.new()
+	terrain.carte = id
+	terrain.reglages = Royaumes.option(Donnees, "TERRAIN", {})
 	terrain.name = "Terrain"
 	add_child(terrain)
 	a_un_ponton = true
-	zone_ponton = Rect2(-435, 30, 46, 12)
-	bout_du_ponton = Vector3(-431, 3.9, 40.8)
+	zone_ponton = Donnees.PONTON["zone"]
+	bout_du_ponton = Donnees.PONTON["bout"]
 	for cle in Donnees.LIEUX:
 		var f: Dictionary = Donnees.LIEUX[cle].duplicate(true)
 		var l := Lieu.new()
@@ -84,6 +90,9 @@ func _placer_maisons() -> void:
 			var a: float = TAU * i / r["nombre"] + h.randf_range(-0.05, 0.05)
 			var d: float = r["rayon"] + h.randf_range(-1.0, 2.5)
 			_essayer_maison(l, l.position + Vector3(sin(a) * d, 0, cos(a) * d), a + PI + h.randf_range(-0.12, 0.12), h.randi() % 6)
+	# Cité en gradins : places relevées à la main sur le terrain ([x, z, degrés, modèle]).
+	for c: Array in Royaumes.option(Donnees, "CITE", []):
+		_essayer_maison(lieux["place"], Vector3(c[0], 0, c[1]), deg_to_rad(c[2]), c[3])
 	for rue in Donnees.RUES:
 		var h := RandomNumberGenerator.new()
 		h.seed = rue["graine"]
@@ -104,7 +113,7 @@ func _essayer_maison(l: Lieu, p: Vector3, angle: float, v: int) -> void:
 	for z in _place_prise:
 		if Vector2(p.x - z.x, p.z - z.y).length() < z.z + 4.6:
 			return
-	var m: Array = Lieu.MAISONS[v]
+	var m: Array = Royaumes.option(Donnees, "MAISONS", Lieu.MAISONS)[v]
 	var t := Transform3D(Basis(Vector3.UP, angle), p)
 	var devant: Vector3 = t * Vector3(0, 0, m[1] * 0.5 + 0.8)
 	var y := terrain.altitude(devant.x, devant.z)
@@ -253,6 +262,7 @@ func _ouvrir_un_chantier(cle: String) -> Node3D:
 	var c: Node3D = preload("res://scripts/chantier_regne.gd").new()
 	c.name = "Ouvrage_" + cle
 	c.fiche = o["fiche"]
+	c.pays = id
 	var p: Vector3 = o["place"]
 	# Le sol de l'ouvrage est au plus haut de la pente ; la pierre descend dessous.
 	var haut := terrain.altitude(p.x, p.z)
@@ -343,19 +353,30 @@ func _afficher(vite := false) -> void:
 	foret.name = "Foret"
 	foret.terrain = terrain
 	foret.zones_libres = zones_libres()
+	foret.regler(Royaumes.option(Donnees, "FORET", {}))
 	add_child(foret)
 	for cle in lieux:
 		if vite:
 			lieux[cle].batir(true)
 		else:
 			await lieux[cle].batir()
-	fanal = Fanal.new()
-	fanal.name = "Feu"
-	fanal.position = Vector3(104, terrain.altitude(104, -121), -121)
-	add_child(fanal)
+	var ou: Variant = Royaumes.option(Donnees, "FANAL")
+	if ou is Vector2:
+		fanal = Fanal.new()
+		fanal.name = "Feu"
+		fanal.position = Vector3(ou.x, terrain.altitude(ou.x, ou.y), ou.y)
+		add_child(fanal)
+	# Ce qui n'existe que dans ce pays (volcan, bains, évents…).
+	var decor: Variant = Royaumes.option(Donnees, "DECOR")
+	if decor is String:
+		var d: Node3D = load(decor).new()
+		d.name = "Decor"
+		d.royaume = self
+		add_child(d)
 	recolte = preload("res://scripts/recolte_royaume.gd").new()
 	recolte.name = "Recolte"
 	recolte.terrain = terrain
+	recolte.regler(Royaumes.option(Donnees, "RECOLTE", {}))
 	recolte.zones_libres = foret.zones_libres
 	add_child(recolte)
 	await foret.semer()
@@ -373,8 +394,10 @@ func zones_libres() -> Array[Vector3]:
 	for cle in lieux:
 		var f: Dictionary = lieux[cle].fiche
 		z.append(Vector3(f["centre"].x, f["centre"].y, f["rayon"] - 4.0))
-	var lac: Dictionary = Donnees.LAC
-	z.append(Vector3(lac["centre"].x, lac["centre"].y, lac["rayon"] - 1.0))
+	var lac: Dictionary = Royaumes.option(Donnees, "LAC", {})
+	if not lac.is_empty():
+		z.append(Vector3(lac["centre"].x, lac["centre"].y, lac["rayon"] - 1.0))
+	z.append_array(Royaumes.option(Donnees, "ZONES_NUES", []))
 	return z
 
 
@@ -404,15 +427,17 @@ func _suivre(p: Vector3, vite: bool) -> void:
 	_verifier_missions()
 
 
-## Baron déjà vaincu ou fanal déjà allumé avant d'avoir accepté la mission : ça compte quand même.
+## Exploit déjà accompli avant d'avoir accepté la mission (chef vaincu, fanal allumé) : ça compte quand même.
 func _verifier_missions() -> void:
-	for m in [["baron_ronce", "chef_orvelane"], ["fanal_rallume", "fanal_orvelane"]]:
+	for m: Array in Donnees.EXPLOITS:
 		if GameState.drapeaux.get(m[1], false) and GameState.etat_mission(m[0]) == GameState.MISSION_EN_COURS and not GameState.mission_reussie(m[0]):
 			GameState.ajouter_compteur(m[0])
 
 
 func _poser_lac() -> void:
-	var lac: Dictionary = Donnees.LAC
+	var lac: Dictionary = Royaumes.option(Donnees, "LAC", {})
+	if lac.is_empty():
+		return
 	var d := CylinderMesh.new()
 	d.top_radius = lac["rayon"] + 6.0
 	d.bottom_radius = d.top_radius

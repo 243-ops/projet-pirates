@@ -21,7 +21,7 @@ func _ready() -> void:
 	coussin.mesh = P.tour(P.lisse([[0.001, 0.97], [0.16, 0.975], [0.235, 1.02], [0.17, 1.07], [0.001, 1.055]]), 64, carre)
 	coussin.material_override = P.matiere(Color(0.3, 0.02, 0.045), 0.0, 0.9, 0.0, 1.0, 30.0)
 	add_child(coussin)
-	var o := Joyaux.objet("orvelane")
+	var o := Joyaux.objet(couronne.D.get_script_constant_map().get("JOYAU", "orvelane"))
 	o.position.y = 1.085
 	add_child(o)
 	var corps := StaticBody3D.new()

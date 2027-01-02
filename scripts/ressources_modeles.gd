@@ -859,3 +859,49 @@ func _bernacle() -> void:
 			_nappe(bec, func(u: float, v: float) -> Vector3:
 				var x := (u * 2.0 - 1.0)
 				return o + Vector3(x * r * 0.4 * (1.0 - v * v * 0.75), h * (0.55 + 0.52 * v), s * r * (0.3 * (1.0 - x * x) * (1.0 - v) + 0.035)), 10, 6)
+
+
+## Marteau de maître forgeron (mission de Valcendre).
+## Une manivelle de vanne : volant de fonte à cinq rayons, poignée de bois, moyeu carré.
+func _manivelle() -> void:
+	var fonte := _glane("fonte_vanne", Color(0.09, 0.14, 0.14), Color(0.3, 0.13, 0.06), {"taches": 0.45, "rugueux": 0.5, "metal": 0.6, "relief": 0.6})
+	var bois := _glane("manche", Color(0.16, 0.08, 0.04), Color(0.3, 0.17, 0.09), {"taches": 0.3, "rugueux": 0.6, "stries": 0.5, "relief": 0.4})
+	var t := _tourne(Vector3(0, 0.11, 0), 26, 0, _h(-20, 20))
+	var jante := []
+	for i in 29:
+		var a := TAU * i / 28.0
+		jante.append(t * Vector3(cos(a) * 0.2, 0, sin(a) * 0.2))
+	_tige(fonte, jante, 0.018, 0.018)
+	for k in 5:
+		var a := TAU * k / 5.0
+		_tige(fonte, [t * Vector3.ZERO, t * Vector3(cos(a + 0.2) * 0.1, 0.012, sin(a + 0.2) * 0.1), t * Vector3(cos(a) * 0.2, 0, sin(a) * 0.2)], 0.015, 0.012)
+	_tour(fonte, [Vector2(0.0, -0.05), Vector2(0.034, -0.05), Vector2(0.045, -0.02), Vector2(0.045, 0.02), Vector2(0.03, 0.035), Vector2(0.0, 0.035)], t, 12)
+	_tour(bois, [Vector2(0.0, 0.0), Vector2(0.02, 0.01), Vector2(0.027, 0.06), Vector2(0.02, 0.12), Vector2(0.0, 0.13)], t * Transform3D(Basis(), Vector3(0.2, 0.0, 0)), 10)
+
+
+## Une grappe de braise : raisins presque noirs au cœur rouge, rafle et deux feuilles de cendre.
+func _grappe() -> void:
+	var grain := _glane("raisin_braise", Color(0.13, 0.015, 0.03), Color(0.55, 0.06, 0.02), {"taches": 0.5, "rugueux": 0.18, "relief": 0.1, "nacre": 0.2})
+	var rafle := _glane("rafle", Color(0.16, 0.13, 0.05), Color(0.27, 0.2, 0.09), {"rugueux": 0.8, "stries": 0.5})
+	var feuille := _glane("feuille_vigne", Color(0.32, 0.12, 0.04), Color(0.5, 0.25, 0.07), {"taches": 0.5, "rugueux": 0.75})
+	for k in 46:
+		var u := k / 46.0
+		var r := 0.085 * (1.0 - u) * (0.55 + 0.45 * sin(u * 9.0 + 1.2)) + 0.02
+		var a := k * 2.399
+		_motte(grain, Vector3(cos(a) * r, 0.045 + 0.05 * absf(sin(a * 0.7)) * (1.0 - u), -0.11 + 0.27 * u + sin(a) * r * 0.25), Vector3.ONE * _h(0.021, 0.027), 0.03, 10, 7)
+	_tige(rafle, [Vector3(0, 0.07, -0.1), Vector3(0.01, 0.09, -0.17), Vector3(-0.03, 0.08, -0.25)], 0.007, 0.01)
+	for s in [-1.0, 1.0]:
+		_motte(feuille, Vector3(s * 0.075, 0.075, -0.16), Vector3(0.075, 0.006, 0.06), 0.3, 12, 6)
+
+
+func _marteau() -> void:
+	var bois := _glane("manche", Color(0.16, 0.08, 0.04), Color(0.3, 0.17, 0.09), {"taches": 0.3, "rugueux": 0.6, "stries": 0.5, "relief": 0.4})
+	var acier := _glane("fer_minerai", Color(0.3, 0.29, 0.29), Color(0.4, 0.37, 0.35), {"taches": 0.35, "rugueux": 0.34, "metal": 0.95, "relief": 0.5})
+	var cuivre := _glane("cuivre_marteau", Color(0.5, 0.22, 0.1), Color(0.7, 0.36, 0.18), {"taches": 0.3, "rugueux": 0.3, "metal": 0.95, "relief": 0.2})
+	var penche := Transform3D(Basis(Vector3.BACK, 0.5 + 0.12 * _h(0, 3)), Vector3(0.12, 0.05, 0))
+	_tour(bois, [Vector2(0.0, 0.0), Vector2(0.026, 0.01), Vector2(0.03, 0.06), Vector2(0.021, 0.16), Vector2(0.02, 0.5), Vector2(0.0, 0.52)], penche, 10)
+	_tour(cuivre, [Vector2(0.03, 0.02), Vector2(0.033, 0.03), Vector2(0.033, 0.055), Vector2(0.03, 0.06)], penche, 10)
+	_boite(acier, Vector3(0.11, 0.11, 0.12), penche * Transform3D(Basis(), Vector3(0.0, 0.47, 0)))
+	_boite(acier, Vector3(0.13, 0.13, 0.05), penche * Transform3D(Basis(), Vector3(0.0, 0.47, 0.085)))
+	_boite(acier, Vector3(0.04, 0.11, 0.1), penche * Transform3D(Basis(), Vector3(0.0, 0.47, -0.1)))
+	_boite(cuivre, Vector3(0.118, 0.018, 0.124), penche * Transform3D(Basis(), Vector3(0.0, 0.47, 0)))

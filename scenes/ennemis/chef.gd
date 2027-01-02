@@ -16,9 +16,11 @@ const CHEFS := {
 	"marais": {"nom": "Le Veilleur Noyé", "couleur": Color(0.45, 0.95, 0.6), "replique": "Encore une lumière… à éteindre."},
 	"braisebec": {"nom": "Henrik Cœur-de-Forge", "couleur": Color(1.0, 0.45, 0.12), "replique": "Approche, que je te martèle !"},
 	"givre": {"nom": "Mordgel", "couleur": Color(0.5, 0.85, 1.0), "replique": "Le froid garde tout. Il te gardera aussi."},
+	"valcendre": {"nom": "Le Marteleur", "couleur": Color(1.0, 0.42, 0.1), "replique": "Tu entends battre, là-dessous ? C'est mon enclume. Et tu es posé dessus."},
 	"orvelane": {"nom": "Le Baron Ronce", "couleur": Color(0.75, 0.95, 0.25), "replique": "Cette terre m'a tout pris. Je la reprends, épine par épine."},
 	"aubemer": {"nom": "La Commodore Sourdine", "couleur": Color(0.72, 0.78, 0.9), "replique": "Une île, c'est un nom sur une carte. J'efface les noms."},
 	"battant": {"nom": "L'Amirale Séverine Battant", "couleur": Color(1.0, 0.68, 0.32), "replique": "En mesure, je vous prie."},
+	"cachet": {"nom": "Maître Sixtine Cachet", "couleur": Color(0.62, 0.6, 0.66), "replique": "Ne bougez plus. Ça prend très vite."},
 	"vauclair": {"nom": "Le Comte Ambroise Vauclair", "couleur": Color(0.78, 0.16, 0.3), "replique": "Votre nom, je vous prie ? … Merci. Il est rayé."},
 	"perchoir": {"nom": "Bise-Noire", "couleur": Color(0.62, 0.86, 1.0), "replique": "Le vent est à qui sait le boucher, petit pirate."},
 	"sablier": {"nom": "Le Marchand d'Heures", "couleur": Color(1.0, 0.7, 0.28), "replique": "Ton temps, petit pirate… Je le rachète au poids."},
@@ -144,9 +146,11 @@ func _signature(joueur: Node3D, numero: int) -> void:
 		"perchoir": await _trombes(joueur, numero)
 		"sablier": await _cadran(joueur, numero)
 		"dormeuse": await _disques(joueur, numero)
+		"valcendre": await _enclume(joueur, numero)
 		"orvelane": await _ronces(joueur, numero)
 		"aubemer": await _silence(joueur, numero)
 		"vauclair": await _rature(joueur, numero)
+		"cachet": await _sceller(joueur, numero)
 
 
 ## Le sol à cet endroit.
@@ -393,6 +397,54 @@ func _rature(joueur: Node3D, numero: int) -> void:
 		_tache(but)
 		_tourner_vers(joueur.global_position - global_position, 1.0)
 	_impact(_sol(joueur.global_position), 1.5, 0.6, 1.0, _tache)
+
+
+## Maître Cachet : un sceau géant tombe sur le joueur, et laisse une flaque de cire où l'on s'englue. En colère, trois sceaux de suite, puis un anneau de cire autour d'elle.
+func _sceller(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Wave", 1.0)
+	_armer(0.5)
+	for coup in (2 if phase < 2 else 3):
+		if not is_instance_valid(joueur):
+			return
+		var ou := _sol(joueur.global_position + joueur.velocity * Vector3(0.45, 0, 0.45) * float(coup % 2))
+		_tomber(ou, 0.95)
+		_impact(ou, 2.3, 0.95, 1.1, _couler_la_cire.bind(2.3))
+		if not await _attendre(0.85 if phase < 2 else 0.65, numero):
+			return
+	if phase < 2:
+		return
+	for i in 8:
+		var a := TAU * i / 8.0
+		_impact(_sol(global_position + Vector3(sin(a), 0, cos(a)) * 4.2), 1.35, 0.9, 0.7, _couler_la_cire.bind(1.35))
+
+
+## Le sceau de bronze descend du ciel, frappe, puis remonte.
+func _tomber(ou: Vector3, delai: float) -> void:
+	var sceau := MeshInstance3D.new()
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.5, 0.33, 0.17)
+	bronze.metallic = 0.9
+	bronze.roughness = 0.38
+	var P := preload("res://scripts/parures.gd")
+	sceau.mesh = P.tour(P.lisse([[0.01, 0.0], [1.9, 0.0], [2.1, 0.12], [2.05, 0.5], [1.5, 0.75], [0.5, 1.0], [0.32, 2.2], [0.55, 2.7], [0.5, 3.2], [0.01, 3.5]]), 32)
+	sceau.material_override = bronze
+	get_parent().add_child(sceau)
+	sceau.global_position = ou + Vector3.UP * 16.0
+	var t := sceau.create_tween()
+	t.tween_property(sceau, "global_position", ou + Vector3.UP * 0.05, delai).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
+	t.tween_interval(0.35)
+	t.tween_property(sceau, "global_position", ou + Vector3.UP * 20.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(sceau.queue_free)
+
+
+func _couler_la_cire(lieu: Vector3, rayon: float) -> void:
+	Sons.jouer("coup_recu", lieu, 1.0)
+	Sensations.secouer(0.25)
+	Effets.bouffee(get_parent(), lieu + Vector3.UP * 0.2, Color(0.62, 0.6, 0.66, 0.95), 12, 0.3, 0.7, 4.0, Vector3.DOWN * 8.0, false)
+	var flaque := preload("res://scenes/ennemis/flaque_de_cire.gd").new()
+	flaque.rayon = rayon
+	get_parent().add_child(flaque)
+	flaque.global_position = lieu + Vector3.UP * 0.04
 
 
 func _tache(lieu: Vector3) -> void:
@@ -725,3 +777,57 @@ func _mourir() -> void:
 	Effets.explosion(get_parent(), global_position + Vector3.UP, couleur, 3.0)
 	Sensations.arret(self, 0.9, 0.25)
 	GameState.sauvegarder(true)
+
+
+## Le Marteleur frappe le sol : des fissures de lave partent de lui en étoile. On se glisse entre les branches, qui tournent à chaque coup.
+func _enclume(joueur: Node3D, numero: int) -> void:
+	var vers := joueur.global_position - global_position
+	var cap := atan2(vers.x, vers.z)
+	var branches := 5 if phase < 2 else 6
+	for coup in (2 if phase < 2 else 3):
+		modele.jouer_action("Sword_Slash", 0.8)
+		_armer(0.55, 0.5)
+		for b in branches:
+			var a := cap + TAU * (b + 0.5 * (coup % 2)) / branches
+			for i in 5:
+				_impact(_sol(global_position + Vector3(sin(a), 0, cos(a)) * (2.2 + 2.0 * i)), 0.95, 0.62 + 0.07 * i, 0.8, _fendre.bind(a))
+		if not await _attendre(0.62, numero):
+			return
+		Sons.jouer("coup_recu", global_position, 2.0)
+		Sensations.secouer(0.35)
+		if not await _attendre(0.68, numero):
+			return
+
+
+func _fendre(lieu: Vector3, a: float) -> void:
+	Sons.jouer("pierre_brisee", lieu, -9.0)
+	Effets.bouffee(get_parent(), lieu, Color(1.0, 0.45, 0.1, 0.9), 8, 0.22, 0.6, 4.0, Vector3.DOWN * 7.0, true)
+	var fente := Node3D.new()
+	get_parent().add_child(fente)
+	fente.global_position = lieu
+	fente.rotation.y = a
+	var roche := StandardMaterial3D.new()
+	roche.albedo_color = Color(0.1, 0.085, 0.08)
+	roche.roughness = 0.95
+	var feu := StandardMaterial3D.new()
+	feu.albedo_color = Color(1.0, 0.4, 0.08)
+	feu.emission_enabled = true
+	feu.emission = Color(1.0, 0.32, 0.05)
+	feu.emission_energy_multiplier = 3.0
+	for k in 7:
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		var coeur := k == 0
+		b.size = Vector3(0.34, 0.1, 2.1) if coeur else Vector3(randf_range(0.3, 0.6), randf_range(0.3, 0.7), randf_range(0.3, 0.7))
+		m.mesh = b
+		m.material_override = feu if coeur else roche
+		if not coeur:
+			m.position = Vector3((0.45 if k % 2 == 0 else -0.45) + randf_range(-0.1, 0.1), 0.05, randf_range(-0.9, 0.9))
+			m.rotation = Vector3(randf_range(-0.5, 0.5), randf() * TAU, 0.6 if k % 2 == 0 else -0.6)
+		fente.add_child(m)
+	fente.scale.y = 0.05
+	var t := fente.create_tween()
+	t.tween_property(fente, "scale:y", 1.0, 0.1).set_trans(Tween.TRANS_BACK)
+	t.tween_interval(0.5)
+	t.tween_property(fente, "scale:y", 0.02, 0.5)
+	t.tween_callback(fente.queue_free)

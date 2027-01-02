@@ -7,13 +7,18 @@ const KIT := "res://assets/quaternius/village-megakit/T_%s.png"
 const SOUS_SOL := 5.0
 
 static var _murs := {}
+## Couleurs et motifs du royaume en train d'être bâti (constante PALETTE de ses données ; vide = Orvelane) :
+## batisses (script à utiliser), pierre, claire, crepi, toit, tuiles, drap, metal, drapeau [2 couleurs], motif (« epis » ou « marteau »).
+static var _habit := {}
 
 var _corps := StaticBody3D.new()
 var racine := Node3D.new()
 
 
 static func creer(genre: String, reglages := {}) -> Node3D:
-	var b = load("res://scripts/batisses_royaume.gd").new()
+	var avant := _habit
+	_habit = reglages.get("palette", avant)
+	var b = load(_habit.get("batisses", "res://scripts/batisses_royaume.gd")).new()
 	b.call("_" + genre, reglages)
 	var forme: ArrayMesh = b._fondre()
 	if forme.get_surface_count() > 0:
@@ -22,6 +27,7 @@ static func creer(genre: String, reglages := {}) -> Node3D:
 		m.mesh = forme
 		b.racine.add_child(m)
 	b.racine.add_child(b._corps)
+	_habit = avant
 	return b.racine
 
 
@@ -45,28 +51,36 @@ static func _mur(image: String, metres: float, teinte: Color) -> StandardMateria
 
 
 static func _pierre() -> StandardMaterial3D:
-	return _mur("UnevenBrick", 3.2, Color(1.12, 1.08, 1.0))
+	return _mur("UnevenBrick", 3.2, _habit.get("pierre", Color(1.12, 1.08, 1.0)))
 
 
 static func _pierre_claire() -> StandardMaterial3D:
-	return _mur("Brick", 2.6, Color(1.0, 0.97, 0.9))
+	return _mur("Brick", 2.6, _habit.get("claire", Color(1.0, 0.97, 0.9)))
 
 
 static func _crepi(c := Color(1.25, 1.2, 1.1)) -> StandardMaterial3D:
-	return _mur("Plaster", 4.0, c)
+	return _mur("Plaster", 4.0, c * _habit.get("crepi", Color.WHITE))
 
 
 ## Tuiles (rouges) ou ardoises ; demandent des coordonnées de texture.
 static func _couverture(ardoise: bool) -> StandardMaterial3D:
-	if not _murs.has(ardoise):
+	var teinte: Color = _habit.get("toit" if ardoise else "tuiles", Color.WHITE)
+	var cle := [ardoise, teinte]
+	if not _murs.has(cle):
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = load("res://assets/royaume/ardoises.png" if ardoise else KIT % "RoundTiles_BaseColor")
+		m.albedo_color = teinte
 		m.normal_enabled = true
 		m.normal_texture = load(KIT % "RoundTiles_Normal")
 		m.roughness = 0.75 if ardoise else 0.88
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_murs[ardoise] = m
-	return _murs[ardoise]
+		_murs[cle] = m
+	return _murs[cle]
+
+
+## Le métal précieux du pays (épis de faîtage, franges) : or, ou cuivre.
+static func _precieux(rugosite: float, metal: float) -> StandardMaterial3D:
+	return _unie(_habit.get("metal", Color(0.85, 0.62, 0.2)), rugosite, metal)
 
 
 static func _vitre() -> StandardMaterial3D:
@@ -213,14 +227,22 @@ func _creneaux(a: Vector3, b: Vector3, ep: float) -> void:
 ## Banderole pendue à un mur, aux couleurs du royaume (bleu nuit et or, trois épis).
 func _banniere(p: Vector3, angle: float, l: float, h: float) -> void:
 	var t := _ici(p, Vector3(0, angle, 0))
-	var or_ := _unie(Color(0.85, 0.62, 0.2), 0.5, 0.4)
+	var or_ := _precieux(0.5, 0.4)
 	_boite(_charpente(Color(0.4, 0.28, 0.18)), Vector3(l + 0.5, 0.12, 0.12), t * _ici(Vector3(0, 0, 0.3)))
-	var m := _drap(Color(0.07, 0.13, 0.32))
+	var m := _drap(_habit.get("drap", Color(0.07, 0.13, 0.32)))
 	var z := 0.3
 	_quad(m, [t * Vector3(-l / 2, 0, z), t * Vector3(l / 2, 0, z), t * Vector3(l / 2, -h, z), t * Vector3(0, -h - l * 0.4, z)], t.basis.z)
 	_quad(m, [t * Vector3(-l / 2, 0, z), t * Vector3(0, -h - l * 0.4, z), t * Vector3(-l / 2, -h, z), t * Vector3(-l / 2, -h * 0.5, z)], t.basis.z)
 	for s in [-1.0, 1.0]:
 		_boite(or_, Vector3(l * 0.06, h, 0.03), t * _ici(Vector3(s * l * 0.44, -h * 0.5, z)))
+	if _habit.get("motif", "epis") == "marteau":
+		# Un marteau dressé au-dessus d'une flamme.
+		_boite(or_, Vector3(l * 0.09, l * 0.78, 0.03), t * _ici(Vector3(0, -h * 0.55, z + 0.02)))
+		_boite(or_, Vector3(l * 0.5, l * 0.24, 0.04), t * _ici(Vector3(0, -h * 0.55 + l * 0.36, z + 0.02)))
+		_boite(or_, Vector3(l * 0.1, l * 0.34, 0.04), t * _ici(Vector3(l * 0.24, -h * 0.55 + l * 0.36, z + 0.02)))
+		for s in [-1.0, 1.0]:
+			_boite(or_, Vector3(l * 0.07, l * 0.4, 0.03), t * Transform3D(Basis(Vector3.BACK, s * 0.7), Vector3(s * l * 0.16, -h * 0.55 - l * 0.44, z + 0.02)))
+		return
 	for k in [-1.0, 0.0, 1.0]:
 		var tige: Transform3D = t * Transform3D(Basis(Vector3.BACK, -k * 0.35), Vector3(k * l * 0.1, -h * 0.55, z + 0.02))
 		_boite(or_, Vector3(l * 0.04, l * 0.7, 0.03), tige)
@@ -265,11 +287,14 @@ func _oriflamme(p: Vector3, h: float, taille := 2.4) -> void:
 
 
 static func _drapeau() -> ShaderMaterial:
-	if not _murs.has("drapeau"):
+	var couleurs: Array = _habit.get("drapeau", [Color(0.19, 0.27, 0.48), Color(0.88, 0.72, 0.35)])
+	if not _murs.has(couleurs):
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
 		m.shader.code = """shader_type spatial;
 render_mode cull_disabled;
+uniform vec3 drap : source_color;
+uniform vec3 raie : source_color;
 void vertex() {
 	float t = TIME * 5.0 - UV.x * 7.0 + NODE_POSITION_WORLD.x;
 	VERTEX.z += sin(t) * 0.22 * UV.x;
@@ -278,12 +303,14 @@ void vertex() {
 }
 void fragment() {
 	float bande = step(0.36, UV.y) * step(UV.y, 0.64);
-	ALBEDO = mix(vec3(0.03, 0.06, 0.2), vec3(0.75, 0.48, 0.1), bande);
+	ALBEDO = mix(drap, raie, bande);
 	ROUGHNESS = 0.9;
 	BACKLIGHT = ALBEDO * 0.4;
 }"""
-		_murs["drapeau"] = m
-	return _murs["drapeau"]
+		m.set_shader_parameter("drap", couleurs[0])
+		m.set_shader_parameter("raie", couleurs[1])
+		_murs[couleurs] = m
+	return _murs[couleurs]
 
 
 # --- Bâtisses ---------------------------------------------------------------------------
@@ -444,7 +471,7 @@ func _fut(p: Vector3, r: float, h: float, toit: bool, bas := SOUS_SOL) -> void:
 		_fenetre(p + Vector3(sin(a) * r * 0.99, y, cos(a) * r * 0.99), a, 0.5, 1.3)
 	if toit:
 		_toit_rond(true, [Vector2(r * 1.42, h - 0.3), Vector2(r * 1.02, h + r * 0.75), Vector2(r * 0.5, h + r * 1.9), Vector2(0.0, h + r * 3.1)], p, 20)
-		_tour(_unie(Color(0.85, 0.62, 0.2), 0.35, 0.8), [Vector2(0.05, 0), Vector2(0.22, 0.25), Vector2(0.05, 0.5), Vector2(0.03, 1.3), Vector2(0, 1.4)], _ici(p + Vector3.UP * (h + r * 3.05)), 8)
+		_tour(_precieux(0.35, 0.8), [Vector2(0.05, 0), Vector2(0.22, 0.25), Vector2(0.05, 0.5), Vector2(0.03, 1.3), Vector2(0, 1.4)], _ici(p + Vector3.UP * (h + r * 3.05)), 8)
 	else:
 		for k in 12:
 			var a := TAU * k / 12.0

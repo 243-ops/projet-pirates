@@ -3,6 +3,7 @@ extends "res://scripts/lieux.gd"
 ## `batir()` pose les bâtisses, visibles de loin. `peupler()` pose habitants, objets et décor quand on approche.
 ## Les ennemis d'un camp apparaissent quand on arrive et s'en vont quand on est loin.
 
+const Royaumes := preload("res://scripts/royaumes.gd")
 const Batisses := preload("res://scripts/batisses_royaume.gd")
 const Batisseur := preload("res://scripts/batisseur.gd")
 const Navire := preload("res://scripts/navire.gd")
@@ -63,6 +64,7 @@ func _batisse(b: Array) -> void:
 	var ou := _au_sol(Vector3(b[1], 0, b[2]))
 	var angle := deg_to_rad(b[3])
 	var r: Dictionary = b[4].duplicate()
+	r["palette"] = Royaumes.option(donnees, "PALETTE", {})
 	var n: Node3D
 	match b[0]:
 		"maison":
@@ -110,7 +112,7 @@ func _batisse(b: Array) -> void:
 		"ponton", "quai":
 			ou.y = 2.4 if b[0] == "quai" else 2.36
 			n = Batisses.creer(b[0], r)
-		"chatelet", "tour_ronde", "donjon":
+		"chatelet", "tour_ronde", "donjon", "forge_royale":
 			ou.y = terrain.altitude(position.x, position.z)
 			n = Batisses.creer(b[0], r)
 		_:
@@ -123,8 +125,10 @@ func _batisse(b: Array) -> void:
 
 ## Une maison du Medieval Village MegaKit, avec son soubassement. Chaque modèle n'est assemblé qu'une fois.
 func _maison(v: int) -> Node3D:
-	if not _modeles.has(v):
-		var m: Array = MAISONS[v]
+	var genre := "%s %d" % [donnees.NOM, v]
+	if not _modeles.has(genre):
+		var m: Array = Royaumes.option(donnees, "MAISONS", MAISONS)[v]
+		var palette: Dictionary = Royaumes.option(donnees, "PALETTE", {})
 		var modele := Node3D.new()
 		var groupe := Batisseur.construire(modele, m[0], m[1], m[2], m[3], m[4], true)
 		_adopter(groupe, modele)
@@ -132,14 +136,14 @@ func _maison(v: int) -> Node3D:
 		pierre.name = "Soubassement"
 		pierre.mesh = BoxMesh.new()
 		pierre.mesh.size = Vector3(m[0] + 0.35, 4.6, m[1] + 0.35)
-		pierre.mesh.material = Batisses._pierre()
+		pierre.mesh.material = Batisses._mur("UnevenBrick", 3.2, palette.get("pierre", Color(1.12, 1.08, 1.0)))
 		pierre.position.y = -2.26
 		modele.add_child(pierre)
 		var seuil := MeshInstance3D.new()
 		seuil.name = "Seuil"
 		seuil.mesh = BoxMesh.new()
 		seuil.mesh.size = Vector3(1.8, 0.5, 0.9)
-		seuil.mesh.material = Batisses._pierre_claire()
+		seuil.mesh.material = Batisses._mur("Brick", 2.6, palette.get("claire", Color(1.0, 0.97, 0.9)))
 		seuil.position = Vector3(0, -0.2, m[1] * 0.5 + 0.55)
 		modele.add_child(seuil)
 		var corps := StaticBody3D.new()
@@ -151,8 +155,8 @@ func _maison(v: int) -> Node3D:
 			f.position = c[1]
 			corps.add_child(f)
 		modele.add_child(corps)
-		_modeles[v] = modele
-	return _modeles[v].duplicate()
+		_modeles[genre] = modele
+	return _modeles[genre].duplicate()
 
 
 func _adopter(_groupe: Node3D, modele: Node3D) -> void:
@@ -181,7 +185,8 @@ func peupler(vite := false) -> void:
 		var k: Array = fiche["coffre"]
 		var coffre: Node3D = load(COFFRE_SCENE).instantiate()
 		coffre.recompense_or = [180, 240, 160, 200][absi(cle.hash()) % 4]
-		coffre.drapeau = "coffre_royaume_" + cle
+		# Les coffres d'Orvelane gardent leur ancien nom (sauvegardes).
+		coffre.drapeau = "coffre_royaume_" + cle if id == "orvelane" else "coffre_%s_%s" % [id, cle]
 		coffre.position = _au_sol(Vector3(k[0], 0, k[1]))
 		coffre.rotation.y = deg_to_rad(k[2])
 		add_child(coffre)
@@ -268,10 +273,10 @@ func _faire_venir() -> void:
 		b.butin = 8 * niveau
 		b.vitesse = 4.3 + 0.2 * niveau
 		_lacher(b, e[0], e[1])
-	if fiche.has("chef") and not GameState.drapeaux.get("chef_orvelane", false):
+	if fiche.has("chef") and not GameState.drapeaux.get("chef_" + id, false):
 		chef = load(BANDIT).instantiate()
 		chef.set_script(load("res://scenes/ennemis/chef.gd"))
-		chef.id = "orvelane"
+		chef.id = id
 		chef.vie_max = 160 + 90 * (niveau + 1)
 		chef.degats = 8 + 3 * (niveau + 1)
 		chef.butin = 60 * (niveau + 1)

@@ -5,7 +5,7 @@ render_mode cull_disabled, diffuse_lambert_wrap;
 
 uniform sampler2D planche : source_color, filter_linear_mipmap;
 uniform float pres = 76.0;
-uniform vec2 cases = vec2(4.0, 3.0);
+uniform vec2 cases = vec2(4.0, 4.0);
 varying flat vec2 coin;
 varying float nuance;
 varying vec3 rondeur;

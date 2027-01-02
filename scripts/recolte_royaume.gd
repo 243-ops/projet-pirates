@@ -25,6 +25,14 @@ const ROCHES := {
 var terrain: Node3D
 var zones_libres: Array[Vector3] = []
 var _faits := {}
+var _pays := PAYS
+var _roches := ROCHES
+
+
+## Ce qu'on trouve dans ce royaume, s'il a ses propres listes : { pays, roches }.
+func regler(r: Dictionary) -> void:
+	_pays = PAYS.merged(r.get("pays", {}), true)
+	_roches = ROCHES.merged(r.get("roches", {}), true)
 
 
 ## Sème un carré à la fois près du joueur (p : position dans le royaume). Vrai s'il en a semé un.
@@ -70,7 +78,7 @@ func _semer(cle: Vector2i) -> int:
 		if genre == "" or zones_libres.any(func(zone): return Vector2(x - zone.x, z - zone.y).length() < zone.z):
 			continue
 		var roche := k >= PAR_CARRE
-		var choix: Array = (ROCHES if roche else PAYS)[genre]
+		var choix: Array = (_roches if roche else _pays)[genre]
 		# Les filons sont rares, sauf en montagne.
 		if choix.is_empty() or (roche and genre != "mont" and k > PAR_CARRE):
 			continue

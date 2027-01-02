@@ -98,22 +98,32 @@ func _peindre(sol: Node3D, chemin: String) -> void:
 	var image := Image.create(cote, cote, false, Image.FORMAT_RGB8)
 	var grain := FastNoiseLite.new()
 	grain.frequency = 0.03
-	var lac: Dictionary = load("res://scripts/orvelane.gd").LAC
+	var faits: Dictionary = load("res://scripts/royaumes.gd").DONNEES[OS.get_cmdline_user_args()[0]].get_script_constant_map()
+	var lac: Dictionary = faits.get("LAC", {"centre": Vector2.ZERO, "rayon": -99.0, "eau": -99.0})
+	# Un pays sombre (volcans) donne ses propres teintes de prés, de roche et de plage, et ses rivières de feu.
+	var t: Dictionary = faits.get("COULEURS_MAQUETTE", {})
+	var coulee: Array = faits.get("COULEE", [])
 	for j in cote:
 		for i in cote:
 			var x := (float(i) / cote * 2.0 - 1.0) * DEMI
 			var z := (float(j) / cote * 2.0 - 1.0) * DEMI
 			var y: float = sol.altitude(x, z)
 			var g := grain.get_noise_2d(x, z)
-			var c := Color(0.62, 0.55, 0.38).lerp(Color(0.04, 0.16, 0.2), smoothstep(0.0, -9.0, y))
+			var c: Color = t.get("fond", Color(0.62, 0.55, 0.38)).lerp(Color(0.04, 0.16, 0.2), smoothstep(0.0, -9.0, y))
 			if y > 0.0:
 				var m: Color = sol.masque(x, z)
-				c = Color(0.3, 0.37, 0.14).lerp(Color(0.4, 0.43, 0.18), smoothstep(-0.3, 0.4, g))
-				c = c.lerp(Color(0.72, 0.53, 0.2), m.g).lerp(Color(0.1, 0.16, 0.06), m.b * 0.8)
-				c = c.lerp(Color(0.36, 0.33, 0.29), smoothstep(46.0, 78.0, y + g * 12.0)).lerp(Color(0.86, 0.88, 0.9), smoothstep(92.0, 108.0, y + g * 10.0))
-				c = c.lerp(Color(0.74, 0.64, 0.42), 1.0 - smoothstep(0.8, 3.4, y + g))
+				c = t.get("pre", Color(0.3, 0.37, 0.14)).lerp(t.get("pre_sec", Color(0.4, 0.43, 0.18)), smoothstep(-0.3, 0.4, g))
+				c = c.lerp(t.get("champ", Color(0.72, 0.53, 0.2)), m.g).lerp(Color(0.1, 0.16, 0.06), m.b * 0.8)
+				c = c.lerp(t.get("roche", Color(0.36, 0.33, 0.29)), smoothstep(46.0, 78.0, y + g * 12.0)).lerp(t.get("sommet", Color(0.86, 0.88, 0.9)), smoothstep(92.0, 108.0, y + g * 10.0))
+				c = c.lerp(t.get("plage", Color(0.74, 0.64, 0.42)), 1.0 - smoothstep(0.8, 3.4, y + g))
 				c = c.lerp(Color(0.66, 0.56, 0.4), smoothstep(0.2, 0.5, m.r) * 0.95)
 				if y < lac["eau"] and Vector2(x, z).distance_to(lac["centre"]) < lac["rayon"] + 6.0:
 					c = Color(0.05, 0.17, 0.2)
+				for k in coulee.size() - 1:
+					var ici := Vector2(x, z)
+					var d := ici.distance_to(Geometry2D.get_closest_point_to_segment(ici, coulee[k], coulee[k + 1]))
+					c = c.lerp(Color(1.0, 0.3, 0.04), 1.0 - smoothstep(2.0, 6.5, d + g * 2.0))
+				if faits.has("VOLCAN"):
+					c = c.lerp(Color(1.0, 0.42, 0.08), 1.0 - smoothstep(faits["CRATERE"] * 0.45, faits["CRATERE"] * 0.72, Vector2(x, z).distance_to(faits["VOLCAN"])))
 			image.set_pixel(i, j, c)
 	image.save_webp(chemin, true, 0.92)

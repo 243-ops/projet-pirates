@@ -5,6 +5,7 @@ extends SceneTree
 
 const TAILLE := Vector2i(480, 320)
 ## Petites natures mortes : [objet scanné, x, y, z, angle, échelle, variante] ; camera = [recul, hauteur, cible y].
+## Un royaume qui a sa propre table IMAGES (scripts/regnes/valcendre.gd) ne refait que les siennes ; celles-ci servent à Orvelane et aux cartes communes.
 const MORTES := {
 	"action_ambassade": [["treasure_chest", 0, 0, 0, 0.5, 1.0, 0], ["brass_vase_01", -0.75, 0, 0.25, 0, 1.2, 0], ["jug_01", 0.72, 0, 0.3, 0, 1.3, 0]],
 	"action_savants": [["book_encyclopedia_set_01", -0.1, 0, 0, 0.3, 1.5, 0], ["brass_candleholders", 0.42, 0, -0.1, 0, 1.2, 0], ["seadogs_compass", 0.25, 0, 0.3, 0.4, 1.6, 0]],
@@ -46,6 +47,16 @@ func _tout() -> void:
 		for o: Dictionary in R.LIEUX[l]["ouvrages"]:
 			if voulus.is_empty() or o["id"] in voulus:
 				await _photo(_ouvrage(o["pose"]), dossier + o["id"] + ".webp", o["rayon"])
+	if "IMAGES" in R.get_script_constant_map():
+		for id: String in R.IMAGES:
+			if voulus.is_empty() or id in voulus:
+				var i: Array = R.IMAGES[id]
+				match i[0]:
+					"navire": await _photo(load("res://scripts/navire.gd").construire(i[1]), dossier + id + ".webp", -1.0)
+					"ouvrage": await _photo(_ouvrage(i[1]), dossier + id + ".webp", i[2])
+					"morte": await _photo(_morte(i[1]), dossier + id + ".webp", 0.0)
+		quit()
+		return
 	for id: String in MORTES:
 		if voulus.is_empty() or id in voulus:
 			await _photo(_morte(MORTES[id]), dossier + id + ".webp", 0.0)
@@ -118,7 +129,7 @@ func _plateau() -> void:
 
 
 func _ouvrage(pose: Array) -> Node3D:
-	return load("res://scripts/chantier_regne.gd").assembler(pose)
+	return load("res://scripts/chantier_regne.gd").assembler(pose, null, OS.get_cmdline_user_args()[0])
 
 
 func _morte(liste: Array) -> Node3D:

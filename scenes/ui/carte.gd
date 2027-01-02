@@ -6,9 +6,9 @@ extends CanvasLayer
 const Manette = preload("res://scripts/manette.gd")
 const Iles := preload("res://scripts/iles.gd")
 ## Tout le monde connu, en mètres (x, z).
-const MONDE := Rect2(-620, -620, 2260, 1240)
+const MONDE: Rect2 = Iles.MONDE
 const VueDuCiel = preload("res://scripts/vue_du_ciel.gd")
-const Orvelane := preload("res://scripts/orvelane.gd")
+const Royaumes := preload("res://scripts/royaumes.gd")
 
 var fond: ColorRect
 var zone: Control
@@ -19,13 +19,16 @@ var dangers: Label
 var etat: Label
 var survolee := ""
 var _attente := 0.0
-var _vignette: Texture2D
+## Royaume → le pays peint vu du ciel.
+var _vignettes := {}
 var _lieu := ""
 ## Viseur déplacé au stick quand on joue à la manette.
 var viseur := Vector2.ZERO
 
 
 var _gouverner := Button.new()
+var _propose: Node
+var _pointe := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -111,12 +114,27 @@ func _input(event: InputEvent) -> void:
 		_voyager()
 
 
-## Le royaume que l'on peut gouverner de loin : celui dont la volière est bâtie (scripts/regne.gd).
+## Le royaume que l'on peut gouverner de loin : sa volière est bâtie (scripts/regne.gd). S'il y en a plusieurs, le plus proche de ce que l'on montre.
 func _regne_a_portee() -> Node:
+	var trouve: Node = null
+	var proche := INF
 	for r in get_tree().get_nodes_in_group("regne"):
-		if r.actif() and r.bati("voliere"):
-			return r
-	return null
+		if not r.actif() or not r.bati("voliere"):
+			continue
+		var ou: Vector2 = Iles.ILES[r.id]["position"]
+		var d := _vers_carte(ou).distance_to(_pointe)
+		if d < proche:
+			proche = d
+			trouve = r
+	return trouve
+
+
+func _proposer_de_gouverner() -> void:
+	var r := _regne_a_portee()
+	_gouverner.visible = r != null
+	if r and r != _propose:
+		Manette.ecrire(_gouverner, "G : gouverner %s" % r.R.NOM, "{Y} : gouverner %s" % r.R.NOM)
+	_propose = r
 
 
 func _ouvrir_la_table() -> void:
@@ -128,15 +146,13 @@ func _ouvrir_la_table() -> void:
 
 func ouvrir() -> void:
 	fond.show()
-	var r := _regne_a_portee()
-	_gouverner.visible = r != null
-	if r:
-		Manette.ecrire(_gouverner, "G : gouverner %s" % r.R.NOM, "{Y} : gouverner %s" % r.R.NOM)
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
 	if joueur:
 		viseur = _vers_carte(Vector2(joueur.global_position.x, joueur.global_position.z)).clamp(Vector2.ZERO, zone.size)
+		_pointe = viseur
+	_proposer_de_gouverner()
 	zone.queue_redraw()
 
 
@@ -161,10 +177,13 @@ func fermer() -> void:
 
 ## Note les îles où le joueur met le pied (vérifié deux fois par seconde).
 func _process(delta: float) -> void:
-	if fond.visible and _vignette == null:
-		_vignette = VueDuCiel.royaume(get_parent().get_node_or_null("Ile_orvelane"))
-		if _vignette:
-			zone.queue_redraw()
+	if fond.visible:
+		for id: String in Royaumes.DONNEES:
+			if not _vignettes.has(id):
+				var peinte := VueDuCiel.royaume(get_parent().get_node_or_null("Ile_" + id))
+				if peinte:
+					_vignettes[id] = peinte
+					zone.queue_redraw()
 	if fond.visible and Manette.active:
 		_promener_viseur(delta)
 	_attente -= delta
@@ -202,9 +221,10 @@ func _vers_carte(p: Vector2) -> Vector2:
 
 
 ## Le lieu du royaume sous la souris.
-func _lieu_sous(p: Vector2) -> String:
-	for cle in Orvelane.LIEUX:
-		if p.distance_to(_vers_carte(Iles.ILES["orvelane"]["position"] + Orvelane.LIEUX[cle]["centre"])) < 11.0:
+func _lieu_sous(p: Vector2, id: String) -> String:
+	var lieux: Dictionary = Royaumes.DONNEES[id].LIEUX
+	for cle in lieux:
+		if p.distance_to(_vers_carte(Iles.ILES[id]["position"] + lieux[cle]["centre"])) < 11.0:
 			return cle
 	return ""
 
@@ -220,12 +240,12 @@ func _dessiner() -> void:
 		for i in 4:
 			zone.draw_circle(centre, mer.get("rayon", 200.0) * (1.0 - i * 0.2) * echelle, Color(couleur, 0.05))
 	var quadrillage := Color(1, 1, 1, 0.06)
-	for i in range(1, 23):
+	for i in range(1, 24):
 		zone.draw_line(Vector2(i * 100.0 * echelle, 0), Vector2(i * 100.0 * echelle, zone.size.y), quadrillage)
-		if i < 13:
+		if i < 22:
 			zone.draw_line(Vector2(0, i * 100.0 * echelle), Vector2(c, i * 100.0 * echelle), quadrillage)
 	for mer in Iles.MERS:
-		var centre := _vers_carte(mer["centre"]) + Vector2(0, (490.0 if mer.has("rayon") else 85.0) * echelle)
+		var centre := _vers_carte(mer["centre"]) + Vector2(0, (mer["rayon"] - 30.0 if mer.has("rayon") else 85.0) * echelle)
 		_texte(police, mer["nom"], centre, 13, Color(1, 1, 1, 0.35))
 	zone.draw_rect(Rect2(Vector2.ZERO, zone.size), Color(0.85, 0.7, 0.45), false, 3.0)
 	_texte(police, "N", Vector2(c * 0.5, 22), 20, Color(1.0, 0.4, 0.35))
@@ -234,16 +254,17 @@ func _dessiner() -> void:
 		var p := _vers_carte(ile["position"])
 		var r := maxf(ile["rayon"] * echelle, 6.0)
 		var visitee: bool = GameState.drapeaux.get("visite_" + id, false)
-		if ile["theme"] == "royaume" and _vignette:
+		if _vignettes.has(id):
 			var cote: float = VueDuCiel.DEMI * echelle
-			zone.draw_texture_rect(_vignette, Rect2(p - Vector2(cote, cote), Vector2(cote, cote) * 2.0), false, Color.WHITE if visitee else Color(0.75, 0.72, 0.66, 0.8))
+			zone.draw_texture_rect(_vignettes[id], Rect2(p - Vector2(cote, cote), Vector2(cote, cote) * 2.0), false, Color.WHITE if visitee else Color(0.75, 0.72, 0.66, 0.8))
 			_texte(police, ile["nom"] if visitee else ile["nom"] + " ?", p - Vector2(0, cote + 4.0), 17, Color(1.0, 0.92, 0.7))
-			for cle in Orvelane.LIEUX if visitee else {}:
-				var l: Vector2 = _vers_carte(ile["position"] + Orvelane.LIEUX[cle]["centre"])
-				zone.draw_circle(l, 4.5 if cle == _lieu else 3.0, Color(0.15, 0.08, 0.05))
-				zone.draw_circle(l, 3.0 if cle == _lieu else 1.8, Color(1.0, 0.85, 0.45))
-				if cle not in ["place", "carrefour", "bergerie"]:
-					_texte(police, Orvelane.LIEUX[cle].get("court", Orvelane.LIEUX[cle]["nom"]), l - Vector2(0, 7), 11, Color(1, 0.97, 0.9))
+			var donnees: GDScript = Royaumes.DONNEES[id]
+			for cle in donnees.LIEUX if visitee else {}:
+				var l: Vector2 = _vers_carte(ile["position"] + donnees.LIEUX[cle]["centre"])
+				zone.draw_circle(l, 4.5 if cle == _lieu and id == survolee else 3.0, Color(0.15, 0.08, 0.05))
+				zone.draw_circle(l, 3.0 if cle == _lieu and id == survolee else 1.8, Color(1.0, 0.85, 0.45))
+				if cle not in donnees.SANS_NOM:
+					_texte(police, donnees.LIEUX[cle].get("court", donnees.LIEUX[cle]["nom"]), l - Vector2(0, 7), 11, Color(1, 0.97, 0.9))
 			continue
 		zone.draw_circle(p, r + 3.0, Color(0.95, 0.88, 0.65))
 		zone.draw_circle(p, r, ile["couleur"] if visitee else Color(ile["couleur"], 0.55))
@@ -301,8 +322,10 @@ func _clic_zone(event: InputEvent) -> void:
 
 
 func _survoler(p: Vector2) -> void:
+	_pointe = p
+	_proposer_de_gouverner()
 	var id := _ile_sous(p)
-	var lieu := _lieu_sous(p) if id == "orvelane" and GameState.drapeaux.get("visite_orvelane", false) else ""
+	var lieu := _lieu_sous(p, id) if Royaumes.DONNEES.has(id) and GameState.drapeaux.get("visite_" + id, false) else ""
 	if id != survolee or lieu != _lieu:
 		survolee = id
 		_lieu = lieu
@@ -316,10 +339,10 @@ func _fixer_le_cap() -> void:
 		var but: Vector2 = ile["position"]
 		var nom: String = ile["nom"]
 		if _lieu != "":
-			but += Orvelane.LIEUX[_lieu]["centre"]
-			nom = Orvelane.LIEUX[_lieu]["nom"]
+			but += Royaumes.DONNEES[survolee].LIEUX[_lieu]["centre"]
+			nom = Royaumes.DONNEES[survolee].LIEUX[_lieu]["nom"]
 		elif ile["theme"] == "royaume":
-			but += Vector2(-431, 42)  # le port, plutôt que le milieu des terres
+			but += Royaumes.DONNEES[survolee].PONTON["zone"].get_center()  # le port, plutôt que le milieu des terres
 		GameState.definir_objectif(Vector3(but.x, 0.0, but.y))
 		GameState.afficher_message("Cap sur %s !" % nom)
 		zone.queue_redraw()
@@ -349,7 +372,7 @@ func _remplir_fiche(id: String) -> void:
 	infos.text = "%s · niveau conseillé %d · à %d m" % [ile["mer"], ile["niveau"], _distance(ile)]
 	description.text = ile["description"]
 	if _lieu != "":
-		titre.text = Orvelane.LIEUX[_lieu]["nom"]
+		titre.text = Royaumes.DONNEES[survolee].LIEUX[_lieu]["nom"]
 		infos.text = ile["nom"]
 	dangers.text = "Dangers : " + ile["dangers"]
 	var voyage := get_tree().get_first_node_in_group("voyage")

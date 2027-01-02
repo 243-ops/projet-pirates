@@ -48,7 +48,7 @@ func _ready() -> void:
 	ambiance = Color(0.42, 0.37, 0.34)
 	texture_plan = _dessiner_plan()
 	couronne.salle = self
-	add_child(Decor.batir(couronne.D.COULEURS))
+	add_child(load(couronne.D.get_script_constant_map().get("DECOR", "res://scripts/decor_trone.gd")).batir(couronne.D.COULEURS))
 	_poser_la_table()
 	_poser_sortie()
 	_poser_gens()
@@ -125,7 +125,7 @@ func _poser_gens() -> void:
 	if not decidee:
 		_poser_la_couronne()
 	elif couronne.etat().get("decision", "") == "partagee":
-		_coiffer(habitants[0], "partagee", PI)
+		_coiffer(habitants[0], _moitie(), PI)
 	couronne._brancher()
 
 
@@ -144,6 +144,10 @@ func _habitant(nom: String, ou: Vector3, lacet: float, tenue := "") -> Node3D:
 ## Une demi-couronne sur la tête d'un habitant (tournée : son côté complète celui du joueur).
 func _coiffer(pnj: Node3D, sorte: String, tour := 0.0) -> void:
 	preload("res://scripts/habillage.gd").couronner(pnj.modele.squelette, sorte, tour)
+
+
+func _moitie() -> String:
+	return String(couronne.D.DECISIONS[1]["objet"]).trim_prefix("tete_6_")
 
 
 func _poser_la_couronne() -> void:

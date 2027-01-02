@@ -6,7 +6,7 @@ extends Node3D
 
 signal acte_change(nouvel_acte: String)
 
-const COURONNES := {"orvelane": preload("res://scripts/couronnes/orvelane.gd")}
+const COURONNES := {"orvelane": preload("res://scripts/couronnes/orvelane.gd"), "valcendre": preload("res://scripts/couronnes/valcendre.gd")}
 const Iles := preload("res://scripts/iles.gd")
 const Effets := preload("res://scripts/effets.gd")
 const Costumes := preload("res://scripts/costumes_chefs.gd")
@@ -166,7 +166,7 @@ func _surveiller() -> void:
 	_brancher()
 	_poser_porte()
 	_poser_comte()
-	if etat()["voix"].get("feu", {}).get("porte", false) and not is_instance_valid(_vasque):
+	if etat()["voix"].values().any(func(v: Variant) -> bool: return v is Dictionary and v.get("porte", false)) and not is_instance_valid(_vasque):
 		_allumer_la_cour()
 	match acte():
 		"voix":
@@ -575,11 +575,17 @@ func _lever_troupe(ou: Vector3, nombre: int, cri: String, quand: Callable) -> Ar
 	return troupe
 
 
+## La page de pierre du royaume, ou bien le drapeau que ses données réclament (PREUVE).
+func _preuve() -> bool:
+	var drapeau: Variant = D.get_script_constant_map().get("PREUVE")
+	return GameState.drapeaux.get(drapeau, false) if drapeau is String else preload("res://scripts/fouilles.gd").a_la_page(D.ILE)
+
+
 func _tenir_conseil() -> void:
 	var k := GameState.dernier_choix
 	if k < 0:
 		return
-	if k == 2 and not preload("res://scripts/fouilles.gd").a_la_page(D.ILE):
+	if k == 2 and not _preuve():
 		_raconter(D.REGENT, D.SANS_PREUVE, Callable())
 		return
 	etat()["conseil"] = ["vote", "epee", "preuve"][k]

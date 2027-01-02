@@ -1,8 +1,8 @@
 extends RefCounted
 ## Aides pour les bateaux : éviter les îles et trouver où débarquer.
 
-## Les bateaux restent dans ce rectangle (x, z) : l'archipel, puis le royaume d'Orvelane à l'est.
-const LIMITES := Rect2(-650, -650, 2350, 1300)
+## Les bateaux restent dans ce rectangle (x, z) : l'archipel et les royaumes.
+const LIMITES: Rect2 = preload("res://scripts/iles.gd").MONDE
 
 
 static func position_bloquee(arbre: SceneTree, p: Vector3, marge := 2.0) -> bool:

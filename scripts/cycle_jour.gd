@@ -30,6 +30,7 @@ const CLIMATS := {
 	"Mer de Cendre": {"teinte": Color(0.62, 0.33, 0.24), "force": 0.5, "vue": 420.0, "nuages": 0.38, "flocons": "cendre"},
 	"Mer de Givre": {"teinte": Color(0.8, 0.9, 1.0), "force": 0.45, "vue": 340.0, "nuages": 0.38, "flocons": "neige"},
 	"Mer des Naufrages": {"teinte": Color(0.4, 0.44, 0.56), "force": 0.5, "vue": 380.0, "nuages": 0.34, "flocons": "pluie"},
+	"Mer des Forges": {"teinte": Color(1.0, 0.72, 0.54), "force": 0.2, "vue": 1500.0, "nuages": 0.46, "flocons": "cendre"},
 	"Mer d'Orvelane": {"teinte": Color(0.62, 0.84, 0.98), "force": 0.0, "vue": 1500.0, "nuages": 0.52, "flocons": ""},
 	"Mer d'Ocre": {"teinte": Color(1.0, 0.74, 0.45), "force": 0.34, "vue": 620.0, "nuages": 0.14, "flocons": "sable"},
 	"Mer des Vents Hauts": {"teinte": Color(0.7, 0.82, 0.9), "force": 0.36, "vue": 460.0, "nuages": 0.6, "flocons": "duvet"},

@@ -129,12 +129,21 @@ func _process(delta: float) -> void:
 	camera.look_at_from_position(cible + Vector3(sin(t) * 0.05, 2.75, 2.2) * _recul, cible)
 	if fond.size.x < 8.0 or vue.size.x < 8 or not camera.is_inside_tree() or Engine.get_process_frames() < _pret:
 		return
+	var poses: Array[Rect2] = []
 	for l: String in _epingles:
 		var e: Control = _epingles[l]
 		e.visible = onglet == 0 and not _visite.visible and (choisi == "" or choisi == l)
 		var p: Vector3 = e.get_meta("ou")
 		var q := camera.unproject_position(p) * fond.size / Vector2(vue.size)
 		e.position = (q + (Vector2(-e.size.x * 0.5, 12.0) if e.get_meta("sous", false) else Vector2(-e.size.x * 0.5, -e.size.y - 10.0))).clamp(Vector2(10, 110), fond.size - e.size - Vector2(10, 10))
+		if not e.visible:
+			continue
+		# Deux noms ne se couvrent jamais : le second glisse juste au-dessus ou juste en dessous du premier.
+		for r in poses:
+			var moi := Rect2(e.position, e.size)
+			if moi.intersects(r):
+				e.position.y = r.position.y - e.size.y - 3.0 if moi.get_center().y < r.get_center().y else r.end.y + 3.0
+		poses.append(Rect2(e.position, e.size))
 
 
 # --- Ce qui ne bouge pas ----------------------------------------------------------------------
@@ -799,7 +808,9 @@ func _bouton(t: String, quoi: Callable) -> Button:
 
 func _image(nom: String, taille: Vector2) -> TextureRect:
 	var i := TextureRect.new()
-	i.texture = load("res://assets/textures/regne/%s/%s.webp" % [regne.id, nom])
+	# Les cartes communes à tous les royaumes (ambassade, trêve…) n'ont qu'une image, rangée avec celles d'Orvelane.
+	var chemin := "res://assets/textures/regne/%s/%s.webp" % [regne.id, nom]
+	i.texture = load(chemin if ResourceLoader.exists(chemin) else "res://assets/textures/regne/orvelane/%s.webp" % nom)
 	i.custom_minimum_size = taille
 	i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

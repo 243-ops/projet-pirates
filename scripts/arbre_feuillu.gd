@@ -16,6 +16,10 @@ const FORMES := {
 	"mort": {"h": 8.5, "bas": 0.3, "large": 3.6, "branches": 9, "r": 0.34, "bouquet": 0.0, "teinte": Color.WHITE, "ecorce": Color(1.15, 1.12, 1.08), "graine": 31},
 	"mort_grand": {"h": 10.5, "bas": 0.4, "large": 3.4, "branches": 8, "r": 0.4, "bouquet": 0.0, "teinte": Color.WHITE, "ecorce": Color(1.0, 0.95, 0.9), "graine": 37},
 	"buisson": {"h": 1.5, "bas": 0.05, "large": 1.0, "branches": 7, "r": 0.035, "bouquet": 0.95, "teinte": Color(0.95, 1.0, 0.62), "ecorce": Color(0.8, 0.75, 0.7), "graine": 41},
+	"vigne": {"h": 1.35, "bas": 0.3, "large": 0.62, "branches": 6, "r": 0.045, "bouquet": 0.5, "teinte": Color(1.15, 0.86, 0.5), "ecorce": Color(0.7, 0.62, 0.55), "graine": 47},
+	"erable": {"h": 8.5, "bas": 0.27, "large": 3.9, "branches": 11, "r": 0.28, "bouquet": 1.85, "teinte": Color(1.7, 0.66, 0.34), "ecorce": Color(0.8, 0.74, 0.7), "graine": 53},
+	"cypres": {"h": 11.5, "bas": 0.06, "large": 0.75, "branches": 26, "r": 0.2, "bouquet": 1.05, "fuseau": true, "teinte": Color(0.5, 0.62, 0.42), "ecorce": Color(0.85, 0.76, 0.68), "graine": 59},
+	"olivier": {"h": 4.8, "bas": 0.3, "large": 2.5, "branches": 10, "r": 0.3, "bouquet": 0.95, "teinte": Color(1.0, 1.02, 0.86), "ecorce": Color(1.1, 1.05, 1.0), "graine": 61},
 }
 
 static var _maillages := {}
@@ -73,6 +77,8 @@ static func maillage(forme: String) -> ArrayMesh:
 		# Houppier en œuf : le plus large au tiers.
 		var u := (t0 * 0.78 - float(f["bas"])) / (0.8 - float(f["bas"]))
 		var portee := large * (0.5 + 0.55 * sin(PI * clampf(u * 0.75 + 0.2, 0.0, 1.0))) * de.randf_range(0.82, 1.1) * (0.25 if bout else 1.0)
+		if f.has("fuseau"):  # en flamme : large en bas, pointu en haut
+			portee = large * minf(1.0, 0.45 + u * 3.0) * pow(1.0 - clampf(u, 0.0, 0.97), 0.6)
 		var monte := h * lerpf(0.1, 0.22, u) * de.randf_range(0.8, 1.2)
 		var o: Vector3 = ArbreMarais._sur(axe, t0)
 		var pts := []
@@ -98,7 +104,7 @@ static func maillage(forme: String) -> ArrayMesh:
 			for q in 7:
 				var c := de.randf() * TAU
 				var sens := (Vector3(cos(c), de.randf_range(-0.35, 0.9), sin(c)) + e * 0.7).normalized()
-				var taille: float = f["bouquet"] * de.randf_range(0.75, 1.15)
+				var taille: float = f["bouquet"] * de.randf_range(0.75, 1.15) * (lerpf(1.0, 0.5, clampf(u, 0.0, 1.0)) if f.has("fuseau") else 1.0)
 				_bouquet(feuilles, ArbreMarais._sur(fil, de.randf_range(0.25, 0.95)), sens, taille, de.randi() % 4, coeur, de.randf() * PI)
 	var m := ArrayMesh.new()
 	bois.generate_normals()

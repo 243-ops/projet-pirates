@@ -120,6 +120,8 @@ static func tous() -> Dictionary:
 			"recette": {}, "couture": 0, "prix": a[3], "vente": "", "couleur": Color.WHITE, "serie": a[0]}
 	# Les trésors de couronne (scripts/couronne.gd) : ni vendus, ni cousus.
 	for t in [["tete_6_orvelane", "Couronne d'Orvelane", "tete", {"defense": 14, "garde": 40, "vie": 40}], ["tete_6_partagee", "Demi-couronne d'Orvelane", "tete", {"defense": 12, "garde": 45, "vitesse": 0.06}],
+			["tete_6_valcendre", "Couronne refondue de Valcendre", "tete", {"defense": 18, "garde": 30, "degats_arme": 0.12}], ["tete_6_valcendre_moitie", "Demi-couronne de Valcendre", "tete", {"defense": 16, "garde": 35, "degats_arme": 0.1}],
+			["bijou_6_maitres", "Poinçon des Maîtres", "bijou", {"defense": 12, "degats_arme": 0.15}],
 			["bijou_6_conseil", "Anneau du Conseil", "bijou", {"vie": 60, "degats_pouvoir": 0.15}]]:
 		_tous[t[0]] = {"nom": t[1], "emplacement": t[2], "niveau": 6, "stats": t[3], "recette": {}, "couture": 0, "prix": 0, "vente": "", "couleur": Color.WHITE, "serie": "couronne" if t[2] == "tete" else ""}
 	return _tous

@@ -8,8 +8,15 @@ const TEINTES_FLEURS := [Color(0.62, 0.05, 0.09), Color(0.85, 0.5, 0.06), Color(
 const Feuillus := preload("res://scripts/arbre_feuillu.gd")
 
 
+## Les ouvrages propres à un royaume (un fichier qui étend celui-ci).
+const DESSINATEURS := ["res://scripts/ouvrages_valcendre.gd"]
+
+
 static func elever(genre: String, r := {}) -> Node3D:
-	var b = load("res://scripts/ouvrages_regne.gd").new()
+	var b = _dessinateur(genre)
+	if b == null:
+		push_error("Ouvrage inconnu : " + genre)
+		return Node3D.new()
 	b.call("_" + genre, r)
 	var forme: ArrayMesh = b._fondre()
 	if forme.get_surface_count() > 0:
@@ -22,11 +29,23 @@ static func elever(genre: String, r := {}) -> Node3D:
 
 
 static func connait(genre: String) -> bool:
-	var b = load("res://scripts/ouvrages_regne.gd").new()
-	var oui: bool = b.has_method("_" + genre)
+	var b = _dessinateur(genre)
+	if b == null:
+		return false
 	b.racine.free()
 	b._corps.free()
-	return oui
+	return true
+
+
+## Qui sait dessiner ce genre : ce fichier, ou celui d'un royaume (DESSINATEURS).
+static func _dessinateur(genre: String):
+	for chemin: String in ["res://scripts/ouvrages_regne.gd"] + DESSINATEURS:
+		var b = load(chemin).new()
+		if b.has_method("_" + genre):
+			return b
+		b.racine.free()
+		b._corps.free()
+	return null
 
 
 # --- Morceaux communs -----------------------------------------------------------------------

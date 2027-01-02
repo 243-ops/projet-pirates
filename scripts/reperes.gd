@@ -5,15 +5,13 @@ extends RefCounted
 
 const Iles = preload("res://scripts/iles.gd")
 const Lieux = preload("res://scripts/lieux.gd")
-const Orvelane = preload("res://scripts/orvelane.gd")
+const Royaumes = preload("res://scripts/royaumes.gd")
 
 ## Une couleur par mission, dans l'ordre où on les accepte (la même dans la liste, sur la boussole et sur la carte).
 const COULEURS: Array[Color] = [Color(0.45, 0.85, 1.0), Color(0.75, 0.95, 0.4), Color(1.0, 0.6, 0.85),
 	Color(1.0, 0.62, 0.3), Color(0.75, 0.65, 1.0), Color(0.4, 0.95, 0.75)]
 ## Missions de l'île du Départ dont les objets sont ailleurs : île où chercher.
 const AILLEURS := {"herbes_de_lune": "recif", "chasse_pillards": "", "caisses_anselme": "depart"}
-## Missions d'Orvelane sans objet à ramasser : lieu où aller.
-const LIEUX_ORVELANE := {"fanal_rallume": "fanal", "baron_ronce": "abbaye"}
 
 static var _cache: Array[Dictionary] = []
 static var _image := -1000
@@ -87,11 +85,13 @@ static func _but(arbre: SceneTree, id: String, depuis: Vector3) -> Variant:
 
 ## L'endroit écrit dans les données, quand rien n'est encore construit.
 static func _prevu(id: String, chez_le_donneur: bool) -> Variant:
-	if Orvelane.MISSIONS.has(id):
-		var milieu: Vector2 = Iles.ILES["orvelane"]["position"]
-		for cle: String in Orvelane.LIEUX:
-			var lieu: Dictionary = Orvelane.LIEUX[cle]
-			var ici: bool = lieu.get("objets", {}).has(id) or LIEUX_ORVELANE.get(id, "") == cle
+	var pays := Royaumes.de_la_mission(id)
+	if pays != "":
+		var donnees: GDScript = Royaumes.DONNEES[pays]
+		var milieu: Vector2 = Iles.ILES[pays]["position"]
+		for cle: String in donnees.LIEUX:
+			var lieu: Dictionary = donnees.LIEUX[cle]
+			var ici: bool = lieu.get("objets", {}).has(id) or donnees.LIEUX_DES_MISSIONS.get(id, "") == cle
 			if chez_le_donneur:
 				ici = lieu.get("pnj", []).any(func(p: Dictionary) -> bool: return p.get("mission", "") == id)
 			if ici:

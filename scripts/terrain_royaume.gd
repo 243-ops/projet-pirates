@@ -17,6 +17,8 @@ const NIVEAUX := [[2, 0.0, 200.0], [4, 200.0, 460.0], [16, 460.0, 0.0]]
 static var force_simple := false
 
 var carte := "orvelane"
+## Réglages du sol propres au royaume (uniforms de royaume.gdshaderinc), fournis par ses données.
+var reglages := {}
 var hauteurs: PackedFloat32Array
 var cote: PackedFloat32Array
 var masques: Image
@@ -130,9 +132,9 @@ func _afficher_terrain3d() -> void:
 	m.set("show_checkered", false)
 	m.set("shader_override", load(SHADER_TERRAIN3D))
 	m.set("shader_override_enabled", true)
-	var reglages := _reglages()
-	for nom in reglages:
-		m.call("set_shader_param", nom, reglages[nom])
+	var tous := _reglages()
+	for nom in tous:
+		m.call("set_shader_param", nom, tous[nom])
 	var images := 0
 	while images < 120:
 		await get_tree().process_frame
@@ -185,6 +187,7 @@ func _reglages() -> Dictionary:
 		r[nom] = load(TEXTURES % (nom + "_couleur"))
 		r[nom + "_relief"] = load(TEXTURES % (nom + "_normale"))
 	r["sousbois"] = load(TEXTURES % "sousbois_couleur")
+	r.merge(reglages, true)
 	return r
 
 
@@ -193,9 +196,9 @@ func _reglages() -> Dictionary:
 func _afficher_simple() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER_SIMPLE
-	var reglages := _reglages()
-	for nom in reglages:
-		m.set_shader_parameter(nom, reglages[nom])
+	var tous := _reglages()
+	for nom in tous:
+		m.set_shader_parameter(nom, tous[nom])
 	var grilles := []
 	for n in NIVEAUX:
 		grilles.append(_grille(n[0]))

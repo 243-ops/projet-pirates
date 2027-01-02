@@ -18,7 +18,10 @@ var dorure := Color(0.72, 0.5, 0.2)
 
 
 static func batir(couleurs: Array) -> Node3D:
-	var d = load("res://scripts/decor_trone.gd").new()
+	return monter(load("res://scripts/decor_trone.gd").new(), couleurs)
+
+
+static func monter(d: RefCounted, couleurs: Array) -> Node3D:
 	d.fond = couleurs[0]
 	d.second = couleurs[1]
 	d.dorure = couleurs[2]

@@ -460,7 +460,7 @@ func _poser_severine() -> void:
 
 # --- Les ports ---------------------------------------------------------------------------
 
-const PANNEAUX := ["depart", "escale", "orvelane", "sablier", "perchoir", "mycelia", "givre"]
+const PANNEAUX := ["depart", "escale", "orvelane", "valcendre", "sablier", "perchoir", "mycelia", "givre"]
 const Panneau := preload("res://scenes/items/panneau_avis.gd")
 var _panneaux := {}
 var _attente_panneau := 3.0

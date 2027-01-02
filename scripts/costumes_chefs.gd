@@ -27,6 +27,9 @@ const TENUES := {
 	"battant": {"tenue": "femmes/Suit,Suit,Suit,Soldier_tresse", "couleurs": {
 		"Laine_Grise": Color(0.055, 0.085, 0.17), "Laine_Noire": Color(0.045, 0.07, 0.145), "Velours_Noir": Color(0.32, 0.055, 0.05), "Lin_Blanc": Color(0.86, 0.83, 0.76),
 		"Gold": Color(0.74, 0.5, 0.24), "Cuir_Noir": Color(0.05, 0.035, 0.03), "Skin": Color(0.5, 0.33, 0.24), "Hair": Color(0.3, 0.29, 0.3), "Hair_Dessous": Color(0.2, 0.19, 0.2), "Sourcils": Color(0.12, 0.11, 0.11)}},
+	"cachet": {"tenue": "femmes/Suit", "couleurs": {
+		"Laine_Grise": Color(0.1, 0.095, 0.12), "Laine_Noire": Color(0.075, 0.07, 0.09), "Velours_Noir": Color(0.3, 0.29, 0.34), "Lin_Blanc": Color(0.8, 0.79, 0.78),
+		"Gold": Color(0.7, 0.7, 0.74), "Cuir_Noir": Color(0.04, 0.04, 0.045), "Hair": Color(0.72, 0.7, 0.68), "Hair_Dessous": Color(0.56, 0.54, 0.53), "Sourcils": Color(0.4, 0.38, 0.37)}},
 	"vauclair": {"tenue": "hommes/Suit,Suit,Suit,Suit_catogan", "couleurs": {
 		"Laine_Noire": Color(0.2, 0.03, 0.065), "Laine_Grise": Color(0.17, 0.03, 0.055), "Velours_Noir": Color(0.17, 0.025, 0.055), "Velours_Rouge": Color(0.42, 0.34, 0.2), "Lin_Blanc": Color(0.82, 0.78, 0.7),
 		"Gold": Color(0.85, 0.62, 0.3), "Cuir_Noir": Color(0.045, 0.03, 0.03), "Hair": Color(0.6, 0.58, 0.55), "Hair_Dessous": Color(0.5, 0.48, 0.45), "Sourcils": Color(0.33, 0.31, 0.29)}},
@@ -48,6 +51,9 @@ const TENUES := {
 		"Skin": Color(0.42, 0.62, 0.55), "Laine_Noire": Color(0.05, 0.2, 0.18), "Laine_Grise": Color(0.1, 0.26, 0.23), "Velours_Noir": Color(0.04, 0.13, 0.12),
 		"Cuir_Noir": Color(0.05, 0.1, 0.1), "Metal": Color(0.28, 0.62, 0.5), "Gold": Color(0.28, 0.62, 0.5), "Lin_Blanc": Color(0.62, 0.74, 0.66),
 		"Hair": Color(0.65, 0.75, 0.7), "Hair_Dessous": Color(0.65, 0.75, 0.7), "Sourcils": Color(0.65, 0.75, 0.7)}},
+	"valcendre": {"tenue": "hommes/Worker,Worker,Worker,Adventurer_barbe_tressee", "couleurs": {
+		"Skin": Color(0.52, 0.33, 0.24), "Lin_Bleu": Color(0.2, 0.115, 0.09), "Lin_Ecru": Color(0.16, 0.13, 0.12), "Lin_Blanc": Color(0.2, 0.15, 0.13), "Toile_Brune": Color(0.1, 0.08, 0.08), "Cuir_Noir": Color(0.07, 0.05, 0.05),
+		"Cuir_Fauve": Color(0.15, 0.08, 0.05), "Hair": Color(0.2, 0.07, 0.04), "Hair_Dessous": Color(0.14, 0.05, 0.03), "Sourcils": Color(0.16, 0.06, 0.04)}},
 	"orvelane": {"tenue": "hommes/King,Adventurer,Adventurer,Farmer", "couleurs": {
 		"Velours_Rouge": Color(0.13, 0.2, 0.1), "Gold": Color(0.42, 0.36, 0.16), "Velours_Ivoire": Color(0.4, 0.34, 0.24), "Velours_Noir": Color(0.12, 0.13, 0.09),
 		"Lin_Blanc": Color(0.5, 0.45, 0.35), "Cuir_Noir": Color(0.12, 0.08, 0.06), "Cuir_Fauve": Color(0.16, 0.1, 0.07), "Toile_Grise": Color(0.17, 0.16, 0.12),
@@ -69,8 +75,10 @@ static func habiller(perso: Node3D, id: String) -> void:
 		"sablier": _marchand_heures(perso, sq)
 		"dormeuse": _maitre_rabot(perso, sq)
 		"coques": _amiral(perso, sq)
+		"valcendre": _marteleur(perso, sq)
 		"orvelane": _baron(perso, sq)
 		"vauclair": _vauclair(perso, sq)
+		"cachet": _cachet(perso, sq)
 		"aubemer": _commodore(perso, sq)
 		"battant": _amirale(perso, sq)
 
@@ -385,6 +393,37 @@ static func _vauclair(perso: Node3D, sq: Skeleton3D) -> void:
 	perso.tenir(load(ARMES + "Weapon_Sword_2.gltf"), 1.2)
 
 
+## Maître Cachet : cape grise doublée d'argent, collier de sceaux de cire, bâton-sceau plus haut qu'elle, qui fume encore.
+static func _cachet(perso: Node3D, sq: Skeleton3D) -> void:
+	var bronze := P.matiere(Color(0.62, 0.42, 0.22), 0.9, 0.34, 0.0, 0.5, 14.0)
+	var ebene := P.matiere(Color(0.05, 0.035, 0.03), 0.0, 0.4, 0.0, 0.5, 20.0)
+	var cire := P.matiere(Color(0.56, 0.54, 0.6), 0.0, 0.22, 0.0, 0.4, 20.0)
+	H._cape(sq, 5, Color(0.11, 0.105, 0.135), Color(0.68, 0.68, 0.74))
+	var chaine := P._debut()
+	var sceaux := P._debut()
+	var points := []
+	for i in 21:
+		var u := i / 10.0 - 1.0
+		var y := 1.33 - 0.1 * (1.0 - u * u)
+		var r := H._dessus(sq, Vector3(u * 0.11, y, 0), Vector3.BACK, 0.5)
+		points.append(Vector3(u * 0.11, y, (r["position"].z if not r.is_empty() else 0.12) + 0.007))
+	P.tige(chaine, points, 0.0035, 0.0035, 8, 0.25)
+	for k in [4, 7, 10, 13, 16]:
+		var sceau := P.tour(P.lisse([[0.001, -0.004], [0.017, -0.004], [0.021, 0.0], [0.016, 0.004], [0.011, 0.002], [0.001, 0.005]]), 24)
+		sceaux.append_from(sceau, 0, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), points[k] + Vector3(0, -0.02, 0.006)))
+	H._poser(sq, "Chest", P._fin(chaine), bronze, Transform3D.IDENTITY, true)
+	H._poser(sq, "Chest", P._fin(sceaux), cire, Transform3D.IDENTITY, true)
+	# Le bâton-sceau : manche d'ébène, large cachet de bronze en haut, cire qui a coulé dessus.
+	var baton := Node3D.new()
+	for piece: Array in [[[[0.001, -0.75], [0.02, -0.74], [0.017, 0.0], [0.02, 0.8], [0.001, 0.82]], ebene], [[[0.02, 0.74], [0.05, 0.8], [0.06, 0.88], [0.15, 0.94], [0.165, 0.98], [0.16, 1.04], [0.14, 1.05], [0.001, 1.045]], bronze],
+			[[[0.001, 1.075], [0.09, 1.07], [0.135, 1.055], [0.15, 1.045], [0.001, 1.04]], cire]]:
+		var m := MeshInstance3D.new()
+		m.mesh = P.tour(P.lisse(piece[0]), 32)
+		m.material_override = piece[1]
+		baton.add_child(m)
+	perso.tenir_objet(baton, 1.8)
+
+
 static func _baron(perso: Node3D, sq: Skeleton3D) -> void:
 	var tige := P.matiere(Color(0.17, 0.10, 0.065), 0.0, 0.8, 0.0, 1.4, 14.0)
 	var epine := P.matiere(Color(0.36, 0.25, 0.13), 0.0, 0.5)
@@ -665,3 +704,48 @@ static func _roue(rayon: float, dents: int, epais: float) -> ArrayMesh:
 	return P.tour([[0.0, epais * 1.5], [rayon * 0.2, epais * 1.4], [rayon * 0.26, epais * 0.5], [rayon * 0.62, epais * 0.5], [rayon * 0.68, epais], [rayon * 0.86, epais],
 		[rayon, epais * 0.7], [rayon, -epais * 0.7], [rayon * 0.86, -epais], [0.0, -epais]], dents * 8,
 		func(a: float, u: float) -> Array: return [rayon * 0.09 * clampf(sin(a * dents) * 3.0, -1.0, 1.0) * float(u > 0.6 and u < 0.85), 0.0])
+
+
+## Le Marteleur : une seule épaule de fer, cerclée de cuivre, un long tablier brûlé, des bracelets de forçat, un marteau-pilon fendu de lave.
+static func _marteleur(perso: Node3D, sq: Skeleton3D) -> void:
+	var fer := P.matiere(Color(0.13, 0.12, 0.125), 0.85, 0.42, 0.0, 1.1, 8.0)
+	var cuivre := P.matiere(Color(0.62, 0.3, 0.14), 0.9, 0.36, 0.0, 0.9, 9.0)
+	var cuir := P.matiere(Color(0.13, 0.065, 0.04), 0.0, 0.66, 0.0, 1.3, 14.0)
+	var feu := _brillant(Color(1.0, 0.3, 0.05), 1.9)
+	_epaule(sq, 1.0, P.epauliere(0.128, 5), fer, Vector3(-0.012, -0.008, 0), -18.0)
+	var rivets := []
+	for i in 7:
+		var a := -1.1 + 0.37 * i
+		var d := Vector3(0.62, 0.7, a * 0.9).normalized()
+		rivets.append(_pointe(Vector3(-0.012, -0.008, 0) + d * 0.122, d, 0.02, 0.011, Vector3.ZERO))
+	_epaule(sq, 1.0, P.pointes(rivets, 10), cuivre)
+	# Tablier fendu, rongé par le feu dans le bas.
+	var tablier := P._debut()
+	for j in 31:
+		var v := j / 30.0
+		for i in 31:
+			var u := i / 15.0 - 1.0
+			var bas := 0.46 + 0.035 * sin(u * 13.0) + 0.03 * sin(u * 31.0 + 1.0)
+			var y := lerpf(1.04, bas, v)
+			var a := u * lerpf(1.0, 0.82, v)
+			var r := lerpf(0.166, 0.205, smoothstep(0.0, 0.5, v)) + 0.008 * sin(u * 6.0 + 2.0) * v
+			tablier.set_uv(Vector2(u, v))
+			tablier.add_vertex(Vector3(sin(a) * r * 1.12, y, cos(a) * r))
+	for j in 30:
+		for i in 30:
+			if j > 15 and (i == 15):
+				continue
+			var k := j * 31 + i
+			for c in [0, 1, 31, 1, 32, 31]:
+				tablier.add_index(k + c)
+	_coudre(sq, "Hips", P._fin(tablier), cuir, -H.liaison(sq, "Hips").origin)
+	H._gants(sq, 3, Color(0.1, 0.085, 0.08))
+	# Le marteau-pilon.
+	var masse := Node3D.new()
+	_piece(masse, _bois_tordu(1.5, 0.023), P.matiere(Color(0.14, 0.075, 0.045), 0.0, 0.7, 0.0, 1.3), Vector3.ZERO)
+	var tete := P.tour([[0.0, -0.29], [0.135, -0.29], [0.15, -0.27], [0.15, -0.17], [0.118, -0.13], [0.118, 0.13], [0.15, 0.17], [0.15, 0.27], [0.135, 0.29], [0.0, 0.29]], 6)
+	_piece(masse, tete, fer, Vector3(0, 0.72, 0), Vector3(90, 30, 0))
+	for z in [-0.15, 0.15]:
+		_piece(masse, H._cylindre(0.152, 0.152, 0.022, 6), feu, Vector3(0, 0.72, z), Vector3(90, 30, 0))
+	_piece(masse, H._cylindre(0.05, 0.05, 0.2, 12), cuivre, Vector3(0, 0.56, 0))
+	perso.tenir_objet(masse, 1.65, {"prise": -0.35})

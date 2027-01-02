@@ -97,8 +97,8 @@ func _choisir_vue() -> void:
 		if d < plus_pres:
 			plus_pres = d
 			ici = id
-	if ici == "orvelane":
-		var roy := get_tree().current_scene.get_node_or_null("Ile_orvelane") as Node3D
+	if ici != "" and Iles.ILES[ici]["theme"] == "royaume":
+		var roy := get_tree().current_scene.get_node_or_null("Ile_" + ici) as Node3D
 		var peinte := VueDuCiel.royaume(roy)
 		if peinte:
 			vues[ici] = {"texture": peinte, "eclat": 1.0, "demi": VueDuCiel.DEMI}

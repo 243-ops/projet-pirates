@@ -10,7 +10,7 @@ func t(s): await create_timer(s, true, true).timeout
 func _initialize():
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://sauvegarde.json"))
-	create_timer(45.0, true, false, true).timeout.connect(quit.bind(3))
+	create_timer(100.0, true, false, true).timeout.connect(quit.bind(3))
 	var gs = root.get_node("GameState"); gs.titre_vu = true
 	change_scene_to_file("res://scenes/main.tscn")
 	for i in 10: await physics_frame

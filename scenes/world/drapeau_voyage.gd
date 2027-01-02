@@ -30,7 +30,7 @@ void fragment() {
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 }"
 ## Emplacements choisis à la main (x, z depuis le centre de l'île).
-const PLACES := {"depart": Vector2(7, 51), "orvelane": Vector2(-360, 50)}
+const PLACES := {"depart": Vector2(7, 51), "orvelane": Vector2(-360, 50), "valcendre": Vector2(-338, -60)}
 
 @export var distance_interaction := 3.2
 var id := ""
