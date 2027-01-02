@@ -32,6 +32,16 @@ func _ready() -> void:
 	texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texte.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fond.add_child(texte)
+	# La première image est la plus longue à venir : le joueur doit savoir que ça avance encore.
+	var detail := Label.new()
+	detail.text = "Derniers préparatifs : la lumière et les reflets…"
+	detail.add_theme_font_size_override("font_size", 17)
+	detail.add_theme_color_override("font_color", Color(0.8, 0.77, 0.7))
+	detail.set_anchors_preset(Control.PRESET_CENTER)
+	detail.position = Vector2(-210, 68)
+	detail.size = Vector2(420, 26)
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fond.add_child(detail)
 	_passer_en_revue()
 
 

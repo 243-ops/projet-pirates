@@ -434,3 +434,6 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
 - Un royaume peut avoir les siens : couronne (`scripts/couronnes/valcendre.gd` : `PREUVE`, `DECOR` → `decor_trone_valcendre.gd`, `JOYAU`), chef (`chef.gd` `_enclume` le Marteleur, `_sceller` Maître Cachet et `flaque_de_cire.gd` qui englue : `player.gd`
   `englue`), ouvrages (`scripts/regnes/valcendre.gd` `IMAGES`, dessins de `ouvrages_valcendre.gd` inscrits dans `DESSINATEURS` d'`ouvrages_regne.gd`). Photos des cartes et maquette prennent le royaume en argument.
   Tests : `test_couronne.gd -- voix|duel|salle valcendre` et `test_regne.gd -- regles|terrain valcendre` (33, 15, 27, 47 et 14 vérifications).
+- Démarrage : la scène lancée est `scenes/chargement.tscn` (`chargement.gd`, léger : aucun gros `preload`). Elle affiche la barre tout de suite, ajoute les nœuds de `main.tscn` un par un, puis `main.gd` `construire()` bâtit les îles une par une
+  (`par_etapes` = vrai, `_annoncer(nom)` avant chaque gros morceau). Ne jamais remettre de longue construction avant la première image : Windows croit le jeu planté. Les tests et les photos ouvrent `main.tscn` directement : tout y est bâti d'un coup.
+  Un `_ready` d'un nœud de `main.tscn` ne doit pas chercher un nœud placé après lui. Test : `test_demarrage.gd` (`--fixed-fps 60`).

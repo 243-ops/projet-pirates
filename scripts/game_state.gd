@@ -514,7 +514,10 @@ func nouvelle_partie() -> void:
 	en_dialogue = false
 	attend_choix = false
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	if get_tree().current_scene.get("par_etapes"):
+		get_tree().change_scene_to_file("res://scenes/chargement.tscn")
+	else:
+		get_tree().reload_current_scene()
 
 
 # --- Dialogues -------------------------------------------------------------

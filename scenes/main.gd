@@ -8,11 +8,34 @@ const Qualite = preload("res://scripts/qualite.gd")
 const EcranTitre = preload("res://scenes/ui/ecran_titre.gd")
 
 
+## Au vrai lancement, scenes/chargement.gd demande de bâtir le monde morceau par morceau, pour que la fenêtre
+## réponde et montre où l'on en est. Sinon (tests, photos), tout est bâti d'un coup.
+signal etape(nom: String)
+signal bati
+var par_etapes := false
+
+
 func _ready() -> void:
+	if not par_etapes:
+		construire()
+
+
+## Laisse une image s'afficher avant de bâtir la suite.
+func _annoncer(nom: String) -> void:
+	etape.emit(nom)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func construire() -> void:
 	# Seuls le joueur, les bateaux et les ennemis glissent entre deux calculs de physique (réglé chez eux).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_creer_archipel()
+	await _creer_archipel()
+	if par_etapes:
+		await _annoncer("Les grottes")
 	_creer_grottes()
+	if par_etapes:
+		await _annoncer("Les royaumes")
 	add_child(preload("res://scripts/fluidite.gd").new())
 	var carte := preload("res://scenes/ui/carte.gd").new()
 	carte.name = "Carte"
@@ -61,6 +84,7 @@ func _ready() -> void:
 	pieuvre.name = "Pieuvre"
 	pieuvre.position = Vector3(-255, 0, -45)
 	add_child(pieuvre)
+	bati.emit()
 	_demarrer.call_deferred()
 
 
@@ -70,6 +94,8 @@ func _creer_archipel() -> void:
 	for id in fiches:
 		if fiches[id]["theme"] == "" or fiches[id].has("cachee"):
 			continue
+		if par_etapes:
+			await _annoncer(fiches[id]["nom"])
 		var ile := Node3D.new()
 		ile.set_script(preload("res://scripts/royaume.gd") if fiches[id]["theme"] == "royaume" else preload("res://scripts/ile_thematique.gd"))
 		ile.name = "Ile_" + id

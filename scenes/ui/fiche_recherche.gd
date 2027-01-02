@@ -41,7 +41,8 @@ func _ready() -> void:
 	_rouleau.draw.connect(_dessiner_rouleau)
 	_rouleau.hide()
 	add_child(_rouleau)
-	GameState.partie_chargee.connect(relire)
+	if not GameState.partie_chargee.is_connected(relire):
+		GameState.partie_chargee.connect(relire)
 	relire()
 
 
