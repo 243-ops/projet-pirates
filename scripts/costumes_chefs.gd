@@ -27,6 +27,9 @@ const TENUES := {
 	"battant": {"tenue": "femmes/Suit,Suit,Suit,Soldier_tresse", "couleurs": {
 		"Laine_Grise": Color(0.055, 0.085, 0.17), "Laine_Noire": Color(0.045, 0.07, 0.145), "Velours_Noir": Color(0.32, 0.055, 0.05), "Lin_Blanc": Color(0.86, 0.83, 0.76),
 		"Gold": Color(0.74, 0.5, 0.24), "Cuir_Noir": Color(0.05, 0.035, 0.03), "Skin": Color(0.5, 0.33, 0.24), "Hair": Color(0.3, 0.29, 0.3), "Hair_Dessous": Color(0.2, 0.19, 0.2), "Sourcils": Color(0.12, 0.11, 0.11)}},
+	"vauclair": {"tenue": "hommes/Suit,Suit,Suit,Suit_catogan", "couleurs": {
+		"Laine_Noire": Color(0.2, 0.03, 0.065), "Laine_Grise": Color(0.17, 0.03, 0.055), "Velours_Noir": Color(0.17, 0.025, 0.055), "Velours_Rouge": Color(0.42, 0.34, 0.2), "Lin_Blanc": Color(0.82, 0.78, 0.7),
+		"Gold": Color(0.85, 0.62, 0.3), "Cuir_Noir": Color(0.045, 0.03, 0.03), "Hair": Color(0.6, 0.58, 0.55), "Hair_Dessous": Color(0.5, 0.48, 0.45), "Sourcils": Color(0.33, 0.31, 0.29)}},
 	"aubemer": {"tenue": "femmes/Suit", "couleurs": {
 		"Laine_Grise": Color(0.36, 0.385, 0.43), "Laine_Noire": Color(0.3, 0.32, 0.36), "Velours_Noir": Color(0.24, 0.255, 0.29), "Lin_Blanc": Color(0.7, 0.72, 0.75),
 		"Gold": Color(0.6, 0.63, 0.68), "Cuir_Noir": Color(0.05, 0.052, 0.058), "Hair": Color(0.78, 0.79, 0.81), "Hair_Dessous": Color(0.7, 0.71, 0.74), "Sourcils": Color(0.5, 0.5, 0.52)}},
@@ -67,6 +70,7 @@ static func habiller(perso: Node3D, id: String) -> void:
 		"dormeuse": _maitre_rabot(perso, sq)
 		"coques": _amiral(perso, sq)
 		"orvelane": _baron(perso, sq)
+		"vauclair": _vauclair(perso, sq)
 		"aubemer": _commodore(perso, sq)
 		"battant": _amirale(perso, sq)
 
@@ -357,6 +361,30 @@ static func _mordgel(perso: Node3D, sq: Skeleton3D) -> void:
 
 
 ## Le Baron Ronce : couronne et épaulières de ronces, cape élimée vert sombre, rose au col, hache de bûcheron.
+## Le Comte Vauclair : cape lie-de-vin, tricorne, chaîne de sceaux sur la poitrine, rapière.
+static func _vauclair(perso: Node3D, sq: Skeleton3D) -> void:
+	var dore := P.matiere(Color(0.9, 0.62, 0.26), 0.95, 0.3, 0.0, 0.4, 14.0)
+	var cire := P.matiere(Color(0.34, 0.015, 0.03), 0.0, 0.3, 0.0, 0.4, 20.0)
+	H._cape(sq, 5, Color(0.19, 0.022, 0.055), Color(0.8, 0.56, 0.25))
+	H.accessoire(sq, "hommes", "Chapeau_5", Color(0.16, 0.025, 0.05))
+	# La chaîne descend d'une épaule à l'autre ; un sceau de cire pend à chaque creux.
+	var chaine := P._debut()
+	var sceaux := P._debut()
+	var points := []
+	for i in 25:
+		var u := i / 12.0 - 1.0
+		var y := 1.36 - 0.13 * (1.0 - u * u)
+		var r := H._dessus(sq, Vector3(u * 0.15, y, 0), Vector3.BACK, 0.5)
+		points.append(Vector3(u * 0.15, y, (r["position"].z if not r.is_empty() else 0.12) + 0.007))
+	P.tige(chaine, points, 0.0045, 0.0045, 8, 0.25)
+	for k in [4, 8, 12, 16, 20]:
+		var sceau := P.tour(P.lisse([[0.001, -0.004], [0.02, -0.004], [0.024, 0.0], [0.019, 0.004], [0.013, 0.002], [0.001, 0.005]]), 24)
+		sceaux.append_from(sceau, 0, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), points[k] + Vector3(0, -0.022, 0.006)))
+	H._poser(sq, "Chest", P._fin(chaine), dore, Transform3D.IDENTITY, true)
+	H._poser(sq, "Chest", P._fin(sceaux), cire, Transform3D.IDENTITY, true)
+	perso.tenir(load(ARMES + "Weapon_Sword_2.gltf"), 1.2)
+
+
 static func _baron(perso: Node3D, sq: Skeleton3D) -> void:
 	var tige := P.matiere(Color(0.17, 0.10, 0.065), 0.0, 0.8, 0.0, 1.4, 14.0)
 	var epine := P.matiere(Color(0.36, 0.25, 0.13), 0.0, 0.5)

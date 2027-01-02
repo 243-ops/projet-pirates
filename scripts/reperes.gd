@@ -44,10 +44,18 @@ static func chercher(arbre: SceneTree, depuis: Vector3) -> Array[Dictionary]:
 		if int(GameState.missions[id]["etat"]) != GameState.MISSION_EN_COURS:
 			continue
 		var finie: bool = GameState.mission_reussie(id)
-		var ou: Variant = _donneur(arbre, id) if finie else _but(arbre, id, depuis)
+		var ou: Variant = _couronne(arbre, id, finie) if id.begins_with("couronne_") or id.begins_with("voix_") else (_donneur(arbre, id) if finie else _but(arbre, id, depuis))
 		if ou != null:
 			_cache.append({"id": id, "titre": GameState.missions[id]["titre"], "position": ou, "couleur": couleur(id), "finie": finie})
 	return _cache
+
+
+## Les quêtes de couronne savent elles-mêmes où elles mènent.
+static func _couronne(arbre: SceneTree, id: String, finie: bool) -> Variant:
+	for c in arbre.get_nodes_in_group("couronne"):
+		if id == "couronne_" + c.id or (id.begins_with("voix_") and c.D.VOIX.has(id.trim_prefix("voix_"))):
+			return c.repere(id, finie)
+	return null
 
 
 static func _donneur(arbre: SceneTree, id: String) -> Variant:

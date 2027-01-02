@@ -219,7 +219,7 @@ func _personne(p: Dictionary) -> void:
 	_habitant(q, lieu, 0.0, Transform3D())
 	var pnj := get_child(-1)
 	if p.has("objectif"):
-		pnj.dialogue_termine.connect(func():
+		pnj.dialogue_termine.connect(func(_pnj: Node3D):
 			var o := Vector3(p["objectif"][0], 0, p["objectif"][1])
 			o.y = terrain.altitude(o.x, o.z)
 			GameState.definir_objectif(terrain.to_global(o)))

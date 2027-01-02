@@ -146,7 +146,7 @@ Chaque royaume a sa propre quête principale. Au bout : **la couronne**. On peut
 
 | n° | Royaume (noms provisoires) | Ce qui le rend unique |
 |---|---|---|
-| 1 | Orvelane | Prairies et forêts (la terre existe déjà, sa quête de couronne reste à écrire) |
+| 1 | Orvelane | FAIT : « Le Trône vide » (quatre voix, le Comte Vauclair, la salle du trône, trois fins) |
 | 2 | Valcendre | Terrasses au pied des volcans, maîtres forgerons |
 | 3 | Hautefroid | Fjords, glaces et longues nuits |
 | 4 | Sarrazane | Rizières, brumes et mille canaux |

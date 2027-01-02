@@ -44,7 +44,7 @@ static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "homme
 	var armures := {}
 	for emplacement in Armures.EMPLACEMENTS:
 		var serie: String = objets.infos(e.get(emplacement, "")).get("serie", "")
-		if serie != "":
+		if serie != "" and serie != "couronne":
 			armures[emplacement] = serie
 	var parties: Dictionary = PARTIES_FEMMES if silhouette == "femmes" else PARTIES_PAR_NIVEAU
 	for emplacement in ["torse", "jambes", "pieds"]:
@@ -70,7 +70,11 @@ static func appliquer(perso: Node3D, e: Dictionary, objets, silhouette := "homme
 		if COULEURS.has(emplacement) and String(e[emplacement]).get_slice_count("_") <= 2:
 			c = COULEURS[emplacement][n]
 		match emplacement:
-			"tete": _chapeau(sq, n, c, silhouette)
+			"tete":
+				if infos.get("serie", "") == "couronne":
+					couronner(sq, String(e["tete"]).get_slice("_", 2))
+				else:
+					_chapeau(sq, n, c, silhouette)
 			"mains": _gants(sq, n, c, silhouette)
 			"cape": _cape(sq, n, c)
 			"bijou": _bijou(sq, n)
@@ -220,6 +224,14 @@ static func accessoire(sq: Skeleton3D, silhouette: String, nom: String, c := Col
 
 
 ## 1 bandeau, 2 bonnet de cuir, 3 bonnet de marin, 4 tricorne, 5 chapeau de capitaine.
+## Une couronne de royaume (scripts/joyaux.gd), posée juste au-dessus du front.
+static func couronner(sq: Skeleton3D, sorte: String, tour := 0.0) -> void:
+	var os := liaison(sq, "Head").origin
+	var t := Transform3D(Basis(Vector3.RIGHT, -0.12) * Basis(Vector3.UP, tour), os + Vector3(0, 0.168, 0.0))
+	for piece in preload("res://scripts/joyaux.gd").dessiner(sorte):
+		_poser(sq, "Head", piece[0], piece[1], t, true)
+
+
 static func _chapeau(sq: Skeleton3D, n: int, c: Color, silhouette := "hommes") -> void:
 	accessoire(sq, silhouette, "Chapeau_%d" % n, c)
 

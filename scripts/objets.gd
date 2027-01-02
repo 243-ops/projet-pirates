@@ -118,6 +118,10 @@ static func tous() -> Dictionary:
 	for a in [["mythril", 6, "Sabre de mythril", 500], ["orichalque", 7, "Lame d'orichalque", 900]]:
 		_tous["arme_%d_%s" % [a[1], a[0]]] = {"nom": a[2], "emplacement": "arme", "niveau": a[1], "stats": _stats("arme", a[1]),
 			"recette": {}, "couture": 0, "prix": a[3], "vente": "", "couleur": Color.WHITE, "serie": a[0]}
+	# Les trésors de couronne (scripts/couronne.gd) : ni vendus, ni cousus.
+	for t in [["tete_6_orvelane", "Couronne d'Orvelane", "tete", {"defense": 14, "garde": 40, "vie": 40}], ["tete_6_partagee", "Demi-couronne d'Orvelane", "tete", {"defense": 12, "garde": 45, "vitesse": 0.06}],
+			["bijou_6_conseil", "Anneau du Conseil", "bijou", {"vie": 60, "degats_pouvoir": 0.15}]]:
+		_tous[t[0]] = {"nom": t[1], "emplacement": t[2], "niveau": 6, "stats": t[3], "recette": {}, "couture": 0, "prix": 0, "vente": "", "couleur": Color.WHITE, "serie": "couronne" if t[2] == "tete" else ""}
 	return _tous
 
 

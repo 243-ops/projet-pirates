@@ -19,6 +19,7 @@ const CHEFS := {
 	"orvelane": {"nom": "Le Baron Ronce", "couleur": Color(0.75, 0.95, 0.25), "replique": "Cette terre m'a tout pris. Je la reprends, épine par épine."},
 	"aubemer": {"nom": "La Commodore Sourdine", "couleur": Color(0.72, 0.78, 0.9), "replique": "Une île, c'est un nom sur une carte. J'efface les noms."},
 	"battant": {"nom": "L'Amirale Séverine Battant", "couleur": Color(1.0, 0.68, 0.32), "replique": "En mesure, je vous prie."},
+	"vauclair": {"nom": "Le Comte Ambroise Vauclair", "couleur": Color(0.78, 0.16, 0.3), "replique": "Votre nom, je vous prie ? … Merci. Il est rayé."},
 	"perchoir": {"nom": "Bise-Noire", "couleur": Color(0.62, 0.86, 1.0), "replique": "Le vent est à qui sait le boucher, petit pirate."},
 	"sablier": {"nom": "Le Marchand d'Heures", "couleur": Color(1.0, 0.7, 0.28), "replique": "Ton temps, petit pirate… Je le rachète au poids."},
 	"dormeuse": {"nom": "Maître Rabot, l'Écailleur", "couleur": Color(1.0, 0.62, 0.2), "replique": "Elle dort, elle ne sent rien. Toi, par contre…"},
@@ -145,6 +146,7 @@ func _signature(joueur: Node3D, numero: int) -> void:
 		"dormeuse": await _disques(joueur, numero)
 		"orvelane": await _ronces(joueur, numero)
 		"aubemer": await _silence(joueur, numero)
+		"vauclair": await _rature(joueur, numero)
 
 
 ## Le sol à cet endroit.
@@ -369,6 +371,35 @@ func _sonner(lieu: Vector3, rayon: float) -> void:
 
 
 ## Baron Ronce : une racine court vers le joueur en faisant jaillir des ronces, puis un cercle d'épines se referme.
+## Vauclair : il raye le joueur d'un trait, puis de deux. En colère, il disparaît sous l'encre et reparaît dans son dos.
+func _rature(joueur: Node3D, numero: int) -> void:
+	modele.jouer_action("Wave", 1.0)
+	_armer(0.5)
+	var centre := joueur.global_position
+	var base := atan2(centre.x - global_position.x, centre.z - global_position.z)
+	for trait_ in (2 if phase >= 2 else 1):
+		var a := base + (0.8 if trait_ == 0 else -0.8)
+		for i in range(-3, 4):
+			_impact(_sol(centre + Vector3(sin(a), 0, cos(a)) * 1.7 * i), 1.1, 0.7 + 0.35 * trait_ + 0.05 * (i + 3), 0.8, _tache)
+	if phase < 2 or not await _attendre(1.6, numero) or not is_instance_valid(joueur):
+		return
+	_tache(global_position)
+	var dos: Vector3 = joueur.corps.global_basis.z
+	dos.y = 0.0
+	var but := _sol(joueur.global_position + dos.normalized() * 2.6)
+	var libre := PhysicsRayQueryParameters3D.create(joueur.global_position + Vector3.UP, but + Vector3.UP, 1, [get_rid(), joueur.get_rid()])
+	if get_world_3d().direct_space_state.intersect_ray(libre).is_empty():
+		global_position = but + Vector3.UP * 0.1
+		_tache(but)
+		_tourner_vers(joueur.global_position - global_position, 1.0)
+	_impact(_sol(joueur.global_position), 1.5, 0.6, 1.0, _tache)
+
+
+func _tache(lieu: Vector3) -> void:
+	Sons.jouer("plouf", lieu, -12.0)
+	Effets.bouffee(get_parent(), lieu + Vector3.UP * 0.2, Color(0.035, 0.025, 0.045, 0.95), 16, 0.4, 0.8, 3.2, Vector3.DOWN * 6.0, false)
+
+
 func _ronces(joueur: Node3D, numero: int) -> void:
 	modele.jouer_action("Wave", 1.2)
 	_armer(0.6)

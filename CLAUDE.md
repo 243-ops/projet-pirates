@@ -412,3 +412,9 @@ Plugin de skills Godot (`godot-prompter@skillsmith`), à utiliser avec ces règl
   Écrans : `scenes/ui/fouille.gd` (pinceau, morceaux, signe, page ; `repondre(0)` = la bonne réponse), `serrure_signes.gd`, `carnet_fouilles.gd` (onglet Fouilles). Images : `outils/fresques.py` →
   `assets/textures/fresques/` (blanc transparent). `lieux.gd` `zones()` et `Fouilles.occupe(point)` (récolte) gardent ces places libres : une position `ou` ([angle, distance]) se choisit loin des autres lieux.
   Test : `test_fouilles.gd -- histoire` et `-- lieux` (`--fixed-fps 60`, 36 et 27 vérifications).
+- Couronnes des royaumes (étape 3 de `PLAN.md`) : `scripts/couronne.gd` joue la quête (un nœud « Couronne_<id> » par royaume, créé par `main.gd` depuis sa table `COURONNES`, groupe « couronne » ; actes appel → voix → conseil →
+  bataille → duel → jugement → trone → fini, gardés dans `drapeaux["couronnes"]`), `scripts/couronnes/<royaume>.gd` = toutes ses données (voix à gagner de trois façons : genres « ramasser », « combat », « apporter », « course » ;
+  trois décisions `prise` / `partagee` / `rendue`, couleurs et habitants de la salle). Un nouveau royaume = un fichier de données + une ligne dans `COURONNES`. `decision_de(id)` dit qui règne (pour l'étape 4).
+  Salle du trône : `scripts/porte_trone.gd` (porte du château) → `scripts/salle_trone.gd` (étend `grotte.gd`, bâtie à 500 m, groupe « sous_terre ») et `scripts/decor_trone.gd` (étend `interieur.gd` ; `TABLE` = la table d'où l'on
+  gouvernera). Couronnes : `scripts/joyaux.gd` (`dessiner(sorte)`), portées par `habillage.gd` `couronner()` (objets de `serie` « couronne »). Chef : le Comte Vauclair (`chef.gd` `_rature()`).
+  Un habitant regarde vers -Z ; une `tenue` qui n'existe pas dans `assets/corps/` bloque le moteur. Test : `test_couronne.gd -- voix`, `duel`, `salle` (`--fixed-fps 60` ; 33, 15 et 27 vérifications).

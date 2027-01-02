@@ -31,6 +31,11 @@ const CHEFS := {
 const FAITS := {
 	"navire_bandit_coule": ["a coulé la Murène Noire sans permission", 700, "canon"],
 	"phare_caillou": ["a rallumé un phare que l'Amirauté voulait éteint", 3000, "coeur"],
+	"couronne_orvelane_prise": ["a pris place sur le trône d'Orvelane", 40000, "recit"],
+	"couronne_orvelane_partagee": ["partage le trône d'Orvelane", 36000, "recit"],
+	"couronne_orvelane_rendue": ["a rendu sa couronne au peuple d'Orvelane", 34000, "coeur"],
+	"vauclair_copiste": ["a mis un comte du Registre aux travaux d'écriture", 6000, "clemence"],
+	"vauclair_banni": ["a chassé d'Orvelane un comte du Registre", 6000, "combat"],
 	"fanal_orvelane": ["a rallumé le fanal d'Orvelane", 4000, "coeur"],
 	"ami_du_vent": ["s'entend trop bien avec le vent", 2500, "voyage"],
 	"ami_de_la_mer": ["murmure à l'oreille d'une île vivante", 3000, "voyage"],

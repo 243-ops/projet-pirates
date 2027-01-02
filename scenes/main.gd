@@ -37,6 +37,13 @@ func _ready() -> void:
 	var pages := preload("res://scripts/pages_de_pierre.gd").new()
 	pages.name = "Pages"
 	add_child(pages)
+	# Les quêtes de couronne, une par royaume (scripts/couronne.gd).
+	var couronnes := preload("res://scripts/couronne.gd")
+	for id: String in couronnes.COURONNES:
+		var c: Node3D = couronnes.new()
+		c.id = id
+		c.name = "Couronne_" + id
+		add_child(c)
 	# Le repaire de la Dévoreuse, sur la route du Marais des Lanternes.
 	var pieuvre := preload("res://scenes/ennemis/pieuvre.gd").new()
 	pieuvre.name = "Pieuvre"
