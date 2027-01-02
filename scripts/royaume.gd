@@ -28,6 +28,9 @@ var pret := false
 var _en_cours := false
 var _attente := 0.0
 var _place_prise: Array[Vector3] = []
+## Places des ouvrages du règne : id → { fiche, place, angle, noeud }.
+var ouvrages := {}
+var _occupe: Array[Vector3] = []
 
 
 func _ready() -> void:
@@ -61,6 +64,7 @@ func _ready() -> void:
 	var grotte: Vector3 = preload("res://scripts/grottes.gd").GROTTES[id]["entree"]
 	_place_prise.append(Vector3(grotte.x, grotte.y, 8.0))
 	_placer_maisons()
+	_garder_les_places()
 	for cle in lieux:
 		add_child(lieux[cle])
 	GameState.partie_chargee.connect(_verifier_missions)
@@ -133,6 +137,135 @@ func _sur_la_route(x: float, z: float, ecart: float) -> bool:
 			if _segment(Vector2(x, z), Vector2(r[i][0], r[i][1]), Vector2(r[i + 1][0], r[i + 1][1])) < ecart:
 				return true
 	return false
+
+
+# --- Ce que le souverain fait bâtir (scripts/regnes/<id>.gd) ---------------------------------------
+
+## Une place pour chaque ouvrage, dès le départ : le terrain plat et libre le plus proche de l'endroit souhaité.
+func _garder_les_places() -> void:
+	var regnes: Dictionary = preload("res://scripts/regne.gd").REGNES
+	if not regnes.has(id):
+		return
+	var donnees: GDScript = regnes[id]
+	_occupe = _deja_occupe()
+	for cle: String in donnees.LIEUX:
+		var l: Lieu = lieux[cle]
+		for o: Dictionary in donnees.LIEUX[cle]["ouvrages"]:
+			var centre := l.transform * Vector3(o["ou"][0], 0, o["ou"][1])
+			var r: float = o["rayon"]
+			var trouve := false
+			for severe: float in [1.0, 1.7, 2.6]:
+				for k in 260:
+					var p := centre + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * sqrt(k) * 4.2
+					if absf(terrain.altitude(p.x, p.z) - terrain.altitude(l.position.x, l.position.z)) < 19.0 and _place_convient(p, r, severe):
+						ouvrages[o["id"]] = {"fiche": o, "place": p, "angle": _vers_la_route(p, l.position)}
+						_place_prise.append(Vector3(p.x, p.z, r))
+						trouve = true
+						break
+				if trouve:
+					break
+			if not trouve:
+				push_warning("Pas de place pour l'ouvrage « %s »" % o["id"])
+
+
+## Ce que les bâtiments ne comptent pas : murs du château, étals, lampes, habitants et leurs promenades, stèles et fouilles.
+func _deja_occupe() -> Array[Vector3]:
+	var z: Array[Vector3] = []
+	for cle: String in lieux:
+		var l: Lieu = lieux[cle]
+		var prendre := func(x: float, y: float, r: float) -> void:
+			var p: Vector3 = l.transform * Vector3(x, 0, y)
+			z.append(Vector3(p.x, p.z, r))
+		for b: Array in l.fiche.get("batisses", []):
+			if b[4].has("vers"):
+				var a := Vector2(b[1], b[2])
+				var v := Vector2(b[4]["vers"][0], b[4]["vers"][1])
+				for k in 9:
+					var q := a.lerp(v, k / 8.0)
+					prendre.call(q.x, q.y, 5.0)
+				# Entre les murs, c'est la cour : elle reste vide.
+				prendre.call(0.0, 0.0, 27.0)
+		for e: Array in l.fiche.get("elements", []):
+			prendre.call(e[1], e[2], 1.0)
+		for h: Dictionary in l.fiche.get("pnj", []):
+			prendre.call(h["x"], h["z"], 1.2)
+			for m: Array in h.get("marche", []):
+				prendre.call(m[0], m[1], 0.6)
+		if l.fiche.has("coffre"):
+			prendre.call(l.fiche["coffre"][0], l.fiche["coffre"][1], 1.6)
+	return z
+
+
+func _place_convient(p: Vector3, r: float, severe: float) -> bool:
+	for z in _occupe:
+		if Vector2(p.x - z.x, p.z - z.y).length() < z.z + r:
+			return false
+	if preload("res://scripts/fouilles.gd").occupe(position + p):
+		return false
+	for z in _place_prise:
+		if Vector2(p.x - z.x, p.z - z.y).length() < z.z + r + 0.8:
+			return false
+	if _sur_la_route(p.x, p.z, r * 0.8 + 2.4):
+		return false
+	var y := terrain.altitude(p.x, p.z)
+	if y < 1.8:
+		return false
+	for k in 12:
+		var d := r * (0.85 if k % 2 == 0 else 0.5)
+		var q := p + Vector3(cos(k * TAU / 12.0), 0, sin(k * TAU / 12.0)) * d
+		var e := absf(terrain.altitude(q.x, q.z) - y)
+		if e > severe * (0.6 + 0.07 * r) or terrain.masque(q.x, q.z).g > 0.2:
+			return false
+	return true
+
+
+## L'angle qui tourne une façade (+Z) vers la route la plus proche, ou vers le milieu du lieu.
+func _vers_la_route(p: Vector3, milieu: Vector3) -> float:
+	var ici := Vector2(p.x, p.z)
+	var but := Vector2(milieu.x, milieu.z)
+	var mieux := 45.0
+	for r in Donnees.ROUTES:
+		for i in r.size() - 1:
+			var q := Geometry2D.get_closest_point_to_segment(ici, Vector2(r[i][0], r[i][1]), Vector2(r[i + 1][0], r[i + 1][1]))
+			if ici.distance_to(q) < mieux:
+				mieux = ici.distance_to(q)
+				but = q
+	return atan2(but.x - ici.x, but.y - ici.y)
+
+
+## Montre ce que le souverain a fait bâtir : l'échafaudage le jour même, l'ouvrage ensuite.
+func suivre_le_regne() -> void:
+	var regne := get_parent().get_node_or_null("Regne_" + id)
+	if not pret or regne == null or not regne.actif():
+		return
+	for cle: String in ouvrages:
+		var stade := 2 if regne.bati(cle) else (1 if regne.en_chantier(cle) else 0)
+		var o: Dictionary = ouvrages[cle]
+		if stade == 0 and not o.has("noeud"):
+			continue
+		if not o.has("noeud"):
+			o["noeud"] = _ouvrir_un_chantier(cle)
+		o["noeud"].montrer(stade)
+
+
+func _ouvrir_un_chantier(cle: String) -> Node3D:
+	var o: Dictionary = ouvrages[cle]
+	var c: Node3D = preload("res://scripts/chantier_regne.gd").new()
+	c.name = "Ouvrage_" + cle
+	c.fiche = o["fiche"]
+	var p: Vector3 = o["place"]
+	# Le sol de l'ouvrage est au plus haut de la pente ; la pierre descend dessous.
+	var haut := terrain.altitude(p.x, p.z)
+	for k in 8:
+		var q := p + Vector3(cos(k * TAU / 8.0), 0, sin(k * TAU / 8.0)) * float(c.fiche["rayon"]) * 0.45
+		haut = maxf(haut, terrain.altitude(q.x, q.z))
+	c.position = Vector3(p.x, haut - 0.12, p.z)
+	c.rotation.y = o["angle"]
+	c.set_meta("altitude", func(q: Vector3) -> float:
+		var m: Vector3 = c.transform * q
+		return terrain.altitude(m.x, m.z) - c.position.y)
+	add_child(c)
+	return c
 
 
 # --- Côte et débarquement ----------------------------------------------------------------
@@ -227,6 +360,7 @@ func _afficher(vite := false) -> void:
 	add_child(recolte)
 	await foret.semer()
 	pret = true
+	suivre_le_regne()
 	_verifier_missions()
 
 

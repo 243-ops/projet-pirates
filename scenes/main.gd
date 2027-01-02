@@ -44,6 +44,18 @@ func _ready() -> void:
 		c.id = id
 		c.name = "Couronne_" + id
 		add_child(c)
+	# Les royaumes couronnés se gouvernent (scripts/regne.gd) ; les attaques se jouent dans la cour du château.
+	var regnes := preload("res://scripts/regne.gd")
+	for id: String in regnes.REGNES:
+		var r: Node = regnes.new()
+		r.id = id
+		r.name = "Regne_" + id
+		add_child(r)
+		var b := preload("res://scripts/bataille_regne.gd").new()
+		b.name = "Bataille_" + id
+		b.regne = r
+		b.couronne = get_node("Couronne_" + id)
+		add_child(b)
 	# Le repaire de la Dévoreuse, sur la route du Marais des Lanternes.
 	var pieuvre := preload("res://scenes/ennemis/pieuvre.gd").new()
 	pieuvre.name = "Pieuvre"
@@ -167,6 +179,25 @@ func ouvrir_serrure(id: String) -> CanvasLayer:
 	serrure.id = id
 	await _ecran_titre(serrure)
 	return serrure
+
+
+## La table du royaume (scenes/ui/table_royaume.gd) : depuis la salle du trône, ou la carte du monde si la volière est bâtie.
+## Tout le reste attend, et rien d'autre n'est dessiné pendant ce temps.
+func ouvrir_table(id: String) -> void:
+	if get_node_or_null("TableRoyaume"):
+		return
+	var ecran := preload("res://scenes/ui/table_royaume.gd").new()
+	ecran.name = "TableRoyaume"
+	ecran.regne = get_node("Regne_" + id)
+	$HUD.hide()
+	get_tree().paused = true
+	get_viewport().disable_3d = true
+	add_child(ecran)
+	await ecran.termine
+	get_viewport().disable_3d = false
+	get_tree().paused = false
+	$HUD.show()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 ## Le jeu attend derrière l'écran titre ou la création du personnage : pirate immobile, interface et menu pause cachés.

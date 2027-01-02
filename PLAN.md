@@ -174,6 +174,8 @@ Chaque royaume a sa propre quête principale. Au bout : **la couronne**. On peut
 
 Une gestion stratégique inspirée des grands jeux de civilisation, avec nos propres règles.
 
+**Essai jouable sur Orvelane : fait** (table du royaume, trente ouvrages, quatre voisins, neuf découvertes, audiences, attaques, quatre grands règnes). À valider par Momo avant de l'étendre aux autres royaumes.
+
 - **La table du royaume** : une belle carte en relief posée dans la salle du trône. On clique sur un lieu, on choisit parmi trois cartes, c'est fait.
 - **Un tour = une journée du jeu.** Une seule décision importante par jour ; rien n'est perdu si on part en mer.
 - **Quatre ressources seulement** : nourriture, or, savoir, moral.

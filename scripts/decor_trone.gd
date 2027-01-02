@@ -1,6 +1,6 @@
 extends "res://scripts/interieur.gd"
 ## La salle du trône d'un royaume : pierre sombre, hautes fenêtres d'un seul côté, arcades, grand foyer, trône sous sa rosace,
-## et la table du royaume (d'où l'on gouvernera). Porte en +Z, trône en -Z. Couleurs propres à chaque royaume.
+## et la table du royaume (d'où l'on gouverne). Porte en +Z, trône en -Z. Couleurs propres à chaque royaume.
 
 const DX := 9.5
 const DZ := 13.0
@@ -61,6 +61,7 @@ func _la_salle() -> void:
 	_estrade(taille, dore)
 	_bas_cotes(taille, dore)
 	_table_du_royaume()
+	_autour_de_la_table()
 	for z in [-5.5, 5.0]:
 		_grand_lustre(Vector3(0, 5.3, z), dore)
 		_lampe(Vector3(0, 4.9, z), 2.6, 13.0, z > 0.0)
@@ -327,44 +328,43 @@ func _bas_cotes(taille: Material, dore: Material) -> void:
 	_tapis(Vector3(6.9, SOL + 0.004, -3.0), Vector2(2.6, 3.6), fond, dorure, second)
 
 
-## La table du royaume : la carte en relief, les pions, les bougies. C'est ici que l'on gouverne.
-func _table_du_royaume() -> void:
-	var p := TABLE
-	_tapis(p + Vector3(0, 0.004, 0), Vector2(3.4, 4.6), fond, dorure, second)
-	_boite(_clair, Vector3(1.7, 0.1, 3.0), _ici(p + Vector3(0, 0.86, 0)))
-	_boite(_boise, Vector3(1.5, 0.14, 2.8), _ici(p + Vector3(0, 0.75, 0)))
-	for cx in [-0.62, 0.62]:
+## La table du royaume : la maquette du pays (scripts/maquette_royaume.gd, posée par qui dessine la table), les bougies, les livres. C'est ici que l'on gouverne.
+func _table_du_royaume(p := TABLE) -> void:
+	_boite(Usees.usee("lambris", Color(0.4, 0.23, 0.13), 0.2), Vector3(2.2, 0.1, 3.0), _ici(p + Vector3(0, 0.86, 0)))
+	_boite(_boise, Vector3(2.0, 0.14, 2.8), _ici(p + Vector3(0, 0.75, 0)))
+	for cx in [-0.87, 0.87]:
 		for cz in [-1.25, 1.25]:
 			_tour(_boise, [Vector2(0.09, 0), Vector2(0.11, 0.05), Vector2(0.05, 0.12), Vector2(0.09, 0.3), Vector2(0.1, 0.42), Vector2(0.05, 0.56), Vector2(0.08, 0.7)], _ici(p + Vector3(cx, 0, cz)), 12)
 	_poutre(_boise, p + Vector3(0, 0.16, -1.25), p + Vector3(0, 0.16, 1.25), 0.12, 0.08)
-	_solide(Vector3(1.7, 0.92, 3.0), p + Vector3(0, 0.46, 0))
-	# La carte : une mer de velours, l'île sculptée dans le tilleul, des collines en couches.
-	var y := 0.915
-	_boite(_unie(fond * 1.6, 0.9, 0.0), Vector3(1.24, 0.012, 1.9), _ici(p + Vector3(0, y, 0)))
+	_solide(Vector3(2.2, 0.92, 3.0), p + Vector3(0, 0.46, 0))
+	# Le cadre de la maquette : velours dessous, baguettes de laiton, un clou à chaque angle.
+	_boite(_unie(fond * 1.6, 0.9, 0.0), Vector3(1.96, 0.008, 1.96), _ici(p + Vector3(0, 0.908, 0)))
 	for c in [-1.0, 1.0]:
-		_boite(_laiton, Vector3(0.03, 0.03, 1.96), _ici(p + Vector3(c * 0.63, y, 0)))
-		_boite(_laiton, Vector3(1.29, 0.03, 0.03), _ici(p + Vector3(0, y, c * 0.965)))
-	var terres := [_unie(Color(0.47, 0.36, 0.2), 0.8, 0.0), _unie(Color(0.27, 0.3, 0.13), 0.9, 0.0), _unie(Color(0.36, 0.38, 0.17), 0.9, 0.0), _unie(Color(0.42, 0.39, 0.34), 0.9, 0.0)]
-	for couche: Array in [[0.0, 0.0, 0.0, 0.52, 0.014], [1, 0.01, 0.02, 0.47, 0.026], [2, 0.16, -0.2, 0.2, 0.05], [1, -0.2, 0.34, 0.16, 0.045], [3, 0.2, -0.24, 0.12, 0.085], [3, -0.16, -0.4, 0.1, 0.07], [2, 0.14, 0.42, 0.13, 0.05]]:
-		var bord := []
-		for k in 24:
-			var a := TAU * k / 24.0
-			var r: float = couche[3] * (1.0 + 0.1 * sin(a * 3.0 + couche[1] * 9.0) + 0.07 * sin(a * 7.0 + couche[3] * 20.0))
-			bord.append(p + Vector3(couche[1] + cos(a) * r, y + 0.006, couche[2] + sin(a) * r * 1.4))
-		var h := Vector3(0, couche[4], 0)
-		var sommet: Vector3 = p + Vector3(couche[1], y + 0.006 + couche[4] * 1.15, couche[2])
-		for k in 24:
-			var q: Vector3 = bord[k]
-			var s: Vector3 = bord[(k + 1) % 24]
-			var qh := q.lerp(sommet, 0.12) * Vector3(1, 0, 1) + Vector3(0, q.y, 0) + h
-			var sh := s.lerp(sommet, 0.12) * Vector3(1, 0, 1) + Vector3(0, s.y, 0) + h
-			_quad(terres[int(couche[0])], [q, s, sh, qh], q - sommet)
-			_quad(terres[int(couche[0])], [qh, sh, sommet, sommet], Vector3.UP)
-	# Un pion doré par grand lieu, quelques bougies, des livres.
-	for q: Array in [[-0.42, 0.06], [-0.2, 0.0], [-0.06, 0.38], [0.3, 0.2], [0.13, -0.22], [-0.15, -0.5]]:
-		_tour(_laiton, [Vector2(0.022, 0), Vector2(0.024, 0.01), Vector2(0.009, 0.025), Vector2(0.007, 0.06), Vector2(0.016, 0.075), Vector2(0, 0.095)], _ici(p + Vector3(q[0], y + 0.04, q[1])), 10)
-	for q: Vector3 in [Vector3(-0.72, 0.91, -1.2), Vector3(0.7, 0.91, 1.25), Vector3(-0.68, 0.91, 1.32), Vector3(0.74, 0.91, -1.3)]:
-		_bougie(p + q, 0.16 + 0.05 * absf(q.x))
-	_disposer([["book_encyclopedia_set_01", p.x + 0.45, p.y + 0.91, p.z - 1.22, 15.0, 0.8], ["seadogs_compass", p.x - 0.3, p.y + 0.91, p.z + 1.22, 30.0], ["brass_goblets", p.x + 0.3, p.y + 0.91, p.z + 1.25, 0.0],
-		["ArmChair_01", p.x, SOL, p.z + 2.2, 180.0], ["wooden_stool_01", p.x - 1.35, SOL, p.z - 0.8, 20.0], ["wooden_stool_01", p.x - 1.3, SOL, p.z + 0.7, 70.0], ["wooden_stool_01", p.x + 1.3, SOL, p.z, 10.0]])
+		_boite(_laiton, Vector3(0.03, 0.045, 1.96), _ici(p + Vector3(c * 0.965, 0.93, 0)))
+		_boite(_laiton, Vector3(1.96, 0.045, 0.03), _ici(p + Vector3(0, 0.93, c * 0.965)))
+		for d in [-1.0, 1.0]:
+			_tour(_laiton, [Vector2(0.034, 0), Vector2(0.036, 0.05), Vector2(0.02, 0.06), Vector2(0.026, 0.075), Vector2(0, 0.095)], _ici(p + Vector3(c * 0.965, 0.91, d * 0.965)), 12)
+	for q: Vector3 in [Vector3(-0.95, 0.91, -1.2), Vector3(0.92, 0.91, 1.25), Vector3(-0.9, 0.91, 1.32), Vector3(0.97, 0.91, -1.3)]:
+		_bougie(p + q, 0.13 + 0.05 * absf(q.x))
+	_disposer([["book_encyclopedia_set_01", p.x + 0.45, p.y + 0.91, p.z - 1.25, 15.0, 0.8], ["seadogs_compass", p.x - 0.3, p.y + 0.91, p.z + 1.22, 30.0], ["brass_goblets", p.x + 0.35, p.y + 0.91, p.z + 1.25, 0.0]])
+
+
+## La table toute seule, pour l'écran du règne (scenes/ui/table_royaume.gd).
+static func table_seule(couleurs: Array) -> Node3D:
+	var d = load("res://scripts/decor_trone.gd").new()
+	d.fond = couleurs[0]
+	d.second = couleurs[1]
+	d.dorure = couleurs[2]
+	d._preparer("palais")
+	d._table_du_royaume(Vector3.ZERO)
+	d._tapis(Vector3(0, 0.004, 0), Vector2(3.9, 4.6), d.fond, d.dorure, d.second)
+	d._achever(80.0)
+	return d.racine
+
+
+## Autour de la table, dans la salle : tapis, fauteuil, tabourets, et la lumière qui tombe dessus.
+func _autour_de_la_table() -> void:
+	var p := TABLE
+	_tapis(p + Vector3(0, 0.004, 0), Vector2(3.6, 4.6), fond, dorure, second)
+	_disposer([["ArmChair_01", p.x, SOL, p.z + 2.2, 180.0], ["wooden_stool_01", p.x - 1.5, SOL, p.z - 0.8, 20.0], ["wooden_stool_01", p.x - 1.5, SOL, p.z + 0.7, 70.0]])
 	_lampe(p + Vector3(0, 1.9, 0), 1.5, 5.5)

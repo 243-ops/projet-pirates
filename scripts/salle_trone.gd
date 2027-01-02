@@ -49,6 +49,7 @@ func _ready() -> void:
 	texture_plan = _dessiner_plan()
 	couronne.salle = self
 	add_child(Decor.batir(couronne.D.COULEURS))
+	_poser_la_table()
 	_poser_sortie()
 	_poser_gens()
 	_poussiere_d_or(40, 0.05, false)
@@ -75,11 +76,23 @@ func _dessiner_plan() -> ImageTexture:
 	pose.call(0, 1.0, 2.4, 22.0, Color(0.5, 0.1, 0.1))
 	pose.call(0, -10.8, 7.6, 4.4, Color(0.62, 0.55, 0.44))
 	pose.call(0, -11.0, 1.2, 1.0, Color(0.95, 0.75, 0.3))
-	pose.call(Decor.TABLE.x, Decor.TABLE.z, 1.7, 3.0, Color(0.35, 0.22, 0.12))
+	pose.call(Decor.TABLE.x, Decor.TABLE.z, 2.2, 3.0, Color(0.35, 0.22, 0.12))
 	for z: float in Decor.TRAVEES:
 		for c in [-1.0, 1.0]:
 			pose.call(c * Decor.PILIER, z, 0.9, 0.9, Color(0.2, 0.18, 0.16))
 	return ImageTexture.create_from_image(image)
+
+
+## La maquette du pays, et l'endroit d'où l'on gouverne (scripts/table_regne.gd).
+func _poser_la_table() -> void:
+	var regne := get_tree().current_scene.get_node_or_null("Regne_" + id)
+	if regne == null:
+		return
+	var t := preload("res://scripts/table_regne.gd").new()
+	t.name = "TableDuRoyaume"
+	t.regne = regne
+	t.position = Decor.TABLE
+	add_child(t)
 
 
 func _poser_sortie() -> void:
@@ -107,7 +120,7 @@ func _poser_gens() -> void:
 		for a: Array in D.ASSEMBLEE:
 			_habitant(D.VOIX[a[0]]["qui"], Vector3(a[1], 0.06, a[2]), a[3])
 	if GameState.drapeaux.get(D.JUGEMENT_FAITS[0], false):
-		var c := _habitant(D.COPISTE["nom"], Decor.TABLE + Vector3(-1.5, 0, 0), 90.0, D.COPISTE["tenue"])
+		var c := _habitant(D.COPISTE["nom"], Decor.TABLE + Vector3(-1.75, 0, -1.3), 90.0, D.COPISTE["tenue"])
 		c.lignes = PackedStringArray(D.COPISTE["lignes"])
 	if not decidee:
 		_poser_la_couronne()

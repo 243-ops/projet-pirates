@@ -25,6 +25,9 @@ var _lieu := ""
 var viseur := Vector2.ZERO
 
 
+var _gouverner := Button.new()
+
+
 func _ready() -> void:
 	add_to_group("carte")
 	layer = 20
@@ -53,6 +56,11 @@ func _ready() -> void:
 	etat = _label(lignes, 15, Color(0.6, 1.0, 0.6))
 	var aide := _label(lignes, 13, Color(0.7, 0.7, 0.7))
 	Manette.ecrire(aide, "Survole une île pour la décrire · Clic : fixer le cap · M ou Échap : fermer")
+	_gouverner.name = "Gouverner"
+	_gouverner.focus_mode = Control.FOCUS_NONE
+	_gouverner.pressed.connect(_ouvrir_la_table)
+	_gouverner.hide()
+	lignes.add_child(_gouverner)
 	_remplir_fiche("")
 	get_viewport().size_changed.connect(_placer)
 	_placer()
@@ -89,6 +97,9 @@ func _input(event: InputEvent) -> void:
 	elif fond.visible and (event.is_action_pressed(&"pause") or Manette.est_retour(event)):
 		get_viewport().set_input_as_handled()
 		fermer()
+	elif fond.visible and _gouverner.visible and event.is_pressed() and (event is InputEventKey and event.keycode == KEY_G or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_Y):
+		get_viewport().set_input_as_handled()
+		_ouvrir_la_table()
 	elif fond.visible and event is InputEventJoypadButton:
 		get_viewport().set_input_as_handled()
 		if event.pressed and event.button_index == JOY_BUTTON_A:
@@ -100,8 +111,27 @@ func _input(event: InputEvent) -> void:
 		_voyager()
 
 
+## Le royaume que l'on peut gouverner de loin : celui dont la volière est bâtie (scripts/regne.gd).
+func _regne_a_portee() -> Node:
+	for r in get_tree().get_nodes_in_group("regne"):
+		if r.actif() and r.bati("voliere"):
+			return r
+	return null
+
+
+func _ouvrir_la_table() -> void:
+	var r := _regne_a_portee()
+	if r:
+		fermer()
+		get_tree().current_scene.ouvrir_table(r.id)
+
+
 func ouvrir() -> void:
 	fond.show()
+	var r := _regne_a_portee()
+	_gouverner.visible = r != null
+	if r:
+		Manette.ecrire(_gouverner, "G : gouverner %s" % r.R.NOM, "{Y} : gouverner %s" % r.R.NOM)
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
